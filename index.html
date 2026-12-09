@@ -11478,7 +11478,7 @@ function renderCumplimientoList(){
       if(bloqueado)html+='<button style="width:100%;margin-top:6px;padding:8px;font-size:12px;font-weight:700;background:var(--green);color:#fff;border:none;border-radius:6px;font-family:inherit;cursor:pointer" onclick="desbloquearColaborador(\''+docId+'\',\''+key+'\')">🔓 Desbloquear acceso</button>';
       // Aprobó hoy pero no tiene puntaje registrado en el ranking → permite reponerlo
       if(!bloqueado&&prog&&prog.ultimaAprobacion===hoy){
-        var tienePt=ranking[key]&&Object.values(ranking[key]).some(function(r){return r&&r.docId===docId&&r.fechaStr===hoy;});
+        var ini0=new Date();ini0.setHours(0,0,0,0);var tienePt=ranking[key]&&Object.values(ranking[key]).some(function(r){return r&&(r.fechaStr===hoy||(r.fecha&&r.fecha>=ini0.getTime()));}); // un puntaje por sesión: si respondió varias fichas juntas, el registro queda en la primera
         if(!tienePt)html+='<div style="width:100%;margin-top:6px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.5);border-radius:8px;padding:8px 10px"><div style="color:#fcd34d;font-weight:700;font-size:12px">⚠ Aprobó la ficha pero no tiene puntaje registrado hoy</div><div style="display:flex;gap:8px;margin-top:6px"><button style="flex:1;padding:8px;border:0;border-radius:6px;background:#16a34a;color:#fff;font-weight:700;font-size:12px;font-family:inherit;cursor:pointer" onclick="repararPuntaje(\''+docId+'\',\''+key+'\',10)">Registrar 10 pts (sin fallos)</button><button style="flex:1;padding:8px;border:0;border-radius:6px;background:#475569;color:#fff;font-weight:700;font-size:12px;font-family:inherit;cursor:pointer" onclick="repararPuntaje(\''+docId+'\',\''+key+'\',5)">Registrar 5 pts (con fallos)</button></div></div>';
       }
       if(n.trim().toLowerCase()==='patricio baeza')html+='<button style="font-size:10px;color:rgba(255,255,255,.3);background:none;border:1px solid rgba(255,255,255,.15);border-radius:5px;padding:3px 8px;margin-left:6px;font-family:inherit;cursor:pointer" onclick="if(confirm(\'¿Reiniciar tu propio progreso en esta ficha? Podrás volver a leer y responder desde cero.\'))reiniciarProgresoFicha(\''+docId+'\',\''+key+'\')">↺ Reiniciar mi evaluación (admin)</button>';
@@ -25844,7 +25844,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.45 · 09-dic 17:05';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.46 · 09-dic 17:20';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
