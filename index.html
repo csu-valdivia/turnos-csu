@@ -25829,7 +25829,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.41 · 06-dic 17:10';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.42 · 09-dic 11:00';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -27296,6 +27296,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   }
   function cmpAdd(r){
     r.cmp=null;r.cmpMsg='';
+    if(window._lidInforme)window._lidInforme(r);
     if(ST.cmp==='none')return Promise.resolve(r);
     var cf=cmpFechas(r);
     if(!cf.fechas.length){r.cmpMsg='No hay días medibles en el período de comparación (revisa que existan semanas cargadas en esas fechas).';return Promise.resolve(r);}
@@ -27455,6 +27456,16 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
           doc.setFontSize(7.8);doc.setTextColor(90,90,90);
           doc.splitTextToSize('Decimos que algo cambió solo cuando hay suficientes mediciones en ambos períodos; si no, lo dejamos como «aún no concluyente» y seguimos mirando juntos.',CW).forEach(function(l){tx(l,M,y);y+=10;});y+=4;
         }
+      }
+      if(R.lid&&R.lid[p.nombre]){
+        var LD=R.lid[p.nombre],wl=R.lidW||30,N1=function(v){return v==null?'-':(Math.round(v*10)/10).toString().replace('.',',');};
+        chk(46+LD.sem.length*12);
+        doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(15,60,90);tx('Tu semana como jefe/a de equipo',M,y);y+=13;
+        doc.setFont('helvetica','normal');doc.setFontSize(8.8);doc.setTextColor(30,30,30);
+        LD.sem.forEach(function(sm){tx('Semana del '+sm.ini.slice(8)+'-'+sm.ini.slice(5,7)+' ('+sm.t+'): personal '+Math.round(sm.own)+'% | promedio del equipo '+Math.round(sm.avg)+'% | Global de la semana '+N1(sm.g)+'% ('+(100-wl)+'% personal + '+wl+'% equipo)',M,y);y+=12;});
+        doc.setFont('helvetica','bold');tx('Global del período con liderazgo: '+N1(LD.gAj)+'%  (solo personal: '+N1(LD.base)+'%)',M,y);y+=11;
+        doc.setFont('helvetica','normal');doc.setFontSize(7.8);doc.setTextColor(90,90,90);
+        doc.splitTextToSize('Liderar es una responsabilidad compartida: en las semanas en que lideras, el resultado de tu equipo se suma a tu Global. Las demás semanas cuenta solo tu cumplimiento personal.',CW).forEach(function(l){tx(l,M,y);y+=10;});y+=6;
       }
       doc.setFillColor(239,246,255);doc.rect(M,y-9,CW,17,'F');doc.setFont('helvetica','italic');doc.setFontSize(8.8);doc.setTextColor(30,58,138);tx('Este informe busca ayudarte a ver tu semana con claridad. Es una herramienta de apoyo, no una sanción.',M+6,y+2);y+=22;
       titulo('POR COMPLETAR ('+nP+')',217,119,6);
@@ -27688,6 +27699,15 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       G.fs.forEach(function(p,i){var z=cmN[p.nombre],c=cambio(p.ok,p.esp,z?z.ok:0,z?z.esp:0);fila([nom(p,i),z&&z.esp?P1(c.a):'-',p.esp?P1(c.b):'-',fmtPP(c.d),c.lec],xc,false,i);});
       y+=4;par('Criterio: un cambio se considera concluyente solo si ambos períodos tienen al menos 10 mediciones y los intervalos de confianza 95% (Wilson) no se superponen. En otro caso se informa como "No concluyente": la diferencia observada puede deberse al azar. Los períodos con distinto número de días no son estrictamente equivalentes; se comparan porcentajes, no cantidades. Cambio expresado en puntos porcentuales (pp).',8.3,[90,90,90]);
     }else if(R.cmpMsg)par(R.cmpMsg,8.5,[150,60,60]);
+    // ── Liderazgo de turno ──
+    if(R.lid){
+      chk(120);h2((++sn)+'. Liderazgo de turno (jefe/a de equipo semanal)');
+      par('En las semanas en que una persona lidera su equipo (T1 o T2), su Global mezcla '+(100-(R.lidW||30))+'% de cumplimiento personal con '+(R.lidW||30)+'% del promedio simple de su equipo. Los demás integrantes no tienen este componente. El Global de la tabla de resultados sigue siendo solo personal.',9);
+      var xl=[0,215,255,320,400,PW-2*M-4];
+      fila(['Líder','Semana','Equipo','Personal','Prom. equipo','Global con lid.'],xl,true,0);
+      var ii=0;Object.keys(R.lid).sort().forEach(function(nm){R.lid[nm].sem.forEach(function(sm){fila([nm,sm.ini.slice(8)+'-'+sm.ini.slice(5,7),sm.t,P1(sm.own),P1(sm.avg),P1(sm.g)],xl,false,ii++);});});
+      y+=4;par('Se calcula solo en semanas con al menos 3 días medidos. Una semana de bajo desempeño del equipo puede reducir el Global del líder aunque su cumplimiento personal sea alto; por eso ambos valores se muestran por separado.',8.3,[90,90,90]);
+    }
     // ── Tendencia por colaborador ──
     (function(){
       var AX=eje(R.fechas);doc.addPage();y=M;
@@ -28328,12 +28348,14 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
 
 /* ===== LID v1: jefe/a de equipo semanal (equipos T1 y T2) y bono de equipo ===== */
 (function(){
-  var CFG={bonoEq:5,bonoLid:5,minDias:3,meta:80};
+  var CFG={bonoInd:3,bonoEq:3,bonoLid:4,wLid:30,minDias:3,meta:80};
+  var PEN={k:'',t:0,d:null};
   var EQ={};            // liderazgo/{lunes} = {T1:{m:[nombres],l:'jefe/a'},T2:{...}}
   var MAP={};           // resultados calculados por lunes de la semana
   var uiSem='',uiDraft=null,_t=null,_sig='';
   function E(s){return (typeof esc==='function')?esc(s):String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function arr(v){return Array.isArray(v)?v.filter(Boolean):Object.keys(v||{}).map(function(k){return v[k];}).filter(Boolean);}
+  function semIni(f){var ids=Object.keys(semanas||{});for(var i=0;i<ids.length;i++){var x=semanas[ids[i]];if(x&&x.ini&&x.fin&&x.ini<=f&&f<=x.fin)return x.ini;}return null;}
   function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
   function equipoDe(ini){var e=EQ[ini]||{},o={};['T1','T2'].forEach(function(t){var x=e[t]||{};o[t]={m:arr(x.m),l:x.l||''};});return o;}
   function miEq(nombre,ini){var e=equipoDe(ini);var r=null;['T1','T2'].forEach(function(t){if(e[t].m.indexOf(nombre)>=0)r=t;});return r;}
@@ -28353,26 +28375,29 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       ['T1','T2'].forEach(function(t){
         var m=eq[t].m,ok=0,esp=0,mem={};
         m.forEach(function(nm){var p=by[nm];if(p&&p.esp>0){ok+=p.ok;esp+=p.esp;mem[nm]={pct:p.pct};}else mem[nm]=null;});
-        var pct=esp?ok/esp*100:null,l=eq[t].l,lp=(l&&mem[l])?mem[l].pct:null;
-        var suf=fs.length>=CFG.minDias&&esp>0;
+        var vv=[];m.forEach(function(nm){if(mem[nm])vv.push(mem[nm].pct);});
+        var pct=vv.length?vv.reduce(function(a,b){return a+b;},0)/vv.length:null,l=eq[t].l,lp=(l&&mem[l])?mem[l].pct:null;
+        var suf=fs.length>=CFG.minDias&&vv.length>0;
         res.teams[t]={m:m,l:l,pct:pct,lp:lp,suf:suf,mem:mem,logra:!!(suf&&pct>=CFG.meta&&lp!=null&&lp>=CFG.meta)};
       });
       fin(res);
     }).catch(function(){cb&&cb(null);});
   }
+  // Premios de la semana: individual (propio ≥ meta), equipo (promedio ≥ meta y propio ≥ meta) y liderazgo (equipo y líder ≥ meta)
   function bonoDe(nombre,ini){
     var res=MAP[ini];if(!res)return null;var t=miEq(nombre,ini);if(!t)return null;
-    var T=res.teams[t];if(!T||!T.logra||!T.mem[nombre])return null;
-    return {eq:CFG.bonoEq,lid:(T.l===nombre)?CFG.bonoLid:0};
+    var T=res.teams[t];if(!T||!T.suf||!T.mem[nombre])return null;
+    var mp=T.mem[nombre].pct,tp=T.pct,M=CFG.meta;
+    return {ind:mp>=M?CFG.bonoInd:0,eq:(tp>=M&&mp>=M)?CFG.bonoEq:0,lid:(T.l===nombre&&tp>=M&&mp>=M)?CFG.bonoLid:0,mp:mp,tp:tp};
   }
   // Se engancha al ranking clínico semanal: suma el bono al puntaje (tope 100)
   window.lidAplicar=function(p){
     try{var w=semanas[W];if(!w)return p;var b=bonoDe(p.nombre,w.ini);
-      if(b&&(b.eq||b.lid)){p.scoreBase=p.scoreFinal;p.bonoEq=b.eq;p.bonoLid=b.lid;p.scoreFinal=Math.min(100,p.scoreFinal+b.eq+b.lid);p.bonoTxt='incluye +'+(b.eq+b.lid)+' de equipo';}
+      var tot=b?b.ind+b.eq+b.lid:0;if(b&&tot){p.scoreBase=p.scoreFinal;p.bonoInd=b.ind;p.bonoEq=b.eq;p.bonoLid=b.lid;p.scoreFinal=Math.min(100,p.scoreFinal+tot);p.bonoTxt='incluye +'+tot+' de bonos';}
     }catch(e){}
     return p;
   };
-  function firma(){var w=semanas[W];if(!w)return '';var m=MAP[w.ini];return JSON.stringify(m?Object.keys(m.teams).map(function(t){var T=m.teams[t];return [t,T.logra,T.l,Math.round(T.pct||0)];}):[]);}
+  function firma(){var w=semanas[W];if(!w)return '';var m=MAP[w.ini];return JSON.stringify(m?Object.keys(m.teams).map(function(t){var T=m.teams[t];return [t,T.logra,T.l,Math.round(T.pct||0),Object.keys(T.mem).map(function(k){return T.mem[k]?Math.round(T.mem[k].pct):-1;}).join(',')];}):[]);}
   window.lidRefrescar=function(){
     clearTimeout(_t);
     _t=setTimeout(function(){
@@ -28386,10 +28411,20 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   };
   window.lidIniciar=function(){
     sedeRef('liderazgo').on('value',function(s){EQ=s.val()||{};MAP={};lidRefrescar();if(document.getElementById('lidOv'))pintar();});
-    sedeRef('liderazgoCfg').on('value',function(s){var v=s.val()||{};['bonoEq','bonoLid','minDias','meta'].forEach(function(k){if(typeof v[k]==='number')CFG[k]=v[k];});lidRefrescar();});
+    sedeRef('liderazgoCfg').on('value',function(s){var v=s.val()||{};['bonoInd','bonoEq','bonoLid','wLid','minDias'].forEach(function(k){if(typeof v[k]==='number')CFG[k]=v[k];});lidRefrescar();});
     setInterval(function(){MAP={};lidRefrescar();},120000);
   };
 
+  function pendHoy(ini,eq,cb){
+    var hoy=hoyStr(),g=new Date(hoy+'T12:00:00').getDay();
+    if(g<1||g>6||!window._infCalc||!semIni(hoy)){cb({});return;}
+    var key=hoy+'|'+JSON.stringify(eq);
+    if(PEN.k===key&&Date.now()-PEN.t<60000){cb(PEN.d);return;}
+    window._infCalc([hoy],{quien:'todos',persona:'',ev:true,ta:true}).then(function(r){
+      var o={};r.filas.forEach(function(p){var l=[];(p.ta.items||[]).forEach(function(x){if(!x.ok&&!x.aus)l.push(x.tarea);});if(p.ev&&p.ev.dias&&p.ev.dias.some(function(d){return !d.ok;}))l.push('Evaluación diaria');o[p.nombre]=l;});
+      PEN={k:key,t:Date.now(),d:o};cb(o);
+    }).catch(function(){cb({});});
+  }
   // ── Tarjeta del colaborador (tono de apoyo; nunca nombra incumplimientos de otras personas) ──
   window.lidTarjeta=function(nombre){
     var d=document.getElementById('results');if(!d||!nombre)return;
@@ -28406,13 +28441,25 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       h+='<div style="font-size:12px;margin-top:5px">Equipo: <b>'+p+'%</b> · meta '+CFG.meta+'%</div>';
       var msg;
       if(!T.suf)msg='Estamos juntando los datos de la semana. El bono de equipo se confirma con '+CFG.minDias+' días medidos.';
-      else if(T.logra)msg='¡Vamos muy bien! Hoy el equipo suma +'+CFG.bonoEq+' de bono de equipo'+(yo?' y tú +'+CFG.bonoLid+' extra por liderar':'')+'.';
-      else if(T.pct>=CFG.meta)msg='El equipo va bien. El bono se confirma cuando el equipo y quien lidera están en el '+CFG.meta+'% o más.';
+      else if(T.pct>=CFG.meta)msg='¡Vamos muy bien! El equipo está en la meta: quienes también llegan al '+CFG.meta+'% suman el bono de equipo'+(yo?' y tú +'+CFG.bonoLid+' extra por liderar':'')+'.';
       else msg='Estamos cerca de la meta. Con el apoyo de todos podemos llegar al '+CFG.meta+'% y sumar el bono de equipo.';
       h+='<div style="font-size:12px;margin-top:4px;color:#e9d5ff">'+msg+'</div>';
     }else h+='<div style="font-size:12px;margin-top:6px;color:#e9d5ff">Cuando haya días medidos, aquí verás cómo va tu equipo.</div>';
+    var bn=bonoDe(nombre,w.ini);
+    if(T&&T.mem[nombre]){
+      var mp=Math.round(T.mem[nombre].pct);
+      h+='<div style="font-size:12px;margin-top:6px">Tu avance personal: <b>'+mp+'%</b>'+(mp>=CFG.meta?' <span style="color:#86efac">· ¡en la meta!</span>':' <span style="color:#e9d5ff">· la meta es '+CFG.meta+'%</span>')+'</div>';
+      if(bn&&(bn.ind||bn.eq||bn.lid))h+='<div style="font-size:12px;margin-top:4px;color:#86efac">Bonos de la semana: '+(bn.ind?'+'+bn.ind+' por tu cumplimiento':'')+(bn.eq?(bn.ind?' · ':'')+'+'+bn.eq+' por el equipo':'')+(bn.lid?' · +'+bn.lid+' por liderar':'')+'</div>';
+    }
+    if(yo&&T){
+      h+='<div style="margin-top:12px;font-size:11px;color:#93c5fd;font-weight:700;text-transform:uppercase;letter-spacing:.5px">👑 Solo lo ves tú, como líder · cómo va cada integrante</div><div id="lidMiembros" style="margin-top:6px">';
+      T.m.forEach(function(nm){var x=T.mem[nm],pp=x?Math.round(x.pct):null;
+        h+='<div style="display:grid;grid-template-columns:130px 1fr 44px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.12)"><span style="font-size:12.5px">'+E(nm)+'</span><div style="height:8px;border-radius:4px;background:rgba(255,255,255,.18)"><div style="width:'+(pp==null?0:Math.min(100,pp))+'%;height:100%;border-radius:4px;background:'+(pp!=null&&pp>=CFG.meta?'#22c55e':'#f59e0b')+'"></div></div><b style="font-size:12.5px">'+(pp==null?'—':pp+'%')+'</b></div>';});
+      h+='</div><div id="lidApoyo" style="margin-top:10px;background:rgba(255,255,255,.08);border-radius:10px;padding:8px 10px;font-size:12px"><b>Para apoyar hoy</b><br><span style="color:#e9d5ff">Buscando…</span></div><div style="margin-top:6px;font-size:10.5px;color:rgba(255,255,255,.55)">Se actualiza con cada registro. Los demás integrantes solo ven el avance del equipo.</div>';
+    }
     h+='</div>';
     d.insertAdjacentHTML('afterbegin',h);
+    if(yo&&T){pendHoy(w.ini,eq[t],function(o){var el=document.getElementById('lidApoyo');if(!el)return;var l=T.m.filter(function(nm){return o[nm]&&o[nm].length;}).map(function(nm){return '• '+E(nm)+': '+o[nm].length+' pendiente'+(o[nm].length>1?'s':'')+' ('+E(o[nm].slice(0,3).join(', '))+(o[nm].length>3?'…':'')+')';});el.innerHTML='<b>Para apoyar hoy</b><br>'+(l.length?l.join('<br>'):'<span style="color:#86efac">Sin pendientes por ahora. ¡Buen trabajo en equipo!</span>');});}
   };
   (function(){var _r=window.renderMisTurnos;if(typeof _r==='function'){window.renderMisTurnos=function(n){var r=_r.apply(this,arguments);try{window.lidTarjeta(n);lidRefrescar();}catch(e){}return r;};}})();
 
@@ -28433,7 +28480,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     var D=uiDraft,res=MAP[w.ini],nm=candidatos();
     var inp='padding:7px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#16233d;color:#fff;font-family:inherit';
     var h='<div style="max-width:760px;margin:0 auto"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;font-size:17px;font-weight:800">👑 Jefe/a de equipo semanal</div><button class="btn-sec" onclick="lidCerrar()" style="padding:6px 12px">Cerrar</button></div>';
-    h+='<div style="font-size:12px;color:rgba(255,255,255,.55);margin:4px 0 10px">Cada semana hay dos equipos, T1 y T2. Quien lidera rota; si el equipo y quien lidera llegan al '+CFG.meta+'% o más, todos suman un bono al ranking y quien lidera suma uno extra. Nadie pierde puntaje que ya ganó.</div>';
+    h+='<div style="font-size:12px;color:rgba(255,255,255,.55);margin:4px 0 10px">Cada semana hay dos equipos, T1 y T2. Quien lidera rota; cada persona suma un bono individual si llega al '+CFG.meta+'%; si además el promedio del equipo llega al '+CFG.meta+'%, suma el bono de equipo, y quien lidera suma un bono extra. En los informes, el Global de quien lidera mezcla su cumplimiento personal con el del equipo. Nadie pierde puntaje que ya ganó.</div>';
     h+='<div style="font-size:11px;color:#93c5fd;font-weight:700;text-transform:uppercase;margin:12px 0 6px">Semana</div><select onchange="lidSemana(this.value)" style="'+inp+'">'+semOrden().map(function(id){var s=semanas[id];return '<option value="'+id+'"'+(id===uiSem?' selected':'')+'>'+E(s.ini.slice(8)+'-'+s.ini.slice(5,7)+' al '+s.fin.slice(8)+'-'+s.fin.slice(5,7))+(id===W?' (semana activa)':'')+'</option>';}).join('')+'</select>';
     h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="btn-sec" onclick="lidRot(\'A\')">Cargar equipos desde rotación A</button><button class="btn-sec" onclick="lidRot(\'B\')">Cargar equipos desde rotación B</button><button class="btn-sec" onclick="lidSug()">Sugerir jefe/a (quien menos ha liderado)</button></div>';
     h+='<div style="display:flex;gap:10px;flex-wrap:wrap">';
@@ -28445,12 +28492,12 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       });
       h+='<div style="margin-top:8px;font-size:12px">Jefe/a de equipo<br><select onchange="lidLider(\''+t+'\',this.value)" style="'+inp+';width:100%"><option value="">— Sin definir —</option>'+D[t].m.map(function(n){return '<option value="'+E(n)+'"'+(D[t].l===n?' selected':'')+'>'+E(n)+'</option>';}).join('')+'</select></div>';
       var T=res&&res.teams[t];
-      if(T)h+='<div style="margin-top:8px;font-size:12px;color:rgba(255,255,255,.75)">Equipo: <b>'+(T.pct==null?'—':Math.round(T.pct)+'%')+'</b> · jefe/a: <b>'+(T.lp==null?'—':Math.round(T.lp)+'%')+'</b> · '+(!T.suf?'<span style="color:#fcd34d">faltan datos ('+res.nDias+' de '+CFG.minDias+' días)</span>':T.logra?'<span style="color:#86efac">bono ganado</span>':'<span style="color:#fcd34d">sin bono por ahora</span>')+'</div>';
+      if(T)h+='<div style="margin-top:8px;font-size:12px;color:rgba(255,255,255,.75)">Equipo: <b>'+(T.pct==null?'—':Math.round(T.pct)+'%')+'</b> (promedio) · jefe/a: <b>'+(T.lp==null?'—':Math.round(T.lp)+'%')+'</b> · '+(!T.suf?'<span style="color:#fcd34d">faltan datos ('+res.nDias+' de '+CFG.minDias+' días)</span>':T.logra?'<span style="color:#86efac">equipo y líder en la meta</span>':'<span style="color:#fcd34d">sin bono de liderazgo por ahora</span>')+'</div>';
       h+='</div>';
     });
     h+='</div><div style="margin-top:12px"><button class="btn-add" onclick="lidGuardar()" style="background:#7c3aed">Guardar equipos de esta semana</button></div>';
-    h+='<div style="font-size:11px;color:#93c5fd;font-weight:700;text-transform:uppercase;margin:18px 0 6px">Reglas del bono</div><div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px"><label>Bono equipo<br><input id="lidBe" type="number" min="0" max="20" value="'+CFG.bonoEq+'" style="'+inp+';width:90px"></label><label>Extra jefe/a<br><input id="lidBl" type="number" min="0" max="20" value="'+CFG.bonoLid+'" style="'+inp+';width:90px"></label><label>Mínimo de días medidos<br><input id="lidMd" type="number" min="1" max="6" value="'+CFG.minDias+'" style="'+inp+';width:90px"></label><button class="btn-sec" onclick="lidCfgGuardar()" style="align-self:flex-end">Guardar reglas</button></div>';
-    h+='<div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:10px">El cumplimiento del equipo suma tareas y evaluación diaria de todas las personas del equipo con actividades medibles (las ausencias aprobadas no cuentan en contra). El bono se suma al puntaje semanal del ranking, con tope de 100.</div></div>';
+    h+='<div style="font-size:11px;color:#93c5fd;font-weight:700;text-transform:uppercase;margin:18px 0 6px">Reglas del bono</div><div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px"><label>Bono individual<br><input id="lidBi" type="number" min="0" max="20" value="'+CFG.bonoInd+'" style="'+inp+';width:90px"></label><label>Bono equipo<br><input id="lidBe" type="number" min="0" max="20" value="'+CFG.bonoEq+'" style="'+inp+';width:90px"></label><label>Bono liderazgo<br><input id="lidBl" type="number" min="0" max="20" value="'+CFG.bonoLid+'" style="'+inp+';width:90px"></label><label>Peso del equipo en el Global del líder (%)<br><input id="lidWl" type="number" min="0" max="50" value="'+CFG.wLid+'" style="'+inp+';width:90px"></label><label>Mínimo de días medidos<br><input id="lidMd" type="number" min="1" max="6" value="'+CFG.minDias+'" style="'+inp+';width:90px"></label><button class="btn-sec" onclick="lidCfgGuardar()" style="align-self:flex-end">Guardar reglas</button></div>';
+    h+='<div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:10px">El cumplimiento de cada persona suma tareas y evaluación diaria (las ausencias aprobadas no cuentan en contra) y el del equipo es el promedio simple de esos porcentajes. Los bonos se suman al puntaje semanal del ranking, con tope de 100; el ajuste del líder aparece solo en los informes.</div></div>';
     ov.innerHTML=h;
   }
   window.lidAbrir=function(){
@@ -28477,7 +28524,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     sedeRef('liderazgo/'+w.ini).set(o).then(function(){alert('Equipos guardados.');}).catch(function(e){alert('No se pudo guardar: '+((e&&e.message)||e));});
   };
   window.lidCfgGuardar=function(){
-    var v={bonoEq:+document.getElementById('lidBe').value||0,bonoLid:+document.getElementById('lidBl').value||0,minDias:Math.max(1,+document.getElementById('lidMd').value||3),meta:CFG.meta};
+    var v={bonoInd:+document.getElementById('lidBi').value||0,bonoEq:+document.getElementById('lidBe').value||0,bonoLid:+document.getElementById('lidBl').value||0,wLid:Math.min(50,Math.max(0,+document.getElementById('lidWl').value||0)),minDias:Math.max(1,+document.getElementById('lidMd').value||3),meta:CFG.meta};
     sedeRef('liderazgoCfg').set(v).then(function(){alert('Reglas guardadas.');}).catch(function(e){alert('No se pudo guardar: '+((e&&e.message)||e));});
   };
   // Al publicar semanas desde el generador de turnos, se guardan sus equipos T1/T2 y un jefe/a sugerido
@@ -28488,6 +28535,29 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       var llev={};['T1','T2'].forEach(function(t){o[t].l=sugerir(o[t].m);});
       sedeRef('liderazgo/'+s.ini).set(o);
     });
+  };
+  // ── Global del líder para los informes: en las semanas que lidera mezcla personal y promedio de su equipo ──
+  function ptsSem(p,fs){var set={};fs.forEach(function(f){set[f]=1;});var ok=0,n=0;(p.ta.items||[]).forEach(function(x){if(!x.aus&&set[x.f]){n++;if(x.ok)ok++;}});(p.ev.dias||[]).forEach(function(d){if(set[d.f]){n++;if(d.ok)ok++;}});return {ok:ok,n:n};}
+  window._lidInforme=function(r){
+    try{
+      r.lid=null;r.lidW=CFG.wLid;
+      var out={},byW={},w=CFG.wLid/100;
+      r.fechas.forEach(function(f){var ini=semIni(f);if(ini)(byW[ini]=byW[ini]||[]).push(f);});
+      Object.keys(byW).sort().forEach(function(ini){
+        var fs=byW[ini];if(fs.length<CFG.minDias)return;var eq=equipoDe(ini);
+        ['T1','T2'].forEach(function(t){
+          var L=eq[t].l;if(!L)return;var pc={},vals=[];
+          eq[t].m.forEach(function(nm){var p=r.filas.filter(function(z){return z.nombre===nm;})[0];if(!p)return;var o=ptsSem(p,fs);if(o.n>0){pc[nm]=o;vals.push(o.ok/o.n*100);}});
+          if(!pc[L]||!vals.length)return;
+          var avg=vals.reduce(function(a,b){return a+b;},0)/vals.length,own=pc[L].ok/pc[L].n*100,g=(1-w)*own+w*avg;
+          (out[L]=out[L]||{sem:[]}).sem.push({ini:ini,t:t,own:own,avg:avg,g:g,n:pc[L].n});
+        });
+      });
+      Object.keys(out).forEach(function(nm){var p=r.filas.filter(function(z){return z.nombre===nm;})[0];if(!p||!p.esp){delete out[nm];return;}
+        var add=0;out[nm].sem.forEach(function(s){add+=s.n*(s.g-s.own)/100;});out[nm].gAj=(p.ok+add)/p.esp*100;out[nm].base=p.pct;});
+      r.lid=Object.keys(out).length?out:null;
+    }catch(e){r.lid=null;}
+    return r;
   };
   window._lid={CFG:CFG,calcular:calcular,bonoDe:bonoDe,MAP:MAP,setEQ:function(e){EQ=e;MAP={};},equipoDe:equipoDe,sugerir:sugerir};
 })();
