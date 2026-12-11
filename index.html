@@ -10451,7 +10451,7 @@ window.abrirElegibilidadPremio=function(){
   var h='<h3>✅ Cumplimiento y premio</h3><p class="gxe-sub">'+esc(sem.nombre||((sem.ini||'')+' → '+(sem.fin||'')))+' · para optar al premio: <b>Global ≥ 80%</b> esta semana <b>y</b> la semana pasada (con al menos <b>'+premioConfig.minTareas+'</b> tareas medibles)</p><label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0 10px"><input type="checkbox" id="gxeVac" '+(premioConfig.vacaciones?'checked':'')+'><span>🏖 <b>Modo vacaciones</b>: ganan los 2 primeros que cumplan</span></label>';
   if(!ev.filas.length)h+='<p class="empty">Aún no hay personas en el ranking de esta semana.</p>';
   else{
-    h+='<div class="gxe-wrap"><table class="gxe-t"><tr><th>#</th><th>Persona</th><th>Global semana</th><th>Sem. anterior</th><th class="gxe-hm">Tareas</th><th class="gxe-hm">Ausencia</th><th>Premio</th></tr>';
+    h+='<div class="gxe-wrap"><table class="gxe-t"><tr><th>#</th><th>Persona</th><th>Global semana</th><th>Sem. anterior</th><th class="gxe-hm">Variación</th><th class="gxe-hm">Tareas</th><th class="gxe-hm">Ausencia</th><th>Premio</th></tr>';
     ev.filas.forEach(function(f){
       var gana=ev.ganadores&&ev.ganadores.indexOf(f)>=0&&!ev.sinDatos;
       var pill=f.est==='bloq'?'<span class="gxe-p r">🔒 Compromiso no logrado</span>':f.est==='sin'?'<span class="gxe-p n">Sin evaluar</span>':f.est==='ant'?'<span class="gxe-p r">Sem. pasada &lt;80%</span>':f.est==='no'?'<span class="gxe-p r">No elegible</span>':gana?'<span class="gxe-p g">🏆 Gana</span>':'<span class="gxe-p g2">Elegible</span>';
@@ -10886,6 +10886,74 @@ function quienFaltaHoy(){
   });
 }
 
+function rkTag(ev,r,semanaCerrada){
+  var gan=(ev&&ev.ganadores)||[],es=gan.some(function(f){return f.r.nombre===r.nombre;});
+  if(!es)return '';
+  var idx=gan.map(function(f){return f.r.nombre;}).indexOf(r.nombre);
+  if(semanaCerrada)return '<span style="color:#d97706;font-size:10.5px;font-weight:700"> · 🏆 '+(gan.length>1?'Ganador/a':'Ganador/a de la semana')+'</span>';
+  return idx===0?'<span style="color:#d97706;font-size:10.5px;font-weight:700"> · Líder</span>':'<span style="color:#d97706;font-size:10.5px;font-weight:700"> · 2.º lugar elegible</span>';
+}
+function rkFilaDe(ev,nombre){var x=null;((ev&&ev.filas)||[]).forEach(function(f){if(f.r.nombre===nombre)x=f;});return x;}
+function rkFila(r,i,medal,tag,infoTxt,adm,f){
+  var _pl=function(c,t){var C={g:'#dcfce7;color:#15803d',t:'#e6f6f5;color:#0f766e',rd:'#fee2e2;color:#b91c1c',v:'#ede9fe;color:#6d28d9'}[c];return '<span style="display:inline-block;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:99px;margin:5px 4px 0 0;background:'+C+'">'+t+'</span>';};
+  var pills='';
+  String(r.bonoTxt||'').split(' · ').forEach(function(t){
+    t=t.trim();if(!t)return;
+    if(/^semana pasada/.test(t)){if(!f)pills+=_pl(/✘/.test(t)?'rd':'g','Sem. pasada '+t.replace(/^semana pasada\s*/,'').replace('no opta al premio','· no opta al premio'));}
+    else if(/^liderazgo/.test(t))pills+=_pl('v','Liderazgo '+t.replace(/^liderazgo\s*/,''));
+    else if(/^bono líder/.test(t))pills+=_pl('t','✦ '+t.replace('bono líder','Bono líder'));
+    else if(/^incluye \+/.test(t))pills+=_pl('t','✦ '+t.replace('incluye ','').replace(' de bonos',' bonos'));
+    else pills+=_pl('t',t.replace(/^incluye /,'').replace(/^puntualidad/,'Puntualidad'));
+  });
+  var pct=Math.max(0,Math.min(100,r.scoreFinal));
+  var num=i<3?'<span style="font-size:22px">'+medal+'</span>':'<span style="font-size:12.5px;color:#94a3b8;font-weight:700">'+medal+'</span>';
+  var fl=r.totalFallos>0?'<span style="color:'+(r.totalFallos<=2?'#b45309':'#b91c1c')+'">'+r.totalFallos+' fallo'+(r.totalFallos!==1?'s':'')+'</span>':'sin fallos';
+  var admH=adm?'<div style="font-size:10px;color:#94a3b8;margin-top:4px">1°'+r.veces+'/'+r.diasHabiles+'d · ✅ Cumpl '+(r.comp.cumplimiento==null?'—':Math.round(r.comp.cumplimiento*100)+'%')+' · 🧠'+Math.round(r.comp.conocimiento*100)+'% · <span style="color:'+(r.supImputada?'#b45309':'#6d28d9')+'">👁'+(r.comp.supervision===null?'—':Math.round(r.comp.supervision*100)+'%')+(r.supImputada?' (imputado)':'')+'</span></div>':'';
+  var cmp='';
+  if(f){
+    var cur=f.pct,pa=f.pctAnt,ver=adm||(typeof curNombre!=='undefined'&&curNombre===r.nombre);
+    var dl=(cur!=null&&pa!=null)?Math.round(cur-pa):null;
+    var arr=dl==null?'<span style="font-weight:700;padding:1px 8px;border-radius:99px;font-size:11.5px;background:#e2e8f0;color:#475569">sin comparar</span>':dl>0?'<span style="font-weight:700;padding:1px 8px;border-radius:99px;font-size:11.5px;background:#dcfce7;color:#15803d">▲ +'+dl+'</span>':dl<0?'<span style="font-weight:700;padding:1px 8px;border-radius:99px;font-size:11.5px;background:#fee2e2;color:#b91c1c">▼ −'+Math.abs(dl)+'</span>':'<span style="font-weight:700;padding:1px 8px;border-radius:99px;font-size:11.5px;background:#e2e8f0;color:#475569">= igual</span>';
+    var bajo=cur!=null&&cur<80;
+    cmp='<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:7px;font-size:12px;color:#475569"><span>Semana pasada <b style="font-size:14px;color:#0f2a43">'+(pa==null?'—':Math.round(pa)+'%')+'</b></span><span>→</span><span>Esta semana <b style="font-size:14px;color:#0f2a43">'+(cur==null?'—':Math.round(cur)+'%')+'</b></span>'+arr+'</div>'
+      +'<div style="position:relative;height:6px;border-radius:9px;background:rgba(100,116,139,.18);margin-top:7px"><div style="position:absolute;left:0;top:0;bottom:0;border-radius:9px;width:'+Math.max(0,Math.min(100,cur||0))+'%;background:'+(bajo?'#dc2626':'#0f9d9a')+'"></div><div style="position:absolute;top:-3px;bottom:-3px;width:2px;background:#dc2626;left:80%"></div></div>';
+    var chip=function(c,t){return '<span style="display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;margin-top:7px;background:'+(c==='ok'?'#e6f6f5;color:#0f766e':c==='no'?'#fee2e2;color:#b91c1c':'#fef3c7;color:#92400e')+'">'+t+'</span>';};
+    var mot='',lk='';
+    if(f.est==='ok'){cmp+=chip('ok','✔ Opta al premio')+(pa==null&&ver?'<div style="font-size:11px;color:#92400e;margin-top:4px">Sin datos la semana pasada: se evalúa solo esta semana.</div>':'');}
+    else if(f.est==='ant'){cmp+=chip('no','✘ No opta esta semana');if(ver)mot='La semana pasada quedó en '+Math.round(pa)+'% (meta 80%). Si mantiene 80% o más, vuelve a optar la próxima semana.';}
+    else if(f.est==='no'){cmp+=chip('no','✘ No opta esta semana');if(ver)mot='Esta semana va en '+Math.round(cur)+'% (meta 80%).';}
+    else if(f.est==='bloq'){cmp+=chip('no','🔒 Compromiso de mejora en curso');}
+    else {cmp+=chip('sd','Aún sin datos suficientes');}
+    if(mot)cmp+='<div style="font-size:11px;color:#b91c1c;margin-top:4px;line-height:1.4">'+mot+'</div>';
+    if(ver&&pa!=null&&pa<80)cmp+='<div style="font-size:11px;color:#0f766e;margin-top:4px;font-weight:600;cursor:pointer" onclick="rkDetallePrev(\''+String(r.nombre).replace(/'/g,"\\'")+'\')">🔎 Ver qué faltó la semana pasada</div>';
+  }
+  return '<div style="display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid rgba(100,116,139,.15)">'
+    +'<div style="text-align:center;padding-top:2px">'+num+'</div>'
+    +'<div style="min-width:0"><div style="font-weight:700;font-size:14px">'+r.nombre+tag+'</div>'
+    +'<div style="font-size:11.5px;color:#64748b;margin-top:2px">'+(infoTxt?infoTxt+' · ':'')+fl+'</div>'+(pills?'<div>'+pills+'</div>':'')+cmp+admH+'</div>'
+    +'<div style="text-align:right"><div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1">'+r.scoreFinal+'</div><div style="font-size:10px;color:#94a3b8">pts</div>'+(f?'':'<div style="height:4px;border-radius:9px;background:rgba(100,116,139,.18);margin:5px 0 0 auto;width:64px"><div style="height:100%;border-radius:9px;background:#0f9d9a;width:'+pct+'%"></div></div>')+'</div>'
+    +'</div>';
+}
+window.rkDetallePrev=function(nombre){
+  var sem=semanas[W]||{},pf=window.lidPrevFechas&&window.lidPrevFechas(sem.ini);
+  if(!pf||!pf.fechas.length){alert('No hay datos de la semana pasada para mostrar.');return;}
+  var m=mkOverlay();m.style.zIndex=9300;var box=document.createElement('div');box.className='obox obox-wide';
+  box.innerHTML='<h3>🔎 Semana pasada · '+esc(nombre)+'</h3><p class="gxe-sub">Cargando…</p>';
+  m.appendChild(box);document.body.appendChild(m);
+  window._infCalc(pf.fechas,{quien:'una',persona:nombre,ev:true,ta:true}).then(function(R){
+    var p=R.filas[0];
+    var h='<h3>🔎 Semana pasada · '+esc(nombre)+'</h3><p class="gxe-sub">Del '+esc(pf.ini.slice(8)+'-'+pf.ini.slice(5,7))+' al '+esc(pf.fin.slice(8)+'-'+pf.fin.slice(5,7))+'. Revisemos juntos qué quedó pendiente.</p>';
+    if(!p){h+='<p class="empty">No hay actividades medibles de esa semana.</p>';}
+    else{
+      h+='<p class="gxe-sub"><b>Cumplimiento:</b> '+p.ok+' de '+p.esp+' ('+(p.pct==null?'—':p.pct+'%')+') · Tareas '+p.ta.cumpl+'/'+p.ta.asig+' · Evaluación '+p.ev.resp+'/'+p.ev.esp+'</p>';
+      var fc=function(f){return diaDeDate(f).slice(0,3)+' '+f.slice(8)+'-'+f.slice(5,7);};
+      h+=p.ta.items.map(function(x){var c=x.aus?'#64748b':x.ok?'#15803d':'#b91c1c';return '<div style="padding:6px 0;border-top:1px solid rgba(100,116,139,.15);font-size:12.5px"><span style="color:'+c+';font-weight:800">'+(x.aus?'–':x.ok?'✓':'✗')+'</span> <b>'+fc(x.f)+'</b> · '+esc(x.tarea)+(x.det?'<div style="font-size:11px;color:#64748b;margin-left:16px">'+esc(x.det)+'</div>':'')+'</div>';}).join('');
+      if(p.ev.dias.length)h+='<div style="padding:8px 0;border-top:1px solid rgba(100,116,139,.15);font-size:12px"><b>Evaluación diaria:</b> '+p.ev.dias.map(function(d){return (d.ok?'✓ ':'✗ ')+fc(d.f);}).join(' · ')+'</div>';
+      h+='<p class="gxe-sub" style="margin-top:8px">Si ves algo que sí se hizo y aparece pendiente, avísame para revisarlo.</p>';
+    }
+    box.innerHTML=h;var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px';row.appendChild(pBtn('Cerrar',function(){m.remove();}));box.appendChild(row);
+  }).catch(function(){box.innerHTML='<h3>🔎 Semana pasada</h3><p class="empty">No se pudo cargar el detalle.</p>';var row=document.createElement('div');row.appendChild(pBtn('Cerrar',function(){m.remove();}));box.appendChild(row);});
+};
 function renderRanking(){
   // Build internos name set for reliable separation
   var internosSet={};
@@ -10910,7 +10978,7 @@ function renderRanking(){
     if(!ordenado.length){
       html+=!preguntasOnSem('clinicos',semanas[W])?'<p class="empty">🗓 Esta semana no hay preguntas: no hay ranking ni ganador. Siguen las actividades diarias y la supervisión.</p>':'<p class="empty">Aún nadie ha completado una evaluación esta semana.</p>';
     } else {
-      var grupoPrev=null;
+      var grupoPrev=null,_evF=null;try{_evF=premioEvaluar(ordenado);}catch(e){}
       html+=ordenado.map(function(r,i){
         var medalla=medallas[i]||('#'+(i+1));
         var esLider=i===0;
@@ -10935,7 +11003,7 @@ function renderRanking(){
             +'<span style="color:'+(r.supImputada?'#fcd34d':'#a78bfa')+'">👁 Superv '+supTxt+(r.supImputada?' (imputado)':'')+'</span>'
             +'</div>';
         }
-        return sep+'<div class="iitem" style="padding:7px 0;display:block"><div style="display:flex;align-items:center;justify-content:space-between"><div style="display:flex;align-items:center;gap:8px"><span style="font-size:15px;width:24px;text-align:center">'+medalla+'</span><div><strong style="font-size:13px">'+r.nombre+'</strong><div class="iitem-sub">'+sub+'</div></div></div><span style="font-size:13px;font-weight:700;color:#7ec8f7">'+r.scoreFinal+' pts</span></div>'+desglose+'</div>';
+        return sep+rkFila(r,i,medalla,rkTag(_evF,r,semanaCerrada),'',adminUnlocked,rkFilaDe(_evF,r.nombre));
       }).join('');
     }
     var _sp=semDeFecha(hoyStr()),_off=PP_GRUPOS.filter(function(g){return !preguntasOnSem(g[0],_sp);}).map(function(g){return g[1].replace(/^\S+\s/,'');});
@@ -10959,7 +11027,7 @@ function renderRanking(){
       miniHtml+='<p style="font-size:12px;color:rgba(255,255,255,.3)">'+(!preguntasOnSem('clinicos',semanas[W])?'🗓 Semana sin preguntas: no hay ranking.':'Aún sin participantes esta semana.')+'</p>';
     } else {
       var hoyObj2=new Date();hoyObj2.setHours(0,0,0,0);var inicioHoy2=hoyObj2.getTime();
-      var grupoPrevMini=null;
+      var grupoPrevMini=null,_evM=null;try{_evM=premioEvaluar(ordenado);}catch(e){}
       miniHtml+=ordenado.map(function(r,i){
         var medal=medallas[i]||(i+1)+'°';
         var sepMini='';
@@ -11000,27 +11068,7 @@ function renderRanking(){
         if(adminUnlocked){
           subInfo+='<div style="font-size:9px;color:rgba(255,255,255,.35);margin-top:1px">1°'+r.veces+'/'+r.diasHabiles+'d · 🧠'+Math.round(r.comp.conocimiento*100)+'% · <span style="color:'+(r.supImputada?'#fcd34d':'#a78bfa')+'">👁'+(r.comp.supervision===null?'—':Math.round(r.comp.supervision*100)+'%')+'</span></div>';
         }
-        var _pl=function(c,t){var C={g:'#dcfce7;color:#15803d',t:'#e6f6f5;color:#0f766e',rd:'#fee2e2;color:#b91c1c',v:'#ede9fe;color:#6d28d9'}[c];return '<span style="display:inline-block;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:99px;margin:5px 4px 0 0;background:'+C+'">'+t+'</span>';};
-        var pills='';
-        String(r.bonoTxt||'').split(' · ').forEach(function(t){
-          t=t.trim();if(!t)return;
-          if(/^semana pasada/.test(t))pills+=_pl(/✘/.test(t)?'rd':'g','Sem. pasada '+t.replace(/^semana pasada\s*/,'').replace('no opta al premio','· no opta al premio'));
-          else if(/^liderazgo/.test(t))pills+=_pl('v','Liderazgo '+t.replace(/^liderazgo\s*/,''));
-          else if(/^bono líder/.test(t))pills+=_pl('t','✦ '+t.replace('bono líder','Bono líder'));
-          else if(/^incluye \+/.test(t))pills+=_pl('t','✦ '+t.replace('incluye ','').replace(' de bonos',' bonos'));
-          else pills+=_pl('t',t.replace(/^incluye /,'').replace(/^puntualidad/,'Puntualidad'));
-        });
-        var _pct=Math.max(0,Math.min(100,r.scoreFinal));
-        var _num=i<3?'<span style="font-size:22px">'+medal+'</span>':'<span style="font-size:12.5px;color:#94a3b8;font-weight:700">'+medal+'</span>';
-        var _fl=r.totalFallos>0?'<span style="color:'+fallosColor+'">'+fallosStr+'</span>':'sin fallos';
-        var _info=String(infoHoy||'').replace(/<[^>]+>/g,'').trim();
-        var _adm=adminUnlocked?'<div style="font-size:10px;color:#94a3b8;margin-top:4px">1°'+r.veces+'/'+r.diasHabiles+'d · 🧠'+Math.round(r.comp.conocimiento*100)+'% · <span style="color:'+(r.supImputada?'#b45309':'#6d28d9')+'">👁'+(r.comp.supervision===null?'—':Math.round(r.comp.supervision*100)+'%')+'</span></div>':'';
-        return sepMini+'<div style="display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid rgba(100,116,139,.15)">'
-          +'<div style="text-align:center">'+_num+'</div>'
-          +'<div style="min-width:0"><div style="font-weight:700;font-size:14px">'+r.nombre+etiqueta+'</div>'
-          +'<div style="font-size:11.5px;color:#64748b;margin-top:2px">'+(_info?_info+' · ':'')+_fl+'</div>'+(pills?'<div>'+pills+'</div>':'')+_adm+'</div>'
-          +'<div style="text-align:right"><div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1">'+r.scoreFinal+'</div><div style="font-size:10px;color:#94a3b8">pts</div><div style="height:4px;border-radius:9px;background:rgba(100,116,139,.18);margin:5px 0 0 auto;width:64px"><div style="height:100%;border-radius:9px;background:#0f9d9a;width:'+_pct+'%"></div></div></div>'
-          +'</div>';
+        return sepMini+rkFila(r,i,medal,rkTag(_evM,r,semanaCerrada),String(infoHoy||'').replace(/<[^>]+>/g,'').trim(),adminUnlocked,rkFilaDe(_evM,r.nombre));
       }).join('');
     }
     if(falta.length&&!semanaCerrada){
@@ -25875,7 +25923,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.56 · 11-dic 17:05';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.58 · 11-dic 18:10';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -27538,6 +27586,9 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
         if(p.gLid)pa.push('Liderazgo '+(p.gLid>=0?'+':'-')+Math.abs(Math.round(p.gLid*10)/10)+' pts');
         doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(15,60,90);
         tx('Global: '+Math.round(p.gf)+'%   ('+pa.join('  |  ')+')',M,y);y+=14;doc.setFont('helvetica','normal');doc.setTextColor(60,60,60);
+        try{if(R.nSem===1&&window.lidGlobal){var ga=window.lidGlobal(p.nombre,R.ini),gb=window.lidGlobalAnt(p.nombre,R.ini);
+          if(ga&&gb&&ga.g!=null&&gb.g!=null){var dd=Math.round(ga.g-gb.g);doc.setFontSize(9);doc.setTextColor(60,60,60);
+            tx('Respecto de la semana anterior: '+(dd>0?'subiste '+dd+' puntos':dd<0?'bajaste '+Math.abs(dd)+' puntos':'te mantuviste igual')+' ('+Math.round(gb.g)+'% a '+Math.round(ga.g)+'%).',M,y);y+=13;}}}catch(e){}
       }
       // Evolución (puntos por semana, o por día si el período es corto) y, si se pidió, comparación con otro período
       (function(){
@@ -28527,6 +28578,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   }
   // Se engancha al ranking clínico semanal: suma el bono al puntaje (tope 100)
   function prevIni(ini){var d=new Date(ini+'T12:00:00');d.setDate(d.getDate()-7);return semIni(ymd(d));}
+  window.lidPrevFechas=function(ini){var pi=prevIni(ini),id=null;Object.keys(semanas||{}).forEach(function(k){if(semanas[k]&&semanas[k].ini===pi)id=k;});return id?{id:id,ini:pi,fin:semanas[id].fin,fechas:fechasSem(semanas[id])}:null;};
   window.lidGlobal=function(nombre,ini){var r=MAP[ini];return (r&&r.glob&&r.glob[nombre])||null;};
   window.lidGlobalAnt=function(nombre,ini){var pi=prevIni(ini);return pi?window.lidGlobal(nombre,pi):null;};
   window.lidAplicar=function(p){
@@ -28535,7 +28587,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       if(g&&g.lid){
         var wl=CFG.wLid/100;p.scoreBase=p.scoreFinal;p.scoreFinal=Math.max(0,Math.min(100,Math.round((1-wl)*p.scoreFinal+wl*g.lid.cumEq)));
         p.bonoTxt=pu+'liderazgo '+CFG.wLid+'%: '+g.lid.nOk+' de '+g.lid.nTot+' llegan a '+CFG.meta+'%';
-        var bl=bonoDe(p.nombre,w.ini);if(bl&&bl.lid){p.bonoLid=bl.lid;p.scoreFinal=Math.min(100,p.scoreFinal+bl.lid);p.bonoTxt+=' · bono líder +'+bl.lid;}
+        var bl=bonoDe(p.nombre,w.ini);if(bl&&bl.lid&&!(pa&&pa.g!=null&&pa.g<CFG.meta)){p.bonoLid=bl.lid;p.scoreFinal=Math.min(100,p.scoreFinal+bl.lid);p.bonoTxt+=' · bono líder +'+bl.lid;}
       }else{
         var b=bonoDe(p.nombre,w.ini),tot=b?b.ind+b.eq+b.lid:0;
         if(b&&tot){p.scoreBase=p.scoreFinal;p.bonoInd=b.ind;p.bonoEq=b.eq;p.bonoLid=b.lid;p.scoreFinal=Math.min(100,p.scoreFinal+tot);p.bonoTxt=pu+'incluye +'+tot+' de bonos';}
