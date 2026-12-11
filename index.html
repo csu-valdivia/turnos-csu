@@ -7426,7 +7426,7 @@ function ultimoGanadorInfo(){
     if(semSigIni===null||s.ini<semSigIni){semSigIni=s.ini;semSigId=sid;}
   });
   if(!semSigId)return null;
-  return {nombre:ult.nombre,semSigId:semSigId,semSig:semanas[semSigId]};
+  return {nombre:ult.nombre,nombre2:ult.nombre2||'',semSigId:semSigId,semSig:semanas[semSigId]};
 }
 
 function renderAusencias(){
@@ -7436,7 +7436,7 @@ function renderAusencias(){
   var pb=document.getElementById('premioSemanalBox');
   if(pb){
     var info=ultimoGanadorInfo();
-    if(info&&sol&&sol===info.nombre&&window._diaLibreSolicitado!==info.semSigId+'_'+sol){
+    if(info&&sol&&(sol===info.nombre||sol===info.nombre2)&&window._diaLibreSolicitado!==info.semSigId+'_'+sol){
       pb.innerHTML='<div style="background:linear-gradient(135deg,rgba(245,158,11,.15),rgba(217,119,6,.08));border:1px solid rgba(245,158,11,.35);border-radius:10px;padding:12px 14px;margin-bottom:10px">'+
         '<p style="font-size:13px;font-weight:700;color:#fcd34d;margin-bottom:4px">🏆 ¡Ganaste la semana!</p>'+
         '<p style="font-size:12px;color:rgba(255,255,255,.6);margin-bottom:8px">Puedes solicitar un día libre en la semana '+esc(info.semSig.nombre||info.semSig.ini+' al '+info.semSig.fin)+'.</p>'+
@@ -7550,8 +7550,8 @@ window.premioTipoCambio=function(){
   var ff=(sf&&sf.checked)?hoyStr():document.getElementById('prFecha').value;
   if(ff){var sg=semanaGanadaDesde(ff);document.getElementById('prSemTxt').textContent='Semana ganada: del '+ddmm(sg.ini)+' al '+ddmm(sg.fin)+' (la semana anterior a la fecha del premio)';
     var gs=window._premioModoAdm?null:ganadorDeSemana(sg.ini),rf=document.getElementById('prRefGan'),sel=document.getElementById('prNombre');
-    if(rf)rf.innerHTML=window._premioModoAdm?'<span style="color:rgba(255,255,255,.5)">Equipo administrativo: elige a quien ganó la semana.</span>':gs?'<span style="color:#6ee7b7">🏆 Ganó esa semana según el ranking: <b>'+esc(gs.nombre)+'</b></span>':'<span style="color:#fca5a5">⚠️ No hay ganador registrado para esa semana. Abre el cierre de esa semana o verifica en el ranking antes de elegir.</span>';
-    if(gs&&sel&&!sel.dataset.manual&&Array.prototype.some.call(sel.options,function(o){return o.value===gs.nombre;}))sel.value=gs.nombre;
+    if(rf)rf.innerHTML=window._premioModoAdm?'<span style="color:rgba(255,255,255,.5)">Equipo administrativo: elige a quien ganó la semana.</span>':gs?'<span style="color:#6ee7b7">🏆 Ganó esa semana según el ranking: <b>'+esc(gs.nombre)+(gs.nombre2?' y '+esc(gs.nombre2):'')+'</b></span>':'<span style="color:#fca5a5">⚠️ No hay ganador registrado para esa semana. Abre el cierre de esa semana o verifica en el ranking antes de elegir.</span>';
+    if(gs&&sel&&!sel.dataset.manual&&!gs.nombre2&&Array.prototype.some.call(sel.options,function(o){return o.value===gs.nombre;}))sel.value=gs.nombre;
     if(sel&&!sel.dataset.bind){sel.dataset.bind=1;sel.addEventListener('change',function(){sel.dataset.manual=1;});}
     if(sel)premioCargarContacto();}
   var t=document.getElementById('prTipo').value;
@@ -7584,7 +7584,7 @@ window.guardarPremioGanador=function(){
   var fecha=document.getElementById('prFecha').value;
   var tipo=document.getElementById('prTipo').value;
   if(!nombre){alert('Elige a la persona.');return;}
-  (function(){var f0=(document.getElementById('prSinFecha')&&document.getElementById('prSinFecha').checked)?hoyStr():fecha;var gs=ganadorDeSemana(semanaGanadaDesde(f0||hoyStr()).ini);window._premioAdv=(!window._premioModoAdm&&gs&&gs.nombre!==nombre)?gs.nombre:'';})();
+  (function(){var f0=(document.getElementById('prSinFecha')&&document.getElementById('prSinFecha').checked)?hoyStr():fecha;var gs=ganadorDeSemana(semanaGanadaDesde(f0||hoyStr()).ini);window._premioAdv=(!window._premioModoAdm&&gs&&gs.nombre!==nombre&&gs.nombre2!==nombre)?gs.nombre:'';})();
   if(window._premioAdv&&!confirm('Según el ranking, la semana la ganó '+window._premioAdv+', no '+nombre+'. ¿Registrar el premio igual para '+nombre+'?'))return;
   var sinF=!!(document.getElementById('prSinFecha')&&document.getElementById('prSinFecha').checked);
   if(sinF)fecha='';
@@ -7766,7 +7766,7 @@ window.anularPremio=function(id){
 window.formDiaLibreGanador=function(){
   var sol=document.getElementById('ausenciaSol').value;if(!sol)return;
   var info=ultimoGanadorInfo();
-  if(!info||info.nombre!==sol){alert('Esta opción ya no está disponible.');renderAusencias();return;}
+  if(!info||(info.nombre!==sol&&info.nombre2!==sol)){alert('Esta opción ya no está disponible.');renderAusencias();return;}
   var semSigId=info.semSigId,semSig=info.semSig;
   db.ref('sedes/'+S+'/semanas/'+semSigId+'/bloques').once('value',function(snap){
     var bl=snap.val()||{};
@@ -10423,53 +10423,61 @@ function ausSemanaTxt(nombre){
 // ═══════════ PREMIO: elegibilidad por cumplimiento y traspaso ═══════════
 function premioBanda(pct){return pct>=95?['Excelente','g']:pct>=90?['Cumple','g2']:pct>=80?['En riesgo','y']:['No cumple','r'];}
 function premioEvaluar(ordenado){
-  var cfg=premioConfig;
+  var cfg=premioConfig,MINP=80,sem=semanas[W]||{},vac=!!cfg.vacaciones,nG=vac?2:1;
   var filas=(ordenado||[]).map(function(r,i){
     var d=cumplSemanaDetalle(r.nombre)||{asig:0,cumpl:0,aus:0,pct:null};
-    var pct=d.pct===null?null:Math.round(d.pct*1000)/10;
-    var est=d.asig<cfg.minTareas?'sin':(pct>=cfg.minPct?'ok':'no');
+    var g=null,pa=null;try{g=window.lidGlobal&&window.lidGlobal(r.nombre,sem.ini);pa=window.lidGlobalAnt&&window.lidGlobalAnt(r.nombre,sem.ini);}catch(e){}
+    var pct=(g&&g.g!=null)?Math.round(g.g*10)/10:(d.pct===null?null:Math.round(d.pct*1000)/10);
+    var pctAnt=(pa&&pa.g!=null)?Math.round(pa.g*10)/10:null;
+    var est=d.asig<cfg.minTareas?'sin':(pct!==null&&pct>=MINP?'ok':'no');
+    if(est==='ok'&&pctAnt!==null&&pctAnt<MINP)est='ant'; // semana pasada bajo 80%: no opta
     try{if(window.compBloqPremio&&window.compBloqPremio(r.nombre,semanas[W]))est='bloq';}catch(e){} // compromiso de mejora no logrado: sin premio aunque cumpla
-    return {r:r,pos:i+1,d:d,pct:pct,est:est};
+    return {r:r,pos:i+1,d:d,pct:pct,pctAnt:pctAnt,est:est,g:g};
   });
   var hayDatos=filas.some(function(f){return f.est!=='sin'&&f.est!=='bloq';});
-  var ganador=null,pasados=[];
-  if(!hayDatos){ganador=filas.filter(function(f){return f.est!=='bloq';})[0]||null;}
-  else{for(var i=0;i<filas.length;i++){if(filas[i].est==='ok'){ganador=filas[i];break;}pasados.push(filas[i]);}}
-  return {filas:filas,ganador:ganador,pasados:pasados,desierto:(hayDatos||filas.some(function(f){return f.est==='bloq';}))&&!ganador,sinDatos:!hayDatos};
+  var ganadores=[],pasados=[];
+  if(!hayDatos){var f0=filas.filter(function(f){return f.est!=='bloq';})[0];if(f0)ganadores=[f0];}
+  else{filas.forEach(function(f){if(f.est==='ok'&&ganadores.length<nG)ganadores.push(f);});
+    var ult=ganadores.length?filas.indexOf(ganadores[ganadores.length-1]):-1;
+    pasados=filas.filter(function(f,i){return i<ult&&ganadores.indexOf(f)<0;});}
+  var ganador=ganadores[0]||null;
+  return {filas:filas,ganador:ganador,ganadores:ganadores,vac:vac,nG:nG,pasados:pasados,desierto:(hayDatos||filas.some(function(f){return f.est==='bloq';}))&&!ganador,sinDatos:!hayDatos};
 }
 window.abrirElegibilidadPremio=function(){
   var ev=premioEvaluar(ordenarRanking(false));
   var m=mkOverlay();m.style.zIndex=9100;m.classList.add('gxe-ov');
   var box=document.createElement('div');box.className='obox obox-wide gxe-box';
   var sem=semanas[W]||{};
-  var h='<h3>✅ Cumplimiento y premio</h3><p class="gxe-sub">'+esc(sem.nombre||((sem.ini||'')+' → '+(sem.fin||'')))+' · mínimo para premio <b>'+premioConfig.minPct+'%</b> con al menos <b>'+premioConfig.minTareas+'</b> tareas medibles</p>';
+  var h='<h3>✅ Cumplimiento y premio</h3><p class="gxe-sub">'+esc(sem.nombre||((sem.ini||'')+' → '+(sem.fin||'')))+' · para optar al premio: <b>Global ≥ 80%</b> esta semana <b>y</b> la semana pasada (con al menos <b>'+premioConfig.minTareas+'</b> tareas medibles)</p><label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0 10px"><input type="checkbox" id="gxeVac" '+(premioConfig.vacaciones?'checked':'')+'><span>🏖 <b>Modo vacaciones</b>: ganan los 2 primeros que cumplan</span></label>';
   if(!ev.filas.length)h+='<p class="empty">Aún no hay personas en el ranking de esta semana.</p>';
   else{
-    h+='<div class="gxe-wrap"><table class="gxe-t"><tr><th>#</th><th>Persona</th><th>Cumplimiento</th><th class="gxe-hm">Tareas</th><th class="gxe-hm">Ausencia</th><th>Premio</th></tr>';
+    h+='<div class="gxe-wrap"><table class="gxe-t"><tr><th>#</th><th>Persona</th><th>Global semana</th><th>Sem. anterior</th><th class="gxe-hm">Tareas</th><th class="gxe-hm">Ausencia</th><th>Premio</th></tr>';
     ev.filas.forEach(function(f){
-      var gana=ev.ganador&&ev.ganador===f&&!ev.sinDatos;
-      var pill=f.est==='bloq'?'<span class="gxe-p r">🔒 Compromiso no logrado</span>':f.est==='sin'?'<span class="gxe-p n">Sin evaluar</span>':f.est==='no'?'<span class="gxe-p r">No elegible</span>':gana?'<span class="gxe-p g">🏆 Gana</span>':'<span class="gxe-p g2">Elegible</span>';
+      var gana=ev.ganadores&&ev.ganadores.indexOf(f)>=0&&!ev.sinDatos;
+      var pill=f.est==='bloq'?'<span class="gxe-p r">🔒 Compromiso no logrado</span>':f.est==='sin'?'<span class="gxe-p n">Sin evaluar</span>':f.est==='ant'?'<span class="gxe-p r">Sem. pasada &lt;80%</span>':f.est==='no'?'<span class="gxe-p r">No elegible</span>':gana?'<span class="gxe-p g">🏆 Gana</span>':'<span class="gxe-p g2">Elegible</span>';
       var bar=f.pct===null?'—':'<span class="gxe-bar"><i style="width:'+Math.min(100,f.pct)+'%" class="'+premioBanda(f.pct)[1]+'"></i></span> <b>'+f.pct+'%</b> <small>'+premioBanda(f.pct)[0]+'</small>';
       var aus=ausSemanaTxt(f.r.nombre);
-      h+='<tr'+(gana?' class="gxe-win"':'')+'><td>'+f.pos+'°</td><td><b>'+esc(f.r.nombre)+'</b><small class="gxe-sm">'+f.d.cumpl+'/'+f.d.asig+' tareas'+(aus?' · ausente '+esc(aus):'')+'</small></td><td>'+bar+'</td><td class="gxe-hm">'+f.d.cumpl+'/'+f.d.asig+'</td><td class="gxe-hm">'+(aus?esc(aus)+(f.d.aus?' <small>('+f.d.aus+' excl.)</small>':''):'—')+'</td><td>'+pill+'</td></tr>';
+      h+='<tr'+(gana?' class="gxe-win"':'')+'><td>'+f.pos+'°</td><td><b>'+esc(f.r.nombre)+'</b><small class="gxe-sm">'+f.d.cumpl+'/'+f.d.asig+' tareas'+(aus?' · ausente '+esc(aus):'')+'</small></td><td>'+bar+'</td><td>'+(f.pctAnt===null?'<small>—</small>':'<b>'+f.pctAnt+'%</b> <small>'+(f.pctAnt>=80?'✔':'✘')+'</small>')+'</td><td class="gxe-hm">'+f.d.cumpl+'/'+f.d.asig+'</td><td class="gxe-hm">'+(aus?esc(aus)+(f.d.aus?' <small>('+f.d.aus+' excl.)</small>':''):'—')+'</td><td>'+pill+'</td></tr>';
     });
     h+='</table></div>';
     if(ev.sinDatos)h+='<div class="gxe-tri">ℹ️ Nadie tiene aún suficientes tareas medibles esta semana, así que el filtro no se aplicó: el premio sigue al ranking.</div>';
     else if(ev.desierto)h+='<div class="gxe-tri">⚠ Nadie alcanzó el mínimo: el premio queda <b>desierto</b> esta semana.</div>';
-    else if(ev.pasados.length)h+='<div class="gxe-tri">🔁 <b>Traspaso:</b> '+ev.pasados.map(function(f){return esc(f.r.nombre)+' ('+f.pos+'°)';}).join(' → ')+' no cumple'+(ev.pasados.length>1?'n':'')+' el mínimo → pasa a <b>'+esc(ev.ganador.r.nombre)+'</b> ('+ev.ganador.pos+'°).</div>';
+    else if(ev.pasados.length)h+='<div class="gxe-tri">🔁 <b>Traspaso:</b> '+ev.pasados.map(function(f){return esc(f.r.nombre)+' ('+f.pos+'°)';}).join(', ')+' no cumple'+(ev.pasados.length>1?'n':'')+' los requisitos → '+(ev.ganadores.length>1?'ganan ':'pasa a ')+ev.ganadores.map(function(f){return '<b>'+esc(f.r.nombre)+'</b> ('+f.pos+'°)';}).join(' y ')+'.</div>';
     else h+='<div class="gxe-tri ok">✔ El 1° del ranking cumple el mínimo: no hay traspaso.</div>';
   }
-  h+='<div class="gxe-cfg"><label>Mínimo % <input type="number" id="gxeMin" min="50" max="100" value="'+premioConfig.minPct+'"></label><label>Mín. tareas <input type="number" id="gxeTar" min="1" max="50" value="'+premioConfig.minTareas+'"></label><button class="gxe-save" id="gxeSave">Guardar mínimos</button></div>'
+  h+='<div class="gxe-cfg"><label>Mín. tareas <input type="number" id="gxeTar" min="1" max="50" value="'+premioConfig.minTareas+'"></label><button class="gxe-save" id="gxeSave">Guardar mínimos</button></div>'
     +'<p class="gxe-sub">Las ausencias aprobadas (también el día libre del premio) salen del cálculo: no castigan ni suman.</p>';
   box.innerHTML=h;
   var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px';
   row.appendChild(pBtn('Cerrar',function(){m.remove();}));
   box.appendChild(row);m.appendChild(box);document.body.appendChild(m);
+  var cv=document.getElementById('gxeVac');
+  if(cv)cv.onchange=function(){var v=!!cv.checked;sedeRef('premioConfig/vacaciones').set(v).then(function(){premioConfig.vacaciones=v;m.remove();abrirElegibilidadPremio();});};
   var sv=document.getElementById('gxeSave');
   if(sv)sv.onclick=function(){
-    var a=parseFloat(document.getElementById('gxeMin').value),b=parseInt(document.getElementById('gxeTar').value,10);
-    if(!(a>=50&&a<=100)||!(b>=1)){alert('Revisa los valores (mínimo entre 50 y 100 %, tareas ≥ 1).');return;}
-    sedeRef('premioConfig').set({minPct:a,minTareas:b}).then(function(){premioConfig={minPct:a,minTareas:b};m.remove();abrirElegibilidadPremio();});
+    var b=parseInt(document.getElementById('gxeTar').value,10);
+    if(!(b>=1)){alert('Revisa el valor (tareas ≥ 1).');return;}
+    sedeRef('premioConfig').update({minTareas:b}).then(function(){premioConfig.minTareas=b;m.remove();abrirElegibilidadPremio();});
   };
 };
 
@@ -11054,11 +11062,12 @@ function mostrarGanadorSemana(){
     return;
   }
   var ganador=_ev.ganador?_ev.ganador.r:ordenado[0];
+  var gan2=(_ev.ganadores&&_ev.ganadores.length>1)?_ev.ganadores[1].r:null;
   var key=ganador.nombre.replace(/\s/g,'_');
   // Guardar el ganador de esta semana (historial), para poder habilitarle después el
   // botón de "día libre" en la semana siguiente sin tener que recalcular el ranking
   // de una semana ya cerrada (evita duplicar la lógica de puntaje semanal).
-  if(W)sedeRef('historialGanadores/'+W).set({nombre:ganador.nombre,puntos:ganador.puntos,semIni:(semanas[W]&&semanas[W].ini)||'',semFin:(semanas[W]&&semanas[W].fin)||'',ts:Date.now()});
+  if(W)sedeRef('historialGanadores/'+W).set({nombre:ganador.nombre,puntos:ganador.puntos,nombre2:gan2?gan2.nombre:'',puntos2:gan2?gan2.puntos:null,semIni:(semanas[W]&&semanas[W].ini)||'',semFin:(semanas[W]&&semanas[W].fin)||'',ts:Date.now()});
   // Get gender from cumpleanos data or default to F
   sedeRef('cumpleanos').once('value',function(s){
     var todos=s.val()||{};
@@ -11075,8 +11084,8 @@ function mostrarGanadorSemana(){
     var msg=document.createElement('div');
     msg.style.cssText='position:relative;z-index:1;text-align:center;padding:1.5rem 1rem;max-width:320px';
     msg.innerHTML=svgCaricatura(genero)+
-      '<div style="font-size:18px;font-weight:700;color:#fcd34d;margin:10px 0 4px">🏆 ¡Ganador de la semana!</div>'+
-      '<div style="font-size:24px;font-weight:900;color:#fff;margin-bottom:6px">'+ganador.nombre+'</div>'+
+      '<div style="font-size:18px;font-weight:700;color:#fcd34d;margin:10px 0 4px">🏆 '+(gan2?'¡Ganadores de la semana!':'¡Ganador de la semana!')+'</div>'+
+      '<div style="font-size:24px;font-weight:900;color:#fff;margin-bottom:6px">'+ganador.nombre+(gan2?'<br>'+gan2.nombre:'')+'</div>'+
       '<div style="font-size:13px;color:rgba(255,255,255,.6);margin-bottom:6px">'+ganador.puntos+' pts · '+ganador.veces+' vez'+(ganador.veces!==1?'ces':'')+' · promedio '+fmtDuracion(ganador.promedioDuracionMs)+'</div>'+
       (_ev.pasados.length?'<div style="font-size:11px;color:#fcd34d;margin-bottom:8px">🔁 El premio pasó desde '+_ev.pasados.map(function(f){return f.r.nombre;}).join(', ')+' por no alcanzar el mínimo de cumplimiento</div>':'')+
       '<div style="font-size:13px;color:rgba(255,255,255,.5);margin-bottom:20px">¡Felicitaciones de todo el equipo CSU Valdivia! 👏</div>'+
@@ -25852,7 +25861,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.52 · 11-dic 14:45';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.53 · 11-dic 16:00';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -27343,7 +27352,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     R.filas.forEach(function(p,i){
       h+='<details style="background:rgba(255,255,255,.05);border-radius:12px;padding:9px 12px;margin-bottom:6px"><summary style="cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none"><span style="flex:1;font-weight:700">'+(p.interno?'🎓 ':'')+E(p.nombre)+'</span>'
         +(R.ev?'<span style="font-size:11.5px;color:rgba(255,255,255,.6)">Eval '+p.ev.resp+'/'+p.ev.esp+'</span>':'')+(R.ta?'<span style="font-size:11.5px;color:rgba(255,255,255,.6)">Tareas '+p.ta.cumpl+'/'+p.ta.asig+'</span>':'')
-        +'<span style="min-width:44px;text-align:right;font-weight:900;color:'+col(p.pct)+'">'+(p.pct==null?'—':p.pct+'%')+'</span></summary>'+detalleHtml(p,i)+'</details>';
+        +(p.glob!=null?'<span style="font-size:11.5px;color:rgba(255,255,255,.6)">Puntualidad '+Math.round(R.pun[p.nombre].pct)+'% · Global '+Math.round(p.glob)+'%</span>':'')+'<span style="min-width:44px;text-align:right;font-weight:900;color:'+col(p.pct)+'">'+(p.pct==null?'—':p.pct+'%')+'</span></summary>'+detalleHtml(p,i)+'</details>';
     });
     h+='<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn-add" onclick="infPdf()" style="background:#0891b2">📄 Descargar PDF</button><button class="btn-add" onclick="infPdfGerencia()" style="background:#7c3aed">🏛 Informe a Gerencia (PDF)</button><button class="btn-add" onclick="infExcel()" style="background:#16a34a">📊 Descargar Excel</button></div><div style="margin-top:12px;font-size:12px;color:#cbd5e1">Acciones comprometidas para el informe a Gerencia (una por línea: Acción | Responsable | Fecha). Si ya habías editado el cuadro, revisa que no figuren otras jefaturas.</div><textarea oninput="infAcc(this.value)" rows="5" style="width:100%;box-sizing:border-box;margin-top:5px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:8px;font-family:inherit;font-size:12px">'+E(ST.acc)+'</textarea>';
     h+='<div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:8px">Las ausencias aprobadas y los feriados no cuentan en contra. Una semana sin preguntas para el grupo no suma días de evaluación esperados.</div>';
@@ -28455,10 +28464,17 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     var ini=w.ini,eq=equipoDe(ini),fs=fechasSem(w);
     var n=eq.T1.m.length+eq.T2.m.length;
     function fin(res){MAP[ini]=res;cb&&cb(res);}
-    if(!n||!fs.length){fin({ini:ini,nDias:fs.length,teams:{}});return;}
+    if(!fs.length){fin({ini:ini,nDias:fs.length,teams:{},glob:{}});return;}
     window._infCalc(fs,{quien:'todos',persona:'',ev:true,ta:true}).then(function(r){
       var by={};r.filas.forEach(function(p){by[p.nombre]=p;});
-      var res={ini:ini,nDias:fs.length,teams:{}};
+      var res={ini:ini,nDias:fs.length,teams:{},glob:{}};
+      var kP=0;
+      r.filas.forEach(function(p){
+        if(p.pct==null)return;
+        var pu=window.punSemana?window.punSemana(p.nombre,fs):null,gp=p.pct,pp=null;
+        if(pu&&pu.peso>0&&pu.pct!=null&&pu.med>=pu.min){gp=(1-pu.peso/100)*p.pct+(pu.peso/100)*pu.pct;pp=pu.pct;}
+        res.glob[p.nombre]={cum:p.pct,pun:pp,gp:gp,g:gp,lid:null};
+      });
       ['T1','T2'].forEach(function(t){
         var m=eq[t].m,ok=0,esp=0,mem={};
         m.forEach(function(nm){var p=by[nm];if(p&&p.esp>0){ok+=p.ok;esp+=p.esp;mem[nm]={pct:p.pct};}else mem[nm]=null;});
@@ -28466,6 +28482,9 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
         var pct=vv.length?vv.reduce(function(a,b){return a+b;},0)/vv.length:null,l=eq[t].l,lp=(l&&mem[l])?mem[l].pct:null;
         var suf=fs.length>=CFG.minDias&&vv.length>0;
         res.teams[t]={m:m,l:l,pct:pct,lp:lp,suf:suf,mem:mem,logra:!!(suf&&pct>=CFG.meta&&lp!=null&&lp>=CFG.meta)};
+        try{var gv=[];m.forEach(function(nm){if(res.glob[nm])gv.push(res.glob[nm].gp);});
+          if(l&&res.glob[l]&&gv.length&&fs.length>=CFG.minDias){var nOk=gv.filter(function(v){return v>=CFG.meta;}).length,cumEq=nOk/gv.length*100,wl=CFG.wLid/100;
+            res.glob[l].lid={t:t,nOk:nOk,nTot:gv.length,cumEq:cumEq};res.glob[l].g=(1-wl)*res.glob[l].gp+wl*cumEq;}}catch(e){}
       });
       fin(res);
     }).catch(function(){cb&&cb(null);});
@@ -28478,22 +28497,35 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     return {ind:mp>=M?CFG.bonoInd:0,eq:(tp>=M&&mp>=M)?CFG.bonoEq:0,lid:(T.l===nombre&&tp>=M&&mp>=M)?CFG.bonoLid:0,mp:mp,tp:tp};
   }
   // Se engancha al ranking clínico semanal: suma el bono al puntaje (tope 100)
+  function prevIni(ini){var d=new Date(ini+'T12:00:00');d.setDate(d.getDate()-7);return semIni(ymd(d));}
+  window.lidGlobal=function(nombre,ini){var r=MAP[ini];return (r&&r.glob&&r.glob[nombre])||null;};
+  window.lidGlobalAnt=function(nombre,ini){var pi=prevIni(ini);return pi?window.lidGlobal(nombre,pi):null;};
   window.lidAplicar=function(p){
-    try{var w=semanas[W];if(!w)return p;var b=bonoDe(p.nombre,w.ini);
-      var tot=b?b.ind+b.eq+b.lid:0;if(b&&tot){p.scoreBase=p.scoreFinal;p.bonoInd=b.ind;p.bonoEq=b.eq;p.bonoLid=b.lid;p.scoreFinal=Math.min(100,p.scoreFinal+tot);p.bonoTxt=(p.punTxt?p.punTxt+' · ':'')+'incluye +'+tot+' de bonos';}
+    try{var w=semanas[W];if(!w)return p;var g=window.lidGlobal(p.nombre,w.ini),pa=window.lidGlobalAnt(p.nombre,w.ini);
+      var pu=p.punTxt?p.punTxt+' · ':'';
+      if(g&&g.lid){
+        var wl=CFG.wLid/100;p.scoreBase=p.scoreFinal;p.scoreFinal=Math.max(0,Math.min(100,Math.round((1-wl)*p.scoreFinal+wl*g.lid.cumEq)));
+        p.bonoTxt=pu+'liderazgo '+CFG.wLid+'%: '+g.lid.nOk+' de '+g.lid.nTot+' llegan a '+CFG.meta+'%';
+      }else{
+        var b=bonoDe(p.nombre,w.ini),tot=b?b.ind+b.eq+b.lid:0;
+        if(b&&tot){p.scoreBase=p.scoreFinal;p.bonoInd=b.ind;p.bonoEq=b.eq;p.bonoLid=b.lid;p.scoreFinal=Math.min(100,p.scoreFinal+tot);p.bonoTxt=pu+'incluye +'+tot+' de bonos';}
+      }
+      if(pa&&pa.g!=null){p.bonoTxt=(p.bonoTxt?p.bonoTxt+' · ':'')+'semana pasada '+Math.round(pa.g)+'%'+(pa.g>=CFG.meta?' ✔':' ✘ no opta al premio');}
     }catch(e){}
     return p;
   };
-  function firma(){var w=semanas[W];if(!w)return '';var m=MAP[w.ini];return JSON.stringify(m?Object.keys(m.teams).map(function(t){var T=m.teams[t];return [t,T.logra,T.l,Math.round(T.pct||0),Object.keys(T.mem).map(function(k){return T.mem[k]?Math.round(T.mem[k].pct):-1;}).join(',')];}):[]);}
+  function firma(){var w=semanas[W];if(!w)return '';var m=MAP[w.ini];var _pi=prevIni(w.ini),_pm=_pi&&MAP[_pi];return JSON.stringify([_pm&&_pm.glob?Object.keys(_pm.glob).map(function(k){return Math.round(_pm.glob[k].g);}):0,m&&m.glob?Object.keys(m.glob).map(function(k){return Math.round(m.glob[k].g);}):0])+JSON.stringify(m?Object.keys(m.teams).map(function(t){var T=m.teams[t];return [t,T.logra,T.l,Math.round(T.pct||0),Object.keys(T.mem).map(function(k){return T.mem[k]?Math.round(T.mem[k].pct):-1;}).join(',')];}):[]);}
   window.lidRefrescar=function(){
     clearTimeout(_t);
     _t=setTimeout(function(){
       var w=semanas&&W&&semanas[W];if(!w)return;
-      calcular(W,function(){
+      var _pi=prevIni(w.ini),_pid=null;Object.keys(semanas||{}).forEach(function(k){if(semanas[k]&&semanas[k].ini===_pi)_pid=k;});
+      var _go=function(){
         var s=firma();
         if(s!==_sig){_sig=s;try{if(typeof renderRanking==='function'&&document.getElementById('rankingList'))renderRanking();}catch(e){}}
         try{if(window.curNombre||typeof curNombre!=='undefined')window.lidTarjeta(curNombre);}catch(e){}
-      });
+      };
+      calcular(W,function(){if(_pid&&!MAP[_pi]){calcular(_pid,_go);}else _go();});
     },1200);
   };
   window.lidIniciar=function(){
@@ -28844,12 +28876,13 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       (r.filas||[]).forEach(function(p){
         var fb={};Object.keys(p.hor||{}).forEach(function(f){var t=horaDeBloques(p.hor[f]);if(t)fb[f]=t;});
         var x=resumenP(slug(p.nombre),fs,fb);
-        if(x.dias.length&&(x.med>0||x.sin>0||x.rev>0||x.noplan>0)){out[p.nombre]=x;if(x.med>0){tOk+=x.ok;tMed+=x.med;nP++;}}
+        if(x.dias.length&&(x.med>0||x.sin>0||x.rev>0||x.noplan>0)){out[p.nombre]=x;if(CFG.peso>0&&x.med>=CFG.minDias&&p.pct!=null&&x.pct!=null){var kk=CFG.peso/100;x.cumpl=p.pct;x.glob=(1-kk)*p.pct+kk*x.pct;p.glob=x.glob;}if(x.med>0){tOk+=x.ok;tMed+=x.med;nP++;}}
       });
       if(Object.keys(out).length){r.pun=out;r.punTeam={ok:tOk,med:tMed,n:nP,pct:tMed?tOk/tMed*100:null,tol:CFG.tol,meta:CFG.meta};}
     }catch(e){r.pun=null;}
     return r;
   };
+  window.punSemana=function(n,fs){try{var r=resumenP(slug(n),fs,fbActual(n,fs));return {pct:r.pct,med:r.med,peso:CFG.peso,min:CFG.minDias};}catch(e){return null;}};
   window.punPdfSinDatos=function(doc,y,M,CW,tx){
     doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(15,60,90);tx('Tu puntualidad (según marcajes)',M,y);y+=13;
     doc.setFont('helvetica','normal');doc.setFontSize(8.8);doc.setTextColor(60,60,60);tx('Aún no hay marcajes cargados tuyos para este período.',M,y);y+=16;
@@ -28865,6 +28898,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       tx('Días dentro de tu horario (tolerancia de '+CFG.tol+' min): '+x.ok+' de '+x.med+'  ('+F(x.pct)+'%)  |  meta '+CFG.meta+'%',M,y);y+=12;
       tx('Atrasos de entrada: '+x.atr+(x.minA?' ('+x.minA+' min en total)':'')+'  |  Salidas anticipadas: '+x.sal+(x.minS?' ('+x.minS+' min en total)':''),M,y);y+=12;
     }else{tx('Todavía no hay días con marcaje para medir en este período'+(x.noplan?' (Personas aún no tiene horario planificado en '+x.noplan+' día(s) con marcaje).':'.'),M,y);y+=12;}
+    if(x.glob!=null){doc.setFont('helvetica','bold');tx('Tu Global: '+F(x.glob)+'%  ('+(100-CFG.peso)+'% cumplimiento '+F(x.cumpl)+'% + '+CFG.peso+'% puntualidad '+F(x.pct)+'%)',M,y);y+=12;doc.setFont('helvetica','normal');}
     if(x.sin||x.rev){tx('Días por revisar juntos: '+(x.sin?x.sin+' sin marcaje':'')+(x.sin&&x.rev?' y ':'')+(x.rev?x.rev+' con un horario distinto al informado':'')+'. Pueden ser un olvido, un permiso o un cambio de turno.',M,y);y+=12;}
     det.forEach(function(d){
       var e=d.ev,tt=[];if(e.atr)tt.push('entrada '+hm(e.e)+' (horario '+hm(e.ini)+', +'+e.atr+' min)');if(e.sal)tt.push('salida '+hm(e.s)+' (horario '+hm(e.fin)+', -'+e.sal+' min)');
