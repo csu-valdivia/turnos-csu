@@ -12804,12 +12804,13 @@ var PLANTILLA_DEA={emoji:'🫀',nombre:'Inspección del DEA (mensual y tras uso)
 // ══════════ ROLES DE CONTEOS: Laboratorios y Consentimientos ══════════
 var PLANTILLA_LAB={emoji:'🦷',nombre:'Laboratorios: revisar estados',tipoRegistro:'conteos',plantilla:'lab',frecuencia:'diaria',unidades:['Laboratorio 1','Laboratorio 2'],url:''};
 var PLANTILLA_CONS={emoji:'🟣',nombre:'Consentimientos: vigilar el flujo',tipoRegistro:'conteos',plantilla:'cons',frecuencia:'diaria'};
-var CONTEOS_LAB=[['enLab','En el laboratorio',0],['atrasados','de ellos, atrasados',1],['salieron','Salieron del CSU al laboratorio',0],['llegaron','Llegaron al CSU para entregar',0],['probados','De los que volvieron, probados en boca',0],['firmaPend','Con firma pendiente en alguna etapa',0],['msgDoc','Mensajes enviados a docentes',0],['msgEst','Mensajes enviados a estudiantes',0],['msgLab','Mensajes enviados al laboratorio',0]];
+var CONTEOS_LAB=[['sinRetirar','En el CSU, sin retirar',0],['enLab','En el laboratorio',0],['devueltos','Devueltos por el laboratorio al CSU',0],['probados','Probados en boca',0],['enAjuste','En ajuste',0],['aAjustar','Enviados a ajustar porque no calzaron bien en boca',0],['msgDoc','Mensajes enviados a docentes',0],['msgEst','Mensajes enviados a estudiantes',0],['msgLab','Mensajes enviados al laboratorio',0]];
 var CONTEOS_CONS=[['recepcion','Pacientes que pasaron por recepción',0],['completos','Consentimiento completo y correcto',0],['conObs','Con observación o faltante',0],['subidos','Subidos a SMILE',0]];
 var CONTEOS_FLUJO=[['','Sin detenciones'],['recepcion','Recepción'],['docente','Docente'],['firma','Firma'],['smile','SMILE']];
 function conteosResumen(r){
   var v=r.valores||{},o=[];
   if(r.rolPlantilla==='cons'){return 'recepción '+v.recepcion+' · completos '+v.completos+' · con observación '+v.conObs+' · subidos '+v.subidos+' · pendientes '+(v.completos-v.subidos)+(r.flujo?' · se detuvo en '+r.flujo:'');}
+  if(v.sinRetirar!=null){return (r.unidad?r.unidad+': ':'')+'sin retirar en CSU '+v.sinRetirar+' · en lab '+v.enLab+' · devueltos '+v.devueltos+' · probados '+v.probados+' · en ajuste '+v.enAjuste+' · enviados a ajustar '+v.aAjustar+' · msgs doc '+v.msgDoc+', est '+v.msgEst+', lab '+v.msgLab;}
   return (r.unidad?r.unidad+': ':'')+'en lab '+v.enLab+' ('+v.atrasados+' atrasados) · salieron '+v.salieron+' · llegaron '+v.llegaron+' · en boca '+v.probados+' · firma pend. '+v.firmaPend+' · msgs doc '+v.msgDoc+', est '+v.msgEst+', lab '+v.msgLab;
 }
 function conteosOverlay(rolId,rol){
@@ -12861,8 +12862,8 @@ window.guardarConteos=function(rolId){
     (rol.unidades||['']).forEach(function(u,i){
       if(regs===null)return;
       var v={};for(var k=0;k<CONTEOS_LAB.length;k++){var n=num('cl_'+i+'_'+CONTEOS_LAB[k][0],(u||'Laboratorio')+': '+CONTEOS_LAB[k][1]);if(n===null){regs=null;return;}v[CONTEOS_LAB[k][0]]=n;}
-      if(v.atrasados>v.enLab){alert((u||'Laboratorio')+': los atrasados no pueden ser más que los que están en el laboratorio.');regs=null;return;}
-      var al=v.atrasados>0||v.firmaPend>0;if(al)alerta=true;
+      if(v.aAjustar>v.probados){alert((u||'Laboratorio')+': los enviados a ajustar no pueden ser más que los probados en boca.');regs=null;return;}
+      var al=v.aAjustar>0;if(al)alerta=true;
       regs.push({unidad:u,valores:v,alerta:al});
     });
     if(regs===null)return;
@@ -12874,7 +12875,7 @@ window.guardarConteos=function(rolId){
   });
   Promise.all(tareas2).then(function(){
     showSaved('regCustomSaved');
-    if(alerta)alert(rol.plantilla==='cons'?'Registro guardado. Hay consentimientos con observación, pendientes de subir o un punto donde se detuvo el flujo: avisa a la jefatura si corresponde.':'Registro guardado. Hay trabajos atrasados o con firma pendiente: avisa a la jefatura si corresponde.');
+    if(alerta)alert(rol.plantilla==='cons'?'Registro guardado. Hay consentimientos con observación, pendientes de subir o un punto donde se detuvo el flujo: avisa a la jefatura si corresponde.':'Registro guardado. Hay trabajos enviados a ajustar porque no calzaron bien en boca: avisa a la jefatura si corresponde.');
     setTimeout(function(){var o=document.getElementById('regCustomOv');if(o)o.remove();},1000);
   });
 };
@@ -25851,7 +25852,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.49 · 11-dic 09:20';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.50 · 11-dic 11:45';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
