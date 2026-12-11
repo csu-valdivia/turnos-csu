@@ -25852,7 +25852,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.51 · 11-dic 12:30';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.52 · 11-dic 14:45';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -27106,6 +27106,35 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   }
 
   // Horario que le correspondía a la tarea ese día
+  // Hora de registro y minutos desde el inicio del turno planificado
+  function iniTurnoMin(n,f,bl,regMin){
+    try{
+      var dia=diaDeDate(f),ini=[];
+      Object.values(bl||{}).forEach(function(b){if(b&&b.nombre===n&&b.dia===dia&&!b.libre&&b.horario){var m=String(b.horario).match(/(\d{1,2}):(\d{2})/);if(m)ini.push(+m[1]*60+ +m[2]);}});
+      if(!ini.length)return null;
+      ini.sort(function(a,b){return a-b;});
+      var c=ini[0];ini.forEach(function(x){if(x<=regMin)c=x;});return c;
+    }catch(e){return null;}
+  }
+  function horaRegistro(t,f,n,det){
+    try{
+      var hs=[];
+      var cols=[regProduccion,regTemperatura,regCustom],ty=t.tipo;
+      if(ty==='reas')cols.push(invReas);else if(ty==='aseo')cols.push(regAseo);else if(ty==='pedido')cols.push(regPedido);else if(ty==='pabellon_asig')cols.push(regPabellonAsig);else if(ty==='autoclave')cols.push(regAutoclave);
+      else if(ty==='conductividad'){var cr=conductividad&&conductividad[f];if(cr&&cr.hora&&/^\d{1,2}:\d{2}$/.test(cr.hora)&&(!cr.quien||cr.quien===n||cr.quien==='—'))hs.push(cr.hora);}
+      cols.forEach(function(col){
+        Object.values(col||{}).forEach(function(r){
+          if(!r||typeof r!=='object'||r.fecha!==f||!r.hora)return;
+          if(r.tipo!==undefined&&r.tipo!==ty&&r.rolId!==ty)return;if(r.tipo===undefined&&r.rolId!==undefined&&r.rolId!==ty)return;
+          var q=r.quien||r.autor||r.por||'';
+          if(q&&q!=='—'&&q!==n)return;
+          if(/^\d{1,2}:\d{2}$/.test(r.hora))hs.push(r.hora);
+        });
+      });
+      if(hs.length){hs.sort(function(a,b){return hhmmAMin(a)-hhmmAMin(b);});return hs[0];}
+      var m=String(det||'').match(/(\d{1,2}:\d{2})/);return m?m[1]:'';
+    }catch(e){return '';}
+  }
   function horaTarea(t,f,n,bl){
     try{
       var j=t.jornada||'dia',u=t.sector?rondaUnidadDeSector(t.sector):'';
@@ -27172,7 +27201,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
                   var it={f:f,tarea:nombreTarea(t),hora:hora,ok:false,det:''};
                   try{if(tareaExcluidaPorAusencia(t,n,f)){p.ta.aus++;it.aus=true;it.det='Ausente (no cuenta)';p.ta.items.push(it);return;}}catch(e){}
                   var v={cumplido:false,detalle:''};try{v=verificarCumplimiento(t.tipo,f,t);}catch(e){}
-                  it.ok=!!v.cumplido;it.det=v.detalle||'';p.ta.asig++;if(it.ok)p.ta.cumpl++;p.ta.items.push(it);
+                  it.ok=!!v.cumplido;it.det=v.detalle||'';p.ta.asig++;if(it.ok){p.ta.cumpl++;try{it.reg=horaRegistro(t,f,n,v.detalle);if(it.reg){var rm=hhmmAMin(it.reg),im=iniTurnoMin(n,f,bloques,rm);if(im!=null){it.dt=Math.max(0,rm-im);it.cuenta=/^Durante el turno/.test(hora);}}}catch(e){}}p.ta.items.push(it);
                 });
               }
             });
@@ -27259,9 +27288,13 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   };
 
   function kpi(v,l,sub,c){return '<div style="flex:1;min-width:120px;background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px"><div style="font-size:26px;font-weight:900;color:'+c+'">'+(v==null?'—':v+'%')+'</div><div style="font-size:11.5px;color:rgba(255,255,255,.6)">'+l+'<br>'+sub+'</div></div>';}
+  function durTxt(m){m=Math.round(m);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60?(m%60)+' min':'');}
+  function tiempoResp(items){var a=(items||[]).filter(function(x){return x.ok&&x.cuenta&&x.dt!=null;});if(!a.length)return null;return {n:a.length,prom:a.reduce(function(s,x){return s+x.dt;},0)/a.length};}
+  window._infTiempoResp=tiempoResp;
+  function regTxt(x){if(!x.ok||x.aus)return '';if(!x.reg)return 'sin hora registrada';return 'Registrado '+x.reg+(x.dt!=null?(x.dt?' ('+durTxt(x.dt)+' desde el inicio de tu turno)':' (al inicio de tu turno)'):'');}
   function itemHtml(x){
     var c=x.aus?'#94a3b8':x.ok?'#86efac':'#fca5a5',ic=x.aus?'–':x.ok?'✓':'✗';
-    return '<div style="padding:5px 0;border-top:1px solid rgba(255,255,255,.07);font-size:12.5px"><div style="display:flex;gap:8px"><span style="color:'+c+';font-weight:800;width:14px">'+ic+'</span><span style="flex:1"><b>'+E(fCorta(x.f))+'</b> · '+E(x.tarea)+'<br><span style="font-size:11px;color:rgba(255,255,255,.55)">🕐 '+E(x.hora)+(x.det?' · '+E(x.det):'')+'</span></span></div></div>';
+    return '<div style="padding:5px 0;border-top:1px solid rgba(255,255,255,.07);font-size:12.5px"><div style="display:flex;gap:8px"><span style="color:'+c+';font-weight:800;width:14px">'+ic+'</span><span style="flex:1"><b>'+E(fCorta(x.f))+'</b> · '+E(x.tarea)+'<br><span style="font-size:11px;color:rgba(255,255,255,.55)">🕐 '+E(x.hora)+(x.det?' · '+E(x.det):'')+(regTxt(x)?' · <b>'+E(regTxt(x))+'</b>':'')+'</span></span></div></div>';
   }
   function chipsEv(arr,ok){return arr.map(function(d){return '<span style="display:inline-block;margin:0 4px 4px 0;padding:3px 8px;border-radius:6px;font-size:11.5px;background:'+(ok?'rgba(34,197,94,.18);color:#86efac':'rgba(239,68,68,.2);color:#fca5a5')+'">'+(ok?'✓ ':'✗ ')+E(fCorta(d.f))+'</span>';}).join('');}
   function partes(p){
@@ -27285,7 +27318,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     h+='</div>';
     if(ST.det!=='pend'){
       h+='<details style="border-left:4px solid #22c55e;background:rgba(34,197,94,.06);border-radius:10px;padding:8px 10px;margin-bottom:8px"><summary style="cursor:pointer;font-size:12px;font-weight:800;color:#86efac">✓ CUMPLIDAS ('+nC+') <span style="font-weight:400;color:rgba(255,255,255,.5)">· toca para ver</span></summary>';
-      if(q.taC.length)h+='<div style="font-size:10.5px;color:#93c5fd;font-weight:700;margin:6px 0 2px;text-transform:uppercase">Tareas · '+q.taC.length+'</div>'+q.taC.map(itemHtml).join('');
+      if(q.taC.length)h+='<div style="font-size:10.5px;color:#93c5fd;font-weight:700;margin:6px 0 2px;text-transform:uppercase">Tareas · '+q.taC.length+'</div>'+(function(){var tr=tiempoResp(q.taC);return tr?'<div style="font-size:11.5px;margin:2px 0 4px;color:#93c5fd">Tiempo promedio de respuesta: <b>'+durTxt(tr.prom)+'</b> desde el inicio del turno planificado ('+tr.n+(tr.n===1?' tarea':' tareas')+' durante el turno)</div>':'';})()+q.taC.map(itemHtml).join('');
       if(q.evC.length)h+='<div style="font-size:10.5px;color:#93c5fd;font-weight:700;margin:6px 0 3px;text-transform:uppercase">Evaluación diaria · '+q.evC.length+'</div>'+chipsEv(q.evC,true);
       if(!nC)h+='<div style="font-size:12px;color:rgba(255,255,255,.55);margin-top:3px">Nada cumplido en el período.</div>';
       h+='</details>';
@@ -27457,7 +27490,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(c1,c2,c3);tx(est,M,y);
       doc.setTextColor(30,30,30);tx(fCorta(x.f),M+84,y);
       doc.setFont('helvetica','normal');l1.forEach(function(l,k){tx(l,M+128,y+k*11);});y+=l1.length*11;
-      doc.setFontSize(8.5);doc.setTextColor(90,90,90);tx('Horario: '+x.hora+(x.det?'  |  '+x.det:''),M+128,y);y+=12;
+      doc.setFontSize(8.5);doc.setTextColor(90,90,90);tx('Horario: '+x.hora+(x.det?'  |  '+x.det:'')+(regTxt(x)?'  |  '+regTxt(x):''),M+128,y);y+=12;
       doc.setDrawColor(225,230,236);doc.setLineWidth(0.4);doc.line(M,y-6,PW-M,y-6);
     }
     function diasPdf(arr,ok){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(30,30,30);var l='';arr.forEach(function(d){l+=(ok?'[OK] ':'[SIN REGISTRO] ')+fCorta(d.f)+'   ';});doc.splitTextToSize(l,CW).forEach(function(t){chk(12);tx(t,M,y);y+=11;});y+=4;}
@@ -27521,7 +27554,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       if(ST.det!=='pend'){
         y+=6;titulo('CUMPLIDAS ('+nC+')',22,128,60);
         if(!nC){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90,90,90);tx('Nada cumplido en el período.',M,y);y+=14;}
-        if(q.taC.length){subt('Tareas ('+q.taC.length+')');q.taC.forEach(function(x){itemPdf(x,'CUMPLIDA',22,128,60);});}
+        if(q.taC.length){subt('Tareas ('+q.taC.length+')');var _tr=tiempoResp(q.taC);if(_tr){doc.setFont('helvetica','normal');doc.setFontSize(8.8);doc.setTextColor(30,58,138);tx('Tiempo promedio de respuesta: '+durTxt(_tr.prom)+' desde el inicio de tu turno planificado ('+_tr.n+(_tr.n===1?' tarea':' tareas')+' durante el turno).',M,y);y+=13;}q.taC.forEach(function(x){itemPdf(x,'CUMPLIDA',22,128,60);});}
         if(q.evC.length){y+=2;subt('Evaluación diaria ('+q.evC.length+')');diasPdf(q.evC,true);}
       }
       var PLN=(PL[p.nombre]||[]).filter(function(x){return !x.aus;});
@@ -27756,6 +27789,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       y+=4;par('Se calcula solo en semanas con al menos 3 días medidos. Una semana de bajo desempeño del equipo puede reducir el Global del líder aunque su cumplimiento personal sea alto; por eso ambos valores se muestran por separado.',8.3,[90,90,90]);
     }
     // ── Puntualidad del equipo (solo total; el detalle por persona va en el informe de cada una) ──
+    (function(){var all=[];R.filas.forEach(function(p){(p.ta.items||[]).forEach(function(x){all.push(x);});});var tr=tiempoResp(all);if(tr){chk(50);h2((++sn)+'. Tiempo de respuesta del equipo');par('Promedio de '+durTxt(tr.prom)+' entre el inicio del turno planificado y el registro de las tareas "durante el turno" ('+tr.n+' tareas cumplidas). Es un dato informativo, no afecta el puntaje.');}})();
     if(R.punTeam&&R.punTeam.med){
       chk(90);h2((++sn)+'. Puntualidad del equipo (marcajes)');
       par('Según los marcajes del reporte de Personas, con tolerancia de '+R.punTeam.tol+' min en entrada y salida: '+R.punTeam.ok+' de '+R.punTeam.med+' días medibles dentro del horario informado ('+P1(R.punTeam.pct)+'), en '+R.punTeam.n+(R.punTeam.n===1?' persona':' personas')+'. Meta: '+R.punTeam.meta+'%. Se informa solo el total del equipo; el detalle se comparte de manera individual con cada colaborador. Los días sin marcaje o con un horario distinto al informado se revisan aparte y no se cuentan como atraso.');
