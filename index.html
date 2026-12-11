@@ -25851,7 +25851,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.47 · 10-dic 17:05';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.49 · 11-dic 09:20';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -27156,6 +27156,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
             porSem[D.id].forEach(function(f){
               var dia=diaDeDate(f),g=new Date(f+'T12:00:00').getDay();
               if(esFeriado(dia))return;
+              try{var hs0=Object.values(bloques||{}).filter(function(b){return b&&b.nombre===n&&b.dia===dia&&!b.libre&&b.horario;}).map(function(b){return b.horario;});if(hs0.length)(p.hor=p.hor||{})[f]=hs0;}catch(e){}
               // Evaluación diaria: lun–vie, con turno, sin ausencia de día completo
               if(o.ev&&g>=1&&g<=5&&diasTurno[dia]&&conPreg){
                 var ab={am:false,pm:false};try{ab=ausJorn(n,f);}catch(e){}
@@ -27268,6 +27269,12 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     return {evP:evP,evC:evC,taP:taP,taC:taC,taA:taA};
   }
   window._infPartes=partes;
+  // Plan de mejora: solo si el cumplimiento o la puntualidad quedan bajo la meta (80%)
+  function precisaPlan(p,R){
+    var meta=80,b=(p.pct!=null&&p.pct<meta);
+    try{var pu=R&&R.pun&&R.pun[p.nombre];if(pu&&pu.med>=3&&pu.pct!=null&&pu.pct<meta)b=true;}catch(e){}
+    return b;
+  }
   function detalleHtml(p,idx){
     var q=partes(p),h='',nP=q.evP.length+q.taP.length,nC=q.evC.length+q.taC.length;
     h+='<div style="border-left:4px solid #ef4444;background:rgba(239,68,68,.07);border-radius:10px;padding:8px 10px;margin:10px 0 8px"><div style="font-size:12px;font-weight:800;color:#fca5a5">✗ PENDIENTES ('+nP+')</div>';
@@ -27283,7 +27290,10 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       h+='</details>';
     }
     if(q.taA.length)h+='<div style="font-size:11px;color:rgba(255,255,255,.45);margin-bottom:6px">'+q.taA.length+' tarea'+(q.taA.length===1?'':'s')+' en jornada de ausencia aprobada: no cuenta'+(q.taA.length===1?'':'n')+' en contra.</div>';
-    if(window.compNuevo&&nP)h+='<button class="btn-add" onclick="infCompromiso('+idx+')" style="background:#7c3aed;margin-top:2px">🤝 Crear compromiso de mejora</button>';
+    try{var pu0=window._infR&&window._infR.pun&&window._infR.pun[p.nombre];
+      if(pu0)h+='<div style="font-size:12px;margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06)">⏱ <b>Puntualidad (marcajes):</b> '+(pu0.med?pu0.ok+' de '+pu0.med+' días dentro del horario · '+Math.round(pu0.pct)+'%':'sin días medibles en el período')+(pu0.atr?' · '+pu0.atr+' atraso(s)':'')+(pu0.sal?' · '+pu0.sal+' salida(s) anticipada(s)':'')+(pu0.sin?' · '+pu0.sin+' sin marcaje':'')+'</div>';
+      else if(window._infR&&window._infR.punHay)h+='<div style="font-size:12px;margin:8px 0;color:rgba(255,255,255,.5)">⏱ Puntualidad: aún no hay marcajes cargados de esta persona en el período.</div>';}catch(e){}
+    if(window.compNuevo&&precisaPlan(p,window._infR))h+='<button class="btn-add" onclick="infCompromiso('+idx+')" style="background:#7c3aed;margin-top:2px">🤝 Crear compromiso de mejora</button>';
     return h;
   }
   function pintarRes(){
@@ -27452,7 +27462,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     function diasPdf(arr,ok){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(30,30,30);var l='';arr.forEach(function(d){l+=(ok?'[OK] ':'[SIN REGISTRO] ')+fCorta(d.f)+'   ';});doc.splitTextToSize(l,CW).forEach(function(t){chk(12);tx(t,M,y);y+=11;});y+=4;}
     var AXP=eje(R.fechas);
     R.filas.forEach(function(p){
-      var q=window._infPartes(p),nP=q.evP.length+q.taP.length,nC=q.evC.length+q.taC.length;
+      var q=window._infPartes(p),nP=q.evP.length+q.taP.length,nC=q.evC.length+q.taC.length;var nPl=precisaPlan(p,R);
       doc.addPage();y=M;
       doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(15,60,90);tx(p.nombre,M,y);y+=15;
       doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(60,60,60);
@@ -27481,16 +27491,27 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
         }
       }
       if(R.lid&&R.lid[p.nombre]){
-        var LD=R.lid[p.nombre],wl=R.lidW||30,N1=function(v){return v==null?'-':(Math.round(v*10)/10).toString().replace('.',',');};
-        chk(46+LD.sem.length*12);
+        var LD=R.lid[p.nombre],wl=(R.lidW==null?50:R.lidW),N1=function(v){return v==null?'-':(Math.round(v*10)/10).toString().replace('.',',');};
+        chk(60+LD.sem.length*40);
         doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(15,60,90);tx('Tu semana como jefe/a de equipo',M,y);y+=13;
         doc.setFont('helvetica','normal');doc.setFontSize(8.8);doc.setTextColor(30,30,30);
-        LD.sem.forEach(function(sm){tx('Semana del '+sm.ini.slice(8)+'-'+sm.ini.slice(5,7)+' ('+sm.t+'): personal '+Math.round(sm.own)+'% | promedio del equipo '+Math.round(sm.avg)+'% | Global de la semana '+N1(sm.g)+'% ('+(100-wl)+'% personal + '+wl+'% equipo)',M,y);y+=12;});
+        LD.sem.forEach(function(sm){
+          tx('Semana del '+sm.ini.slice(8)+'-'+sm.ini.slice(5,7)+' ('+sm.t+'): personal '+Math.round(sm.own)+'% | integrantes que llegan al 80%: '+sm.nOk+' de '+sm.nTot+' ('+Math.round(sm.cum)+'%) | Global de la semana '+N1(sm.g)+'% ('+(100-wl)+'% personal + '+wl+'% equipo)',M,y);y+=12;
+          if(sm.mem&&sm.mem.length){
+            var bajo=sm.mem.filter(function(z){return z.pct<80;}).length;
+            doc.setFontSize(8.4);doc.setTextColor(60,60,60);
+            doc.splitTextToSize('Tu equipo: '+sm.mem.map(function(z){return z.n+' '+Math.round(z.pct)+'%'+(z.pct<80?' (bajo la meta)':'');}).join(' | ')+'.',CW-8).forEach(function(l){chk(12);tx(l,M+8,y);y+=11;});
+            var ef=sm.g-sm.own;
+            tx('Efecto de tu equipo en tu Global: '+(ef>=0?'+':'-')+N1(Math.abs(ef))+' puntos'+(bajo?' ('+bajo+' integrante'+(bajo>1?'s':'')+' bajo 80%)':'')+'. Con todo el equipo en 100%, tu Global de la semana habría sido '+N1(sm.g100)+'%.',M+8,y);y+=12;
+            doc.setFontSize(8.8);doc.setTextColor(30,30,30);
+          }
+        });
         doc.setFont('helvetica','bold');tx('Global del período con liderazgo: '+N1(LD.gAj)+'%  (solo personal: '+N1(LD.base)+'%)',M,y);y+=11;
         doc.setFont('helvetica','normal');doc.setFontSize(7.8);doc.setTextColor(90,90,90);
         doc.splitTextToSize('Liderar es una responsabilidad compartida: en las semanas en que lideras, el resultado de tu equipo se suma a tu Global. Las demás semanas cuenta solo tu cumplimiento personal.',CW).forEach(function(l){tx(l,M,y);y+=10;});y+=6;
       }
       if(R.pun&&R.pun[p.nombre]&&window.punPdfBloque){try{chk(130);y=window.punPdfBloque(doc,R.pun[p.nombre],y,M,CW,tx);}catch(e){console.error('pun',e);}}
+      else if(R.punHay&&window.punPdfSinDatos){try{chk(40);y=window.punPdfSinDatos(doc,y,M,CW,tx);}catch(e){}}
       doc.setFillColor(239,246,255);doc.rect(M,y-9,CW,17,'F');doc.setFont('helvetica','italic');doc.setFontSize(8.8);doc.setTextColor(30,58,138);tx('Este informe busca ayudarte a ver tu semana con claridad. Es una herramienta de apoyo, no una sanción.',M+6,y+2);y+=22;
       titulo('POR COMPLETAR ('+nP+')',217,119,6);
       if(!nP){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90,90,90);tx('Todo al día en el período.',M,y);y+=14;}
@@ -27514,13 +27535,13 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       doc.setDrawColor(15,118,110);doc.setFillColor(240,253,250);doc.setLineWidth(1);doc.rect(M,y,CW,118,'FD');
       doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(15,118,110);tx('TOMA DE CONOCIMIENTO',M+10,y+16);
       doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(40,40,40);
-      doc.splitTextToSize('Declaro haber revisado este informe de cumplimiento del período '+fLarga(R.ini)+' al '+fLarga(R.fin)+(nP?' y haber recibido copia del plan de seguimiento y apoyo.':'.'),CW-20).forEach(function(l,k){tx(l,M+10,y+32+k*11);});
+      doc.splitTextToSize('Declaro haber revisado este informe de cumplimiento del período '+fLarga(R.ini)+' al '+fLarga(R.fin)+(nPl?' y haber recibido copia del plan de seguimiento y apoyo.':'.'),CW-20).forEach(function(l,k){tx(l,M+10,y+32+k*11);});
       var ly=y+86;doc.setDrawColor(30,30,30);doc.setLineWidth(.6);doc.line(M+10,ly,M+250,ly);doc.line(M+280,ly,M+380,ly);
       doc.setFontSize(8.5);doc.setTextColor(70,70,70);tx(p.nombre+' · '+cargoDe(p)+' · RUN ____________',M+10,ly+11);tx('Fecha: ___ / ___ / ______',M+280,ly+11);
       tx('Firma del trabajador',M+10,ly+22);
       y+=130;
       // Hoja de plan de mejora, en duplicado (solo si tiene faltas)
-      if(nP>0){
+      if(nPl){
         var C0=window.compromisos||{},cp=null;
         Object.keys(C0).forEach(function(id){var c=C0[id];if(c&&c.nombre===p.nombre&&c.estado!=='cerrado'&&c.estado!=='descartado'&&(!cp||(c.creado||0)>(cp.creado||0)))cp=c;});
         ['COLABORADOR/A','JEFATURA'].forEach(function(copia,ci){
@@ -27536,6 +27557,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
           var meta=cp?(cp.metaTareas||cp.metaPct||80):80,metaE=cp?(cp.metaEval||80):80;
           H('1. Dónde estamos hoy');
           Pp('Datos medidos del '+fLarga(R.ini)+' al '+fLarga(R.fin)+'. Cumplimiento: '+(p.pct==null?'-':p.pct+'%')+(R.ev?' · Evaluación '+p.ev.resp+'/'+p.ev.esp:'')+(R.ta?' · Tareas '+p.ta.cumpl+'/'+p.ta.asig:'')+'. Buscamos llegar juntos al 80% o más, que es la meta de todo el equipo.');
+          var PU0=R.pun&&R.pun[p.nombre];if(PU0&&PU0.med>0)Pp('• Puntualidad según marcajes: '+PU0.ok+' de '+PU0.med+' días dentro del horario ('+Math.round(PU0.pct)+'%).');
           var pend=q.taP.slice(0,6);pend.forEach(function(x){Pp('• Por completar: '+fCorta(x.f)+' · '+x.tarea+' ('+x.hora+')');});
           if(q.taP.length>6)Pp('• y '+(q.taP.length-6)+' tarea(s) más por completar (ver detalle del informe).');
           if(q.evP.length)Pp('• Evaluación diaria por completar: '+q.evP.length+' día(s).');
@@ -27543,7 +27565,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
           if(cp){Pp('• Tu compromiso: '+cp.texto);if(cp.apoyo)Pp('• Mi apoyo como Enfermero Jefe: '+cp.apoyo);}
           else{Pp('Tu compromiso:');LN(2);Pp('Mi apoyo como Enfermero Jefe:');LN(2);}
           y+=4;H('3. Cómo lo vamos a medir');
-          Pp('• Tareas medibles asignadas: '+meta+'% o más.');Pp('• Evaluaciones diarias: '+metaE+'% o más.');Pp('• GESTHOR lo mide solo, con la misma regla para todo el equipo.');
+          Pp('• Tareas medibles asignadas: '+meta+'% o más.');Pp('• Evaluaciones diarias: '+metaE+'% o más.');if(R.pun&&R.pun[p.nombre]&&R.pun[p.nombre].med>0)Pp('• Puntualidad (entrada y salida, tolerancia de '+(R.punTeam?R.punTeam.tol:5)+' min): 80% o más.');Pp('• GESTHOR lo mide solo, con la misma regla para todo el equipo.');
           y+=4;H('4. Fechas para revisar juntos');
           if(cp){var k0=1,f0=sumaF(cp.ini,6);Pp('• Inicio: '+fLarga(cp.ini));while(f0<cp.fin&&k0<12){Pp('• Medición '+k0+': avance hasta el '+fLarga(f0)+', conversamos el '+fLarga(sumaF(f0,1))+'.');k0++;f0=sumaF(f0,7);}Pp('• Cierre y revisión final: '+fLarga(cp.fin));}
           else{Pp('Medición 1: ___ / ___ / ______     Medición 2: ___ / ___ / ______');y+=2;Pp('Medición 3: ___ / ___ / ______     Cierre y revisión final: ___ / ___ / ______');}
@@ -27726,10 +27748,10 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     // ── Liderazgo de turno ──
     if(R.lid){
       chk(120);h2((++sn)+'. Liderazgo de turno (jefe/a de equipo semanal)');
-      par('En las semanas en que una persona lidera su equipo (T1 o T2), su Global mezcla '+(100-(R.lidW||30))+'% de cumplimiento personal con '+(R.lidW||30)+'% del promedio simple de su equipo. Los demás integrantes no tienen este componente. El Global de la tabla de resultados sigue siendo solo personal.',9);
+      par('En las semanas en que una persona lidera su equipo (T1 o T2), su Global mezcla '+(100-(R.lidW==null?50:R.lidW))+'% de cumplimiento personal con '+(R.lidW==null?50:R.lidW)+'% del porcentaje de integrantes de su equipo que alcanzan la meta de 80%. Los demás integrantes no tienen este componente. El Global de la tabla de resultados sigue siendo solo personal.',9);
       var xl=[0,215,255,320,400,PW-2*M-4];
-      fila(['Líder','Semana','Equipo','Personal','Prom. equipo','Global con lid.'],xl,true,0);
-      var ii=0;Object.keys(R.lid).sort().forEach(function(nm){R.lid[nm].sem.forEach(function(sm){fila([nm,sm.ini.slice(8)+'-'+sm.ini.slice(5,7),sm.t,P1(sm.own),P1(sm.avg),P1(sm.g)],xl,false,ii++);});});
+      fila(['Líder','Semana','Equipo','Personal','Llegan a 80%','Global con lid.'],xl,true,0);
+      var ii=0;Object.keys(R.lid).sort().forEach(function(nm){R.lid[nm].sem.forEach(function(sm){fila([nm,sm.ini.slice(8)+'-'+sm.ini.slice(5,7),sm.t,P1(sm.own),sm.nOk+' de '+sm.nTot,P1(sm.g)],xl,false,ii++);});});
       y+=4;par('Se calcula solo en semanas con al menos 3 días medidos. Una semana de bajo desempeño del equipo puede reducir el Global del líder aunque su cumplimiento personal sea alto; por eso ambos valores se muestran por separado.',8.3,[90,90,90]);
     }
     // ── Puntualidad del equipo (solo total; el detalle por persona va en el informe de cada una) ──
@@ -28378,7 +28400,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
 
 /* ===== LID v1: jefe/a de equipo semanal (equipos T1 y T2) y bono de equipo ===== */
 (function(){
-  var CFG={bonoInd:3,bonoEq:3,bonoLid:4,wLid:30,minDias:3,meta:80};
+  var CFG={bonoInd:3,bonoEq:3,bonoLid:4,wLid:50,minDias:3,meta:80};
   var PEN={k:'',t:0,d:null};
   var EQ={};            // liderazgo/{lunes} = {T1:{m:[nombres],l:'jefe/a'},T2:{...}}
   var MAP={};           // resultados calculados por lunes de la semana
@@ -28526,8 +28548,8 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       h+='</div>';
     });
     h+='</div><div style="margin-top:12px"><button class="btn-add" onclick="lidGuardar()" style="background:#7c3aed">Guardar equipos de esta semana</button></div>';
-    h+='<div style="font-size:11px;color:#93c5fd;font-weight:700;text-transform:uppercase;margin:18px 0 6px">Reglas del bono</div><div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px"><label>Bono individual<br><input id="lidBi" type="number" min="0" max="20" value="'+CFG.bonoInd+'" style="'+inp+';width:90px"></label><label>Bono equipo<br><input id="lidBe" type="number" min="0" max="20" value="'+CFG.bonoEq+'" style="'+inp+';width:90px"></label><label>Bono liderazgo<br><input id="lidBl" type="number" min="0" max="20" value="'+CFG.bonoLid+'" style="'+inp+';width:90px"></label><label>Peso del equipo en el Global del líder (%)<br><input id="lidWl" type="number" min="0" max="50" value="'+CFG.wLid+'" style="'+inp+';width:90px"></label><label>Mínimo de días medidos<br><input id="lidMd" type="number" min="1" max="6" value="'+CFG.minDias+'" style="'+inp+';width:90px"></label><button class="btn-sec" onclick="lidCfgGuardar()" style="align-self:flex-end">Guardar reglas</button></div>';
-    h+='<div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:10px">El cumplimiento de cada persona suma tareas y evaluación diaria (las ausencias aprobadas no cuentan en contra) y el del equipo es el promedio simple de esos porcentajes. Los bonos se suman al puntaje semanal del ranking, con tope de 100; el ajuste del líder aparece solo en los informes.</div></div>';
+    h+='<div style="font-size:11px;color:#93c5fd;font-weight:700;text-transform:uppercase;margin:18px 0 6px">Reglas del bono</div><div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px"><label>Bono individual<br><input id="lidBi" type="number" min="0" max="20" value="'+CFG.bonoInd+'" style="'+inp+';width:90px"></label><label>Bono equipo<br><input id="lidBe" type="number" min="0" max="20" value="'+CFG.bonoEq+'" style="'+inp+';width:90px"></label><label>Bono liderazgo<br><input id="lidBl" type="number" min="0" max="20" value="'+CFG.bonoLid+'" style="'+inp+';width:90px"></label><label>Peso del equipo en el Global del líder (%) · se mide por integrantes que llegan a la meta<br><input id="lidWl" type="number" min="0" max="50" value="'+CFG.wLid+'" style="'+inp+';width:90px"></label><label>Mínimo de días medidos<br><input id="lidMd" type="number" min="1" max="6" value="'+CFG.minDias+'" style="'+inp+';width:90px"></label><button class="btn-sec" onclick="lidCfgGuardar()" style="align-self:flex-end">Guardar reglas</button></div>';
+    h+='<div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:10px">El cumplimiento de cada persona suma tareas y evaluación diaria (las ausencias aprobadas no cuentan en contra) y el del equipo para los bonos es el promedio simple de esos porcentajes. En el Global del líder, el componente del equipo es el porcentaje de integrantes que llegan a la meta. Los bonos se suman al puntaje semanal del ranking, con tope de 100; el ajuste del líder aparece solo en los informes.</div></div>';
     ov.innerHTML=h;
   }
   window.lidAbrir=function(){
@@ -28579,8 +28601,9 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
           var L=eq[t].l;if(!L)return;var pc={},vals=[];
           eq[t].m.forEach(function(nm){var p=r.filas.filter(function(z){return z.nombre===nm;})[0];if(!p)return;var o=ptsSem(p,fs);if(o.n>0){pc[nm]=o;vals.push(o.ok/o.n*100);}});
           if(!pc[L]||!vals.length)return;
-          var avg=vals.reduce(function(a,b){return a+b;},0)/vals.length,own=pc[L].ok/pc[L].n*100,g=(1-w)*own+w*avg;
-          (out[L]=out[L]||{sem:[]}).sem.push({ini:ini,t:t,own:own,avg:avg,g:g,n:pc[L].n});
+          var avg=vals.reduce(function(a,b){return a+b;},0)/vals.length,own=pc[L].ok/pc[L].n*100,nOk=vals.filter(function(v){return v>=CFG.meta;}).length,cum=nOk/vals.length*100,g=(1-w)*own+w*cum;
+          var mem=Object.keys(pc).filter(function(x){return x!==L;}).map(function(x){return {n:x,pct:pc[x].ok/pc[x].n*100,d:pc[x].n};}).sort(function(a,b){return a.pct-b.pct;});
+          (out[L]=out[L]||{sem:[]}).sem.push({ini:ini,t:t,own:own,avg:avg,g:g,g100:(1-w)*own+w*100,n:pc[L].n,mem:mem,cum:cum,nOk:nOk,nTot:vals.length});
         });
       });
       Object.keys(out).forEach(function(nm){var p=r.filas.filter(function(z){return z.nombre===nm;})[0];if(!p||!p.esp){delete out[nm];return;}
@@ -28684,15 +28707,36 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   }
   function arr(v){return Array.isArray(v)?v.filter(function(x){return x!=null;}):Object.keys(v||{}).map(function(k){return v[k];}).filter(function(x){return x!=null;});}
 
+  // ── Horario asignado en GESTHOR (bloques de la semana): sirve cuando Personas dice «No Planificado» ──
+  function horaDeBloques(hs){
+    var ini=null,fin=null;
+    (hs||[]).forEach(function(h){var m=String(h).match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/);if(!m)return;var a=(+m[1])*60+(+m[2]),b=(+m[3])*60+(+m[4]);if(ini==null||a<ini)ini=a;if(fin==null||b>fin)fin=b;});
+    return (ini!=null&&fin!=null&&fin>ini)?ini+'-'+fin:'';
+  }
+  function fbActual(nombre,fechas){
+    // horarios de la semana abierta en la app
+    var out={};
+    try{
+      var dd=(typeof diaDeDate==='function')?diaDeDate:null;if(!dd||typeof bloques==='undefined'||!bloques)return out;
+      var w=(typeof semanas!=='undefined'&&typeof W!=='undefined'&&semanas[W])||null;if(!w)return out;
+      fechas.forEach(function(f){
+        if(f<w.ini||f>w.fin)return;var dia=dd(f);
+        var hs=Object.values(bloques).filter(function(b){return b&&b.nombre===nombre&&b.dia===dia&&!b.libre&&b.horario;}).map(function(b){return b.horario;});
+        var t=horaDeBloques(hs);if(t)out[f]=t;
+      });
+    }catch(e){}
+    return out;
+  }
   // ── Resumen de una persona en un conjunto de fechas ──
-  function resumenP(sl,fechas){
+  function resumenP(sl,fechas,fb){
     var o={n:'',ok:0,atr:0,sal:0,sin:0,rev:0,just:0,perm:0,noplan:0,inc:0,minA:0,minS:0,med:0,bad:0,pct:null,dias:[],runs:[],noEq:false};
     var run=0,ini=null,last=null;
     fechas.forEach(function(f){
       var rec=(DATA[f]||{})[sl];if(!rec)return;
+      if(rec.k==='N'&&fb&&fb[f]){rec={n:rec.n,k:'T',t:fb[f],m:rec.m,gh:1};}
       o.n=rec.n||o.n;
       var aj=(AJ[f]||{})[sl],ev=evDia(rec,aj);
-      o.dias.push({f:f,ev:ev,aj:aj||'',t:rec.t||''});
+      o.dias.push({f:f,ev:ev,aj:aj||'',t:rec.t||'',gh:rec.gh||0});
       if(ev.c==='noplan'){o.noplan++;return;}
       if(ev.c==='perm'){o.perm++;cierra();return;}
       if(ev.c==='sin'){o.sin++;run++;if(run===1)ini=f;last=f;return;}
@@ -28745,7 +28789,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       if(!(CFG.peso>0)||!p||p.scoreFinal==null)return p;
       var w=semanas&&W&&semanas[W];if(!w||!w.ini||!w.fin)return p;
       var fs=[],d=w.ini,tope=hoy(),g=0;while(d<=w.fin&&g++<8){if(d<=tope)fs.push(d);d=sumaF(d,1);}
-      var r=resumenP(slug(p.nombre),fs);
+      var r=resumenP(slug(p.nombre),fs,fbActual(p.nombre,fs));
       if(r.med<CFG.minDias)return p;
       var k=CFG.peso/100;p.scoreSinPun=p.scoreFinal;p.puntPct=r.pct;
       p.scoreFinal=Math.max(0,Math.min(100,Math.round((1-k)*p.scoreFinal+k*r.pct)));
@@ -28757,17 +28801,24 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   // ── Informes: datos de puntualidad por persona (solo se muestran a la propia persona) y total del equipo ──
   window._punInforme=function(r){
     try{
-      r.pun=null;r.punTeam=null;
+      r.pun=null;r.punTeam=null;r.punHay=false;
       var fs=(r.fechas||[]).filter(function(f){return DATA[f];});
       if(!fs.length)return r;
+      r.punHay=true;
       var out={},tOk=0,tMed=0,nP=0;
       (r.filas||[]).forEach(function(p){
-        var x=resumenP(slug(p.nombre),fs);
-        if(x.dias.length&&(x.med>0||x.sin>0||x.rev>0)){out[p.nombre]=x;if(x.med>0){tOk+=x.ok;tMed+=x.med;nP++;}}
+        var fb={};Object.keys(p.hor||{}).forEach(function(f){var t=horaDeBloques(p.hor[f]);if(t)fb[f]=t;});
+        var x=resumenP(slug(p.nombre),fs,fb);
+        if(x.dias.length&&(x.med>0||x.sin>0||x.rev>0||x.noplan>0)){out[p.nombre]=x;if(x.med>0){tOk+=x.ok;tMed+=x.med;nP++;}}
       });
       if(Object.keys(out).length){r.pun=out;r.punTeam={ok:tOk,med:tMed,n:nP,pct:tMed?tOk/tMed*100:null,tol:CFG.tol,meta:CFG.meta};}
     }catch(e){r.pun=null;}
     return r;
+  };
+  window.punPdfSinDatos=function(doc,y,M,CW,tx){
+    doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(15,60,90);tx('Tu puntualidad (según marcajes)',M,y);y+=13;
+    doc.setFont('helvetica','normal');doc.setFontSize(8.8);doc.setTextColor(60,60,60);tx('Aún no hay marcajes cargados tuyos para este período.',M,y);y+=16;
+    return y;
   };
   window.punPdfBloque=function(doc,x,y,M,CW,tx){
     // x = resumen de la persona. Devuelve la nueva y.
@@ -28778,7 +28829,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     if(x.med>0){
       tx('Días dentro de tu horario (tolerancia de '+CFG.tol+' min): '+x.ok+' de '+x.med+'  ('+F(x.pct)+'%)  |  meta '+CFG.meta+'%',M,y);y+=12;
       tx('Atrasos de entrada: '+x.atr+(x.minA?' ('+x.minA+' min en total)':'')+'  |  Salidas anticipadas: '+x.sal+(x.minS?' ('+x.minS+' min en total)':''),M,y);y+=12;
-    }else{tx('Todavía no hay días con marcaje para medir en este período.',M,y);y+=12;}
+    }else{tx('Todavía no hay días con marcaje para medir en este período'+(x.noplan?' (Personas aún no tiene horario planificado en '+x.noplan+' día(s) con marcaje).':'.'),M,y);y+=12;}
     if(x.sin||x.rev){tx('Días por revisar juntos: '+(x.sin?x.sin+' sin marcaje':'')+(x.sin&&x.rev?' y ':'')+(x.rev?x.rev+' con un horario distinto al informado':'')+'. Pueden ser un olvido, un permiso o un cambio de turno.',M,y);y+=12;}
     det.forEach(function(d){
       var e=d.ev,tt=[];if(e.atr)tt.push('entrada '+hm(e.e)+' (horario '+hm(e.ini)+', +'+e.atr+' min)');if(e.sal)tt.push('salida '+hm(e.s)+' (horario '+hm(e.fin)+', -'+e.sal+' min)');
@@ -28871,7 +28922,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       '<span style="font-size:11px;color:rgba(255,255,255,.45)">'+(UI.modo==='todo'?'Todo lo cargado':(rg[0]===rg[1]?dm(rg[0]):dm(rg[0])+' al '+dm(UI.modo==='mes'?(fs.length?fs[fs.length-1]:rg[0]):rg[1])))+' · tolerancia '+CFG.tol+' min</span></div>';
     // alarmas
     var res={},al='';
-    ps.forEach(function(p){res[p.sl]=resumenP(p.sl,fs);res[p.sl].n=p.n;res[p.sl].runs.forEach(function(r){al+='<div style="background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.5);border-radius:10px;padding:9px 12px;margin-bottom:8px;color:#fca5a5">🔔 <b>Revisar marcajes:</b> '+E(p.n)+' lleva <b>'+r.n+' días seguidos con turno sin marcaje</b> ('+dm(r.ini)+' al '+dm(r.fin)+'). Puede ser una licencia o un permiso que aún no está cargado en Personas.</div>';});});
+    ps.forEach(function(p){res[p.sl]=resumenP(p.sl,fs,fbActual(p.n,fs));res[p.sl].n=p.n;res[p.sl].runs.forEach(function(r){al+='<div style="background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.5);border-radius:10px;padding:9px 12px;margin-bottom:8px;color:#fca5a5">🔔 <b>Revisar marcajes:</b> '+E(p.n)+' lleva <b>'+r.n+' días seguidos con turno sin marcaje</b> ('+dm(r.ini)+' al '+dm(r.fin)+'). Puede ser una licencia o un permiso que aún no está cargado en Personas.</div>';});});
     h+=al;
     if(!ps.length){h+='<div style="background:rgba(255,255,255,.06);border-radius:12px;padding:16px;color:rgba(255,255,255,.55)">No hay marcajes cargados para este período. Sube el reporte de Personas para empezar.</div>';}
     else{
@@ -28897,7 +28948,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     x.dias.forEach(function(d){
       var e=d.ev,c=e.c,txt='';
       if(c==='ok'||c==='atr'||c==='sal'||c==='ambos'||c==='rev'||c==='just'){
-        txt='horario '+hm(e.ini)+'–'+hm(e.fin)+' · '+(e.m&&e.m.length?'marcó '+e.m.map(hm).join(' / '):'sin marcaje');
+        txt='horario '+hm(e.ini)+'–'+hm(e.fin)+(d.gh?' (de GESTHOR)':'')+' · '+(e.m&&e.m.length?'marcó '+e.m.map(hm).join(' / '):'sin marcaje');
         if(c==='atr'||c==='ambos')txt+=' · +'+e.atr+' min de entrada';
         if(c==='sal'||c==='ambos')txt+=' · '+e.sal+' min antes de la salida';
       }else if(c==='sin')txt='horario '+hm(e.ini)+'–'+hm(e.fin)+' · sin marcaje';
