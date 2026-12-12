@@ -11120,7 +11120,15 @@ function renderRanking(){
   }
 }
 
+var _ganEnCurso=false;
 function mostrarGanadorSemana(){
+  // Antes de elegir al ganador hay que tener completos los datos de la semana y de la anterior (si no, se omiten requisitos)
+  if(_ganEnCurso||document.getElementById('ganadorOverlay'))return;
+  _ganEnCurso=true;
+  var _go=function(){_ganEnCurso=false;_mostrarGanadorSemana();};
+  if(window.lidAsegurar)window.lidAsegurar(_go);else _go();
+}
+function _mostrarGanadorSemana(){
   if(!preguntasOnSem('clinicos',semanas[W])){
     // Semana sin preguntas para este grupo: no hay ganador ni día libre de premio
     if(W)sedeRef('historialGanadores/'+W).set({nombre:'',sinPreguntas:true,semIni:(semanas[W]&&semanas[W].ini)||'',semFin:(semanas[W]&&semanas[W].fin)||'',ts:Date.now()});
@@ -25939,7 +25947,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.64 · 12-dic 13:20';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.65 · 12-dic 16:00';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -28552,7 +28560,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function equipoDe(ini){var e=EQ[ini]||{},o={};['T1','T2'].forEach(function(t){var x=e[t]||{};o[t]={m:arr(x.m),l:x.l||''};});return o;}
   function miEq(nombre,ini){var e=equipoDe(ini);var r=null;['T1','T2'].forEach(function(t){if(e[t].m.indexOf(nombre)>=0)r=t;});return r;}
   function semOrden(){var ids=Object.keys(semanas||{}).filter(function(id){return semanas[id]&&semanas[id].ini;}).sort(function(a,b){return semanas[b].ini<semanas[a].ini?-1:1;});return ids.filter(function(id,i,a){return a.findIndex(function(j){return semanas[j].ini===semanas[id].ini;})===i;});}
-  function fechasSem(w){var out=[];if(!w)return out;var d=new Date(w.ini+'T12:00:00'),hoy=hoyStr();for(var i=0;i<6;i++){var f=ymd(d);if(f<hoy&&f<=w.fin)out.push(f);d.setDate(d.getDate()+1);}return out;}
+  function fechasSem(w){var out=[];if(!w)return out;var d=new Date(w.ini+'T12:00:00'),hoy=hoyStr();for(var i=0;i<6;i++){var f=ymd(d);if((f<hoy||(f===hoy&&window.vtnCerrada&&window.vtnCerrada(w.fin)))&&f<=w.fin)out.push(f);d.setDate(d.getDate()+1);}return out;}
 
   // ── Cálculo: cumplimiento del equipo (tareas + evaluación, mismo criterio del informe) y bono ──
   function calcular(wid,cb){
@@ -28631,6 +28639,15 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     },1200);
   };
   window.lidEqReset=function(){MAP={};window.lidEqRefrescar();};
+  // Recalcula desde cero la semana activa y la anterior y avisa cuando está listo (para fijar al ganador con datos completos)
+  window.lidAsegurar=function(cb){
+    try{
+      var w=semanas&&W&&semanas[W];if(!w){cb();return;}
+      var _pi=prevIni(w.ini),_pid=null;Object.keys(semanas||{}).forEach(function(k){if(semanas[k]&&semanas[k].ini===_pi)_pid=k;});
+      MAP={};var done=false,fin=function(){if(done)return;done=true;cb();};setTimeout(fin,8000);
+      calcular(W,function(){if(_pid)calcular(_pid,fin);else fin();});
+    }catch(e){cb();}
+  };
   window.lidIniciar=function(){
     sedeRef('liderazgo').on('value',function(s){EQ=s.val()||{};MAP={};lidEqRefrescar();if(document.getElementById('lidOv'))pintar();});
     sedeRef('liderazgoCfg').on('value',function(s){var v=s.val()||{};['bonoInd','bonoEq','bonoLid','wLid','minDias'].forEach(function(k){if(typeof v[k]==='number')CFG[k]=v[k];});lidEqRefrescar();});
