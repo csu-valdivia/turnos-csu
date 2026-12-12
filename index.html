@@ -4729,7 +4729,7 @@ function pintarRankingAdmin(contId){
     var mesN=hoyStr().slice(0,7);desde=mesN+'-01';hasta=mesN+'-31';etiqueta='Mes '+mesN;
   }
   var R=calcularRankingAdmin(desde,hasta);
-  var semanaCerrada=periodo==='semana'&&hoyStr()>hasta;
+  var semanaCerrada=periodo==='semana'&&(window.vtnCerrada?window.vtnCerrada(hasta):hoyStr()>hasta);
   var medallas=['🥇','🥈','🥉'];
   function btnP(val,lab){return '<button onclick="window._rankAdminPeriodo=\''+val+'\';renderRankingAdmin(\''+contId+'\')" style="flex:1;font-size:11px;padding:7px;border:none;border-radius:6px;font-family:inherit;cursor:pointer;background:'+(periodo===val?'rgba(34,211,238,.3);color:#fff':'rgba(255,255,255,.06);color:rgba(255,255,255,.6)')+'">'+lab+'</button>';}
   var pe=Math.round(RANK_PESOS.conocimiento*100),ps=Math.round(RANK_PESOS.supervision*100),pc=Math.round(RANK_PESOS.cumplimiento*100);
@@ -5484,6 +5484,7 @@ window.setSede=function(sede){
   sedeRef('regLecturaTareas').on('value',function(s){regLecturaTareas=s.val()||{};if(curNombre)renderMisTurnos(curNombre);});
   try{if(window.lidIniciar)lidIniciar();}catch(e){}
   try{if(window.punIniciar)punIniciar();}catch(e){}
+  try{if(window.vtnIniciar)vtnIniciar();}catch(e){}
   sedeRef('premiosGanadores').on('value',function(s){premiosGanadores=s.val()||{};if(curNombre&&document.getElementById('appView')&&document.getElementById('appView').style.display!=='none')renderMisTurnos(curNombre);if(document.getElementById('premioOvLista'))pintarPremiosLista();actualizarBadgePremios();});
   sedeRef('telefonosEquipo').on('value',function(s){telefonosEquipo=s.val()||{};});
   sedeRef('solicitudesMediaJornada').on('value',function(s){solicitudesMediaJ=s.val()||{};if(typeof actualizarBadgePremios==='function')actualizarBadgePremios();});
@@ -10969,7 +10970,7 @@ function renderRanking(){
   var ordenadoInternos=hayInternos?ordenarRanking(true):[]; // internos solo si hay
   var temporizador=fmtTemporizador();
   var falta=quienFaltaHoy();
-  var semanaCerrada=temporizador==='🏁 Semana cerrada';
+  var semanaCerrada=temporizador.indexOf('🏁 Semana cerrada')===0;
   var hayEmpate=hayEmpateGanador(ordenado);
   if(semanaCerrada&&ordenado.length&&!document.getElementById('ganadorOverlay')&&document.getElementById('appView').style.display!=='none'){
     setTimeout(mostrarGanadorSemana,1000);
@@ -25934,7 +25935,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.62 · 12-dic 12:10';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.63 · 12-dic 13:00';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -27283,7 +27284,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
                   var it={f:f,tarea:nombreTarea(t),hora:hora,ok:false,det:''};
                   try{if(tareaExcluidaPorAusencia(t,n,f)){p.ta.aus++;it.aus=true;it.det='Ausente (no cuenta)';p.ta.items.push(it);return;}}catch(e){}
                   var v={cumplido:false,detalle:''};try{v=verificarCumplimiento(t.tipo,f,t);}catch(e){}
-                  it.ok=!!v.cumplido;it.det=v.detalle||'';p.ta.asig++;if(it.ok){p.ta.cumpl++;try{it.reg=horaRegistro(t,f,n,v.detalle);if(it.reg){var rm=hhmmAMin(it.reg),im=iniTurnoMin(n,f,bloques,rm);if(im!=null){it.dt=Math.max(0,rm-im);it.cuenta=/^Durante el turno/.test(hora);}}}catch(e){}}p.ta.items.push(it);
+                  it.ok=!!v.cumplido;it.det=v.detalle||'';p.ta.asig++;if(it.ok){p.ta.cumpl++;try{it.reg=horaRegistro(t,f,n,v.detalle);if(it.reg&&window.vtnCapSab&&window.vtnCapSab(f,it.reg,n,t.tipo,t.sector)){it.ok=false;it.tarde=true;p.ta.cumpl--;}if(it.reg){var rm=hhmmAMin(it.reg),im=iniTurnoMin(n,f,bloques,rm);if(im!=null){it.dt=Math.max(0,rm-im);it.cuenta=/^Durante el turno/.test(hora);}}}catch(e){}}p.ta.items.push(it);
                 });
               }
             });
@@ -27320,7 +27321,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function pintar(){
     var ov=document.getElementById('infOv');if(!ov)return;
     var l=semLista().slice(0,12),h='<div style="max-width:760px;margin:0 auto">';
-    h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div><div style="font-size:18px;font-weight:800">📈 Informe de cumplimiento</div><div style="font-size:11.5px;color:rgba(255,255,255,.5)">General y por persona · tú eliges el período</div></div><div style="display:flex;gap:6px"><button onclick="compPanel(\'clinico\')" style="background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:inherit;cursor:pointer">🤝 Compromisos</button><button onclick="document.getElementById(\'infOv\').remove()" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-family:inherit;cursor:pointer">✕ Cerrar</button></div></div>';
+    h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div><div style="font-size:18px;font-weight:800">📈 Informe de cumplimiento</div><div style="font-size:11.5px;color:rgba(255,255,255,.5)">General y por persona · tú eliges el período</div></div><div style="display:flex;gap:6px"><button onclick="vtnInforme(\'sem\')" style="background:#b45309;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:inherit;cursor:pointer">⏰ Fuera de hora</button><button onclick="compPanel(\'clinico\')" style="background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:inherit;cursor:pointer">🤝 Compromisos</button><button onclick="document.getElementById(\'infOv\').remove()" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-family:inherit;cursor:pointer">✕ Cerrar</button></div></div>';
     h+=lbl('1 · ¿Qué período?');
     h+=chip(ST.modo==='sem','Semanas',"infSet('modo','sem')")+chip(ST.modo==='dias','Días sueltos',"infSet('modo','dias')")+chip(ST.modo==='mes','Mes',"infSet('modo','mes')");
     if(ST.modo==='sem'){
@@ -29132,6 +29133,201 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   }
 
   window._pun={CFG:CFG,parseWb:parseWb,evDia:evDia,resumenP:resumenP,setData:function(d,a){DATA=d||{};AJ=a||{};},slug:slug,get DATA(){return DATA;}};
+})();
+
+/* ===== VTN v1: cierre sábado 14:00, ventanas de registro, informe fuera de hora ===== */
+(function(){
+  var CIERRE_MIN=14*60;
+  function E(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function slug(s){return String(s||'').trim().replace(/[^A-Za-z0-9ÁÉÍÓÚáéíóúñÑ]+/g,'_');}
+  function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+  function nowMin(){var d=new Date();return d.getHours()*60+d.getMinutes();}
+  function hh(m){return pad(Math.floor(m/60))+':'+pad(m%60);}
+  // ── Cierre de semana: sábado 14:00 (el sábado de la semana que termina en 'fin') ──
+  function sabadoDe(fin){var d=new Date(fin+'T12:00:00'),n=0;while(d.getDay()!==6&&n++<7)d.setDate(d.getDate()-1);return iso(d);}
+  window.vtnSabado=sabadoDe;
+  window.vtnCierreMs=function(fin){if(!fin)return 0;return new Date(sabadoDe(fin)+'T14:00:00').getTime();};
+  window.vtnCerrada=function(fin){return !!fin&&Date.now()>=window.vtnCierreMs(fin);};
+  function fdm(f){return f.slice(8,10)+'-'+f.slice(5,7);}
+  window.fmtTemporizador=function(){
+    if(!W||!semanas[W]||!semanas[W].fin)return '';
+    var fin=semanas[W].fin,sab=sabadoDe(fin),ms=window.vtnCierreMs(fin)-Date.now();
+    if(ms<=0)return '🏁 Semana cerrada el sábado '+fdm(sab)+' a las 14:00';
+    var mins=Math.floor(ms/60000),dias=Math.floor(mins/1440),hrs=Math.floor((mins%1440)/60),mm=mins%60;
+    if(hoyStr()===sab)return '⏱ Cierra hoy a las 14:00 · quedan '+(hrs>0?hrs+' h ':'')+mm+' min';
+    return '⏱ Cierra el sábado '+fdm(sab)+' a las 14:00 · en '+dias+' día'+(dias!==1?'s':'')+' y '+hrs+' h';
+  };
+  // ── Turnos ──
+  function t1End(dia){return {'Lunes':1020,'Martes':1020,'Miércoles':960,'Jueves':960,'Viernes':900,'Sábado':840}[dia]||null;}
+  function t2End(dia){return {'Lunes':1200,'Martes':1200,'Miércoles':1200,'Jueves':1200,'Viernes':1200,'Sábado':840}[dia]||null;}
+  function finTurno(n,dia){
+    var mx=null;
+    Object.values(bloques||{}).forEach(function(b){
+      if(!b||b.nombre!==n||b.dia!==dia||b.libre||b.sinAtencion||!b.horario)return;
+      var ms=String(b.horario).match(/\d{1,2}:\d{2}/g);if(!ms||ms.length<2)return;
+      var e=hhmmAMin(ms[1]);if(mx==null||e>mx)mx=e;
+    });
+    return mx;
+  }
+  // Hora (min) en que cierra el registro de la tarea ese día; null = sin ventana determinable (no se bloquea)
+  window.vtnFin=function(t,f,n){
+    try{
+      var dia=diaDeDate(f),tx=t.texto||'',j=t.jornada||'dia',rt=rolesTecnicos&&rolesTecnicos[t.tipo];
+      if(rt&&rt.tipoRegistro==='ronda')return null;
+      var fin=null,m=tx.match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/),m2=tx.match(/antes de las (\d{1,2}):(\d{2})/);
+      if(m)fin=+m[3]*60+ +m[4];else if(m2)fin=+m2[1]*60+ +m2[2];
+      if(fin==null){
+        var mi=tx.match(/(?:despu[eé]s de las|desde las)\s*(\d{1,2}):(\d{2})/);
+        if(j==='am')fin=t1End(dia);
+        else if(j==='pm')fin=t2End(dia);
+        else{fin=finTurno(n,dia);if(fin==null&&mi)fin=(+mi[1]>=14?t2End(dia):t1End(dia));}
+      }
+      if(fin!=null&&dia==='Sábado')fin=Math.min(fin,CIERRE_MIN);
+      return fin;
+    }catch(e){return null;}
+  };
+  // Sábado: nada después de las 14:00 cuenta, salvo autorización
+  var AUT={};window._vtnAut=AUT;
+  window.vtnAutKey=function(n,tipo,sector){return slug(n)+'__'+slug(tipo)+(sector?'__'+slug(sector):'');};
+  window.vtnAutorizado=function(f,n,tipo,sector){var o=AUT[f]||{};return !!(o[window.vtnAutKey(n,tipo,sector)]||o[window.vtnAutKey(n,tipo,'')]);};
+  window.vtnCapSab=function(f,reg,n,tipo,sector){
+    try{if(!reg||diaDeDate(f)!=='Sábado')return false;return hhmmAMin(reg)>CIERRE_MIN&&!window.vtnAutorizado(f,n,tipo,sector);}catch(e){return false;}
+  };
+  // ── Bloqueo ──
+  function tareasHoy(n,tipo,sector){
+    var dia=diaDeDate(hoyStr());
+    return Object.values(tareas||{}).filter(function(t){return t&&t.nombre===n&&t.dia===dia&&t.tipo===tipo&&(!sector||!t.sector||t.sector===sector);});
+  }
+  function aviso(fin){
+    var o=document.createElement('div');o.className='overlay';o.style.cssText='position:fixed;inset:0;background:rgba(8,15,30,.88);z-index:9500;display:flex;align-items:center;justify-content:center;padding:18px';
+    o.innerHTML='<div style="background:#14213d;border-radius:16px;padding:20px;max-width:340px;color:#fff;font-size:14px;line-height:1.5"><div style="font-size:30px">🔒</div><div style="font-weight:800;font-size:16px;margin:4px 0">Esta tarea cerró a las '+hh(fin)+'</div><div style="color:rgba(255,255,255,.75)">Ya pasó su ventana de registro. Avisa a la jefatura para revisarlo juntos; si corresponde, ella puede autorizar el registro.</div><button style="margin-top:14px;width:100%;padding:11px;border:none;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;font-size:14px">Entendido</button></div>';
+    o.querySelector('button').onclick=function(){o.remove();};document.body.appendChild(o);
+  }
+  function guardia(nombreFn,tipoDe,sectorDe){
+    var orig=window[nombreFn];if(typeof orig!=='function'||orig._vtn)return;
+    var w=function(){
+      var args=arguments,self=this;
+      try{
+        var tipo=tipoDe.apply(null,args),sector=sectorDe?sectorDe.apply(null,args):'',n=curNombre;
+        if(n&&tipo&&!adminUnlocked){
+          var ts=tareasHoy(n,tipo,sector);
+          if(ts.length){
+            var f=hoyStr(),fines=ts.map(function(t){return window.vtnFin(t,f,n);});
+            if(fines.every(function(x){return x!=null;})){
+              var fin=Math.max.apply(null,fines);
+              if(nowMin()>fin){
+                var k=window.vtnAutKey(n,tipo,sector);
+                return sedeRef('tardiosAut/'+f+'/'+k).once('value').then(function(sn){
+                  if(sn.val()){AUT[f]=AUT[f]||{};AUT[f][k]=true;return orig.apply(self,args);}
+                  var d=new Date();
+                  sedeRef('intentosBloq/'+f+'/'+k+'_'+Date.now()).set({fecha:f,quien:n,tipo:tipo,sector:sector||'',tarea:(ts[0].texto||tipo),fin:hh(fin),hora:hh(d.getHours()*60+d.getMinutes()),key:k,ts:Date.now()});
+                  aviso(fin);
+                }).catch(function(){return orig.apply(self,args);});
+              }
+            }
+          }
+        }
+      }catch(e){}
+      return orig.apply(self,args);
+    };
+    w._vtn=1;window[nombreFn]=w;
+  }
+  function instalar(){
+    guardia('abrirRegCustom',function(r){return r;},function(r,s){return s||'';});
+    guardia('abrirRegTemp',function(t){return t;});
+    guardia('abrirRegProduccion',function(t){return t;});
+    guardia('abrirCierreAutoclave',function(){return 'autoclave';});
+    guardia('abrirPanelReas',function(){return 'reas';},function(u){return u||'';});
+  }
+  instalar();
+  window.vtnIniciar=function(){
+    try{sedeRef('tardiosAut').on('value',function(s){var v=s.val()||{},o={};Object.keys(v).forEach(function(f){o[f]={};Object.keys(v[f]||{}).forEach(function(k){o[f][k]=true;});});Object.keys(AUT).forEach(function(k){delete AUT[k];});Object.assign(AUT,o);});}catch(e){}
+  };
+  // ── Informe de administración: registros fuera de hora ──
+  var ST={desde:'',hasta:'',R:null};
+  function rango(p){
+    var h=hoyStr(),d=new Date(h+'T12:00:00');
+    if(p==='sem'){var s=semanas[W];if(s){ST.desde=s.ini;ST.hasta=s.fin;}}
+    else if(p==='ant'){var l=Object.values(semanas||{}).filter(function(s){return s&&s.fin<h;}).sort(function(a,b){return a.fin<b.fin?1:-1;})[0];if(l){ST.desde=l.ini;ST.hasta=l.fin;}}
+    else if(p==='mes'){ST.desde=h.slice(0,8)+'01';ST.hasta=h;}
+  }
+  function fechasEntre(a,b){var o=[],d=new Date(a+'T12:00:00'),e=new Date(b+'T12:00:00'),h=hoyStr(),n=0;while(d<=e&&n++<62){var f=iso(d);if(f<=h&&d.getDay()!==0)o.push(f);d.setDate(d.getDate()+1);}return o;}
+  window.vtnInforme=function(p){
+    var ov=document.getElementById('vtnOv');
+    if(!ov){ov=document.createElement('div');ov.id='vtnOv';ov.style.cssText='position:fixed;inset:0;background:#0b1426;z-index:9450;overflow-y:auto;padding:14px;color:#fff;font-size:13px';document.body.appendChild(ov);}
+    if(p)rango(p);if(!ST.desde)rango('sem');
+    ov.innerHTML='<div style="color:rgba(255,255,255,.6);padding:20px">Cargando…</div>';
+    var fs=fechasEntre(ST.desde,ST.hasta);
+    Promise.all([sedeRef('intentosBloq').once('value'),sedeRef('tardiosAut').once('value'),(window._infCalc&&fs.length?window._infCalc(fs,{quien:'todos',ev:false,ta:true}):Promise.resolve({filas:[]}))]).then(function(r){
+      var ib=r[0].val()||{},au=r[1].val()||{},calc=r[2]||{filas:[]};
+      var intentos=[];Object.keys(ib).forEach(function(f){if(f<ST.desde||f>ST.hasta)return;Object.keys(ib[f]||{}).forEach(function(k){var v=ib[f][k];if(v)intentos.push(Object.assign({id:k},v));});});
+      intentos.sort(function(a,b){return (a.ts||0)-(b.ts||0);});
+      var aut=[];Object.keys(au).forEach(function(f){if(f<ST.desde||f>ST.hasta)return;Object.keys(au[f]||{}).forEach(function(k){var v=au[f][k];if(v&&typeof v==='object')aut.push(Object.assign({fecha:f,key:k},v));});});
+      var nr=[];(calc.filas||[]).forEach(function(x){((x.ta&&x.ta.items)||[]).forEach(function(it){if(!it.ok&&!it.aus&&it.f<=hoyStr())nr.push({nombre:x.nombre,f:it.f,tarea:it.tarea,hora:it.hora,tarde:!!it.tarde,reg:it.reg||''});});});
+      nr.sort(function(a,b){return a.f<b.f?-1:a.f>b.f?1:(a.nombre<b.nombre?-1:1);});
+      ST.R={intentos:intentos,aut:aut,nr:nr};pintar();
+    }).catch(function(e){ov.innerHTML='<div style="padding:20px">No se pudo cargar el informe. '+E(e&&e.message)+'</div>';});
+  };
+  function chip(l,p){return '<button onclick="vtnInforme(\''+p+'\')" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:8px;padding:7px 11px;font-family:inherit;cursor:pointer;margin-right:5px">'+l+'</button>';}
+  function pintar(){
+    var ov=document.getElementById('vtnOv');if(!ov||!ST.R)return;var R=ST.R;
+    var fc=function(f){return diaDeDate(f).slice(0,3)+' '+fdm(f);};
+    var h='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div><div style="font-size:18px;font-weight:800">⏰ Registros fuera de hora</div><div style="font-size:11.5px;color:rgba(255,255,255,.5)">Solo administración · '+fdm(ST.desde)+' al '+fdm(ST.hasta)+'</div></div><button onclick="document.getElementById(\'vtnOv\').remove()" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-family:inherit;cursor:pointer">✕ Cerrar</button></div>';
+    h+='<div style="margin:8px 0">'+chip('Esta semana','sem')+chip('Semana pasada','ant')+chip('Este mes','mes')+'</div>';
+    h+='<div style="margin:6px 0 10px"><input type="date" id="vtnD" value="'+ST.desde+'" style="padding:6px;border-radius:6px;border:none"> <input type="date" id="vtnH" value="'+ST.hasta+'" style="padding:6px;border-radius:6px;border:none"> <button onclick="vtnRango()" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:7px 11px;font-family:inherit;cursor:pointer">Ver</button></div>';
+    h+='<div style="display:flex;gap:6px;margin-bottom:12px"><button onclick="vtnPdf()" style="background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:inherit;cursor:pointer">📄 PDF</button><button onclick="vtnExcel()" style="background:#15803d;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:inherit;cursor:pointer">📊 Excel</button></div>';
+    h+='<div style="font-weight:800;margin:10px 0 4px">🔒 Intentos bloqueados ('+R.intentos.length+')</div>';
+    if(!R.intentos.length)h+='<div style="color:rgba(255,255,255,.5);font-size:12px">Sin intentos en el período.</div>';
+    R.intentos.forEach(function(x){var ya=window.vtnAutorizado(x.fecha,x.quien,x.tipo,x.sector);
+      h+='<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,.08)"><b>'+E(x.quien)+'</b> · '+E(fc(x.fecha))+'<br><span style="font-size:12px;color:rgba(255,255,255,.65)">'+E(String(x.tarea).slice(0,70))+(x.sector?' · '+E(x.sector):'')+' · intentó a las '+E(x.hora)+' (cerró '+E(x.fin)+')</span><br>'+(ya?'<span style="color:#86efac;font-size:12px">✔ Autorizado</span>':'<button onclick="vtnAutorizar(\''+E(x.fecha)+'\',\''+E(x.key)+'\')" style="margin-top:4px;background:#2563eb;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-family:inherit;cursor:pointer;font-size:12px">Autorizar registro tardío</button>')+'</div>';});
+    h+='<div style="font-weight:800;margin:14px 0 4px">📋 Tareas no registradas ('+R.nr.length+')</div>';
+    if(!R.nr.length)h+='<div style="color:rgba(255,255,255,.5);font-size:12px">Sin tareas pendientes en el período.</div>';
+    R.nr.forEach(function(x){h+='<div style="padding:6px 0;border-top:1px solid rgba(255,255,255,.08);font-size:12.5px"><b>'+E(x.nombre)+'</b> · '+E(fc(x.f))+' · '+E(String(x.tarea).slice(0,60))+(x.tarde?' <span style="color:#fca5a5">(registrada '+E(x.reg)+', después de las 14:00)</span>':'')+'</div>';});
+    h+='<div style="font-weight:800;margin:14px 0 4px">✅ Registros tardíos autorizados ('+R.aut.length+')</div>';
+    if(!R.aut.length)h+='<div style="color:rgba(255,255,255,.5);font-size:12px">Ninguno.</div>';
+    R.aut.forEach(function(x){h+='<div style="padding:6px 0;border-top:1px solid rgba(255,255,255,.08);font-size:12.5px">'+E(fc(x.fecha))+' · '+E(String(x.key).replace(/__/g,' · ').replace(/_/g,' '))+' · autorizó '+E(x.autoriza||'')+' a las '+E(x.hora||'')+'</div>';});
+    h+='<p style="font-size:11.5px;color:rgba(255,255,255,.45);margin-top:14px">Este informe es una herramienta de apoyo para conversar y acompañar al equipo.</p>';
+    ov.innerHTML=h;
+  }
+  window.vtnRango=function(){var a=document.getElementById('vtnD').value,b=document.getElementById('vtnH').value;if(a&&b&&a<=b){ST.desde=a;ST.hasta=b;window.vtnInforme();}};
+  window.vtnAutorizar=function(f,k){
+    if(!adminUnlocked||!confirm('¿Autorizar este registro tardío? Quedará marcado con tu nombre y la hora.'))return;
+    var d=new Date();
+    sedeRef('tardiosAut/'+f+'/'+k).set({autoriza:curNombre||'Administración',hora:hh(d.getHours()*60+d.getMinutes()),ts:Date.now()}).then(function(){AUT[f]=AUT[f]||{};AUT[f][k]=true;window.vtnInforme();}).catch(function(e){alert('No se pudo guardar: '+((e&&e.message)||e));});
+  };
+  function filas(){
+    var R=ST.R,o=[['Tipo','Persona','Fecha','Tarea','Detalle']];
+    R.intentos.forEach(function(x){o.push(['Intento bloqueado',x.quien,x.fecha,x.tarea,'intentó '+x.hora+' · cerró '+x.fin+(window.vtnAutorizado(x.fecha,x.quien,x.tipo,x.sector)?' · autorizado':'')]);});
+    R.nr.forEach(function(x){o.push(['Tarea no registrada',x.nombre,x.f,x.tarea,x.tarde?'registrada '+x.reg+' (después de las 14:00)':'sin registro']);});
+    R.aut.forEach(function(x){o.push(['Tardío autorizado',String(x.key).split('__')[0].replace(/_/g,' '),x.fecha,String(x.key).split('__').slice(1).join(' · '),'autorizó '+(x.autoriza||'')+' '+(x.hora||'')]);});
+    return o;
+  }
+  window.vtnExcel=function(){
+    if(!ST.R)return;var csv='﻿'+filas().map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"';}).join(';');}).join('\r\n');
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='registros_fuera_de_hora_'+ST.desde+'_'+ST.hasta+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},500);
+  };
+  window.vtnPdf=function(){
+    if(!ST.R)return;var J=(window.jspdf&&window.jspdf.jsPDF)||window.jsPDF;if(!J){alert('No se pudo cargar el generador de PDF.');return;}
+    var doc=new J({unit:'pt',format:'a4'}),PW=doc.internal.pageSize.getWidth(),PH=doc.internal.pageSize.getHeight(),M=40,y=50;
+    function L(s){return String(s==null?'':s).replace(/[^\x20-\xFF]/g,'');}
+    function chk(n){if(y+n>PH-50){doc.addPage();y=50;}}
+    doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('Registros fuera de hora',M,y);y+=18;
+    doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(90,90,90);doc.text('Periodo '+fdm(ST.desde)+' al '+fdm(ST.hasta)+' | Centro de Salud USS - Valdivia | Uso interno de administracion',M,y);y+=10;
+    doc.text('Documento de apoyo para conversar y acompanar al equipo.',M,y);y+=18;
+    var R=ST.R;
+    function sec(t,rows){chk(30);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(20,20,20);doc.text(L(t)+' ('+rows.length+')',M,y);y+=14;doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(50,50,50);
+      if(!rows.length){doc.text('Sin registros.',M,y);y+=14;}
+      rows.forEach(function(r){var s=doc.splitTextToSize(L(r),PW-2*M);chk(s.length*11+4);doc.text(s,M,y);y+=s.length*11+4;});y+=6;}
+    sec('Intentos bloqueados',R.intentos.map(function(x){return x.quien+' | '+diaDeDate(x.fecha).slice(0,3)+' '+fdm(x.fecha)+' | '+String(x.tarea).slice(0,60)+' | intento '+x.hora+' (cerro '+x.fin+')'+(window.vtnAutorizado(x.fecha,x.quien,x.tipo,x.sector)?' | autorizado':'');}));
+    sec('Tareas no registradas',R.nr.map(function(x){return x.nombre+' | '+diaDeDate(x.f).slice(0,3)+' '+fdm(x.f)+' | '+String(x.tarea).slice(0,60)+(x.tarde?' | registrada '+x.reg+' despues de las 14:00':'');}));
+    sec('Registros tardios autorizados',R.aut.map(function(x){return diaDeDate(x.fecha).slice(0,3)+' '+fdm(x.fecha)+' | '+String(x.key).replace(/__/g,' | ').replace(/_/g,' ')+' | autorizo '+(x.autoriza||'')+' '+(x.hora||'');}));
+    chk(110);y+=14;var cx=PW/2;
+    if(typeof firmaJefe!=='undefined'&&firmaJefe&&firmaJefe.img){try{doc.addImage(firmaJefe.img,'PNG',cx-86,y,100,34);}catch(e){}}
+    if(typeof LM_TIMBRE!=='undefined'){try{doc.addImage(LM_TIMBRE,'PNG',cx+20,y-6,76,35);}catch(e){}}
+    y+=40;doc.setDrawColor(30,30,30);doc.line(cx-100,y,cx+100,y);y+=12;doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(20,20,20);doc.text('Patricio Baeza Aguilar',cx,y,{align:'center'});y+=12;
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Director Tecnico y Enfermero Jefe - Centro de Salud USS - Valdivia',cx,y,{align:'center'});
+    doc.save('registros_fuera_de_hora_'+ST.desde+'_'+ST.hasta+'.pdf');
+  };
 })();
 
 </script>
