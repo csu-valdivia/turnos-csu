@@ -25947,7 +25947,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.65 · 12-dic 16:00';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.66 · 13-dic 17:00';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -26842,6 +26842,7 @@ function pintar(){
   var o=ov(),c=TG.cfg,tab=TG.tab,rn=resolverNombres(),h='';
   h+='<div style="max-width:560px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:11px;letter-spacing:.1em;color:#22d3ee">TURNOS · EQUIPO Y ROTACIÓN</div><div style="font-size:18px;font-weight:800">Quién va en T1 y T2</div></div><button class="b" onclick="document.getElementById(\'tgOv\').remove()">Cerrar</button></div>';
   h+='<div class="g" style="margin-top:4px">Se registra una vez por semana tipo; el sistema alterna A y B y reparte las designaciones según el servicio y el turno.</div>';
+  h+='<div class="c"><button class="b p" onclick="recAbrir()" style="padding:11px 14px">🏖 Turnos de receso (T3/T4 + T5 al azar)</button><div class="g" style="margin-top:4px">Distribuye a las personas disponibles de una semana, con o sin sábado.</div></div>';
   if(rn.faltan.length)h+='<div class="c" style="border:1px solid rgba(251,191,36,.4);font-size:12px;color:#fbbf24">No encontré en la lista de personas de GESTHOR: '+eeq(rn.faltan.join(', '))+'. Revisa que estén cargados con ese nombre.</div>';
   h+='<div class="c"><button class="tab'+(tab==='A'?' ta':'')+'" onclick="tgTab(\'A\')">Semana A</button><button class="tab'+(tab==='B'?' ta':'')+'" onclick="tgTab(\'B\')">Semana B</button> <button class="b" style="margin-left:6px" onclick="tgInvertir()">Copiar A invirtiendo T1/T2 en B</button>';
   SERV.forEach(function(sv){
@@ -26912,7 +26913,7 @@ window.tgPublicar=function(){
   var p=asegurarHorarios(TG.draft);TG.draft.forEach(function(s){p=p.then(function(){return publicarSemana(s);});});
   p.then(function(){alert('Listo: '+TG.draft.length+' semanas publicadas. Revísalas y edítalas desde Turnos.');try{if(window.lidDesdeDraft)lidDesdeDraft(TG.draft);}catch(e){}TG.draft=null;pintar();}).catch(function(e){alert('No se pudo publicar: '+((e&&e.message)||e));});
 };
-window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG0};
+window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG0,SERV:SERV,ausente:ausente,publicar:publicarSemana,asegurar:asegurarHorarios,semanaDe:semanaDe,lunesDe:lunesDe,addDias:addDias};
 })();
 /* ===== UX v1: ingreso en teléfono, botón ♿ de accesibilidad y novedades (una sola vez) ===== */
 (function(){
@@ -29348,6 +29349,125 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     y+=40;doc.setDrawColor(30,30,30);doc.line(cx-100,y,cx+100,y);y+=12;doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(20,20,20);doc.text('Patricio Baeza Aguilar',cx,y,{align:'center'});y+=12;
     doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Director Tecnico y Enfermero Jefe - Centro de Salud USS - Valdivia',cx,y,{align:'center'});
     doc.save('registros_fuera_de_hora_'+ST.desde+'_'+ST.hasta+'.pdf');
+  };
+})();
+
+/* ===== REC v1: turnos de receso (T3/T4 + T5) con distribución al azar ===== */
+(function(){
+  var LVd=['Lunes','Martes','Miércoles','Jueves','Viernes'],DLd=LVd.concat(['Sábado']);
+  var HOR={
+    T3:{Lunes:'08:00–18:00',Martes:'08:00–18:00','Miércoles':'08:00–17:00',Jueves:'08:00–17:00',Viernes:'08:00–17:00'},
+    T4:{Lunes:'08:00–17:00',Martes:'08:00–17:00','Miércoles':'08:00–16:00',Jueves:'08:00–16:00',Viernes:'08:00–16:00','Sábado':'09:00–14:00'},
+    T5:{Lunes:'09:30–19:00',Martes:'09:30–19:00','Miércoles':'09:30–19:00',Jueves:'09:30–19:00',Viernes:'10:00–19:00'}
+  };
+  var ST={ini:'',sab:false,excl:{},draft:null};
+  function E(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function G(){return window.__tg;}
+  function fdm(f){return f.slice(8,10)+'-'+f.slice(5,7);}
+  function proxLunes(){var d=new Date();d.setHours(12,0,0,0);var g=d.getDay();d.setDate(d.getDate()+(g===1?0:((8-g)%7||7)));return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+  function ov(){var o=document.getElementById('recOv');if(!o){o=document.createElement('div');o.id='recOv';o.style.cssText='position:fixed;inset:0;z-index:9650;background:#0b1220;color:#e5e7eb;overflow:auto;padding:14px;font-family:inherit;font-size:13px';document.body.appendChild(o);}return o;}
+  var card='background:#16233d;border-radius:12px;padding:12px;margin:10px 0';
+  var btn='display:inline-block;padding:10px 14px;border-radius:10px;border:none;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;color:#fff;background:rgba(255,255,255,.12);margin:2px 4px 2px 0';
+  function cargarHist(){return sedeRef('recesoTurnos').once('value').then(function(s){return s.val()||{};}).catch(function(){return {};});}
+  function pintar(){
+    var g=G(),o=ov(),h='<div style="max-width:560px;margin:0 auto">';
+    h+='<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:11px;letter-spacing:.1em;color:#22d3ee">TURNOS DE RECESO</div><div style="font-size:18px;font-weight:800">T3 / T4 + T5 al azar</div></div><button style="'+btn+'" onclick="document.getElementById(\'recOv\').remove()">✕ Cerrar</button></div>';
+    var NM=g.resolver().mapa;
+    var fechaDe={};DLd.forEach(function(d,i){fechaDe[d]=g.addDias(ST.ini,i);});
+    h+='<div style="'+card+'"><div style="margin-bottom:8px"><b>Semana que empieza el lunes</b> <input type="date" value="'+ST.ini+'" onchange="recFecha(this.value)" style="padding:6px;border-radius:6px;border:none;margin-left:6px"></div>';
+    h+='<div style="display:flex;align-items:center;justify-content:space-between"><div><b>¿Esta semana hay sábado?</b><div style="font-size:11px;color:#9ca3af">'+(ST.sab?'Sí: T4 + T5':'No: T3 + T5')+' · siempre 2 personas en T5 (1 enfermero/a + 1 TENS)</div></div><span><button style="'+btn+(ST.sab?';background:#2563eb':'')+'" onclick="recSab(true)">Sí</button><button style="'+btn+(!ST.sab?';background:#2563eb':'')+'" onclick="recSab(false)">No</button></span></div></div>';
+    h+='<div style="'+card+'"><b>Quiénes participan</b><div style="font-size:11px;color:#9ca3af;margin-bottom:6px">Desmarca a quien no trabaja esta semana (vacaciones o permiso). Las ausencias aprobadas se descuentan solas por día.</div>';
+    g.EQUIPO.forEach(function(p,i){
+      var nm=NM[p.n],aus=LVd.filter(function(d){return g.ausente(nm,fechaDe[d],'dia');}).length;
+      h+='<label style="display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid rgba(255,255,255,.07)"><span><input type="checkbox" '+(ST.excl[p.n]?'':'checked')+' onchange="recExcl('+i+',this.checked)"> '+E(p.n)+' <span style="color:#9ca3af;font-size:11px">'+(p.enf?'enfermero/a':'TENS')+'</span></span>'+(aus?'<span style="color:#fbbf24;font-size:11px">ausente '+aus+' día'+(aus>1?'s':'')+'</span>':'')+'</label>';
+    });
+    h+='</div><div><button style="'+btn+';background:#2563eb" onclick="recGenerar()">🎲 Distribuir al azar</button>'+(ST.draft?'<button style="'+btn+'" onclick="recGenerar()">↻ Otra combinación</button>':'')+'</div>';
+    if(ST.draft)h+=htmlDraft();
+    h+='</div>';o.innerHTML=h;
+  }
+  function htmlDraft(){
+    var d=ST.draft,h='<div style="'+card+';border:1px solid rgba(34,211,238,.4)"><b>Propuesta</b> <span style="color:#9ca3af;font-size:11px">aún no visible para el equipo</span>';
+    h+='<div style="margin-top:8px;border-radius:10px;padding:8px 10px;background:'+(d.ok?'rgba(34,197,94,.12)':'rgba(251,191,36,.12)')+';line-height:1.7">'+d.checks.map(function(c){return (c.ok?'✔ ':'⚠ ')+E(c.t);}).join('<br>')+'</div>';
+    h+='<div style="margin-top:10px"><b>'+(ST.sab?'T4':'T3')+'</b> <span style="color:#9ca3af;font-size:11px">'+(ST.sab?'Mañana con sábado':'Mañana sin sábado')+' · desde las 8:00</span><div>'+d.rest.map(E).join(' · ')+'</div></div>';
+    h+='<div style="margin-top:8px"><b>T5</b> <span style="color:#9ca3af;font-size:11px">Intermedio · hasta las 19:00</span><div>'+d.t5.map(E).join(' · ')+'</div>'+(d.prev.length?'<div style="font-size:11px;color:#9ca3af">Semana pasada en T5: '+d.prev.map(E).join(' · ')+'</div>':'')+'</div>';
+    if(d.avisos.length)h+='<div style="margin-top:8px;font-size:11px;color:#fbbf24;line-height:1.5">⚠ '+d.avisos.slice(0,12).map(E).join('<br>⚠ ')+(d.avisos.length>12?'<br>… y '+(d.avisos.length-12)+' más':'')+'</div>';
+    h+='<div style="margin-top:12px"><button style="'+btn+';background:#15803d" onclick="recPublicar()">✔ Publicar al equipo</button><button style="'+btn+'" onclick="ST_RDESC()">Descartar</button></div><div style="font-size:11px;color:#9ca3af">Después de publicar puedes editar cada turno como siempre.</div></div>';
+    return h;
+  }
+  window.ST_RDESC=function(){ST.draft=null;pintar();};
+  window.recAbrir=function(){
+    var g=G();if(!g||!g.TG||!g.TG.cfg){alert('Abre primero Turnos del equipo.');return;}
+    if(!adminUnlocked){alert('Solo la jefatura puede generar turnos.');return;}
+    if(!ST.ini)ST.ini=proxLunes();ST.draft=null;pintar();
+  };
+  window.recFecha=function(v){if(!v)return;var l=G().lunesDe(v);ST.ini=l;ST.draft=null;if(l!==v)alert('Usaré el lunes '+fdm(l)+'.');pintar();};
+  window.recSab=function(v){ST.sab=!!v;ST.draft=null;pintar();};
+  window.recExcl=function(i,on){var n=G().EQUIPO[i].n;if(on)delete ST.excl[n];else ST.excl[n]=true;ST.draft=null;pintar();};
+  window.recGenerar=function(){
+    var g=G(),NM=g.resolver().mapa,ini=ST.ini,TG=g.TG,sab=ST.sab;
+    cargarHist().then(function(H){
+      var fechaDe={};DLd.forEach(function(d,i){fechaDe[d]=g.addDias(ini,i);});
+      var pers=g.EQUIPO.filter(function(p){return !ST.excl[p.n];}).map(function(p){
+        var nm=NM[p.n];return {p:p,n:nm,aus:LVd.filter(function(d){return g.ausente(nm,fechaDe[d],'dia');}).length,r:Math.random()};
+      }).filter(function(x){return x.aus<5;});
+      var avisos=[];
+      if(pers.length<3){alert('Hace falta al menos 3 personas disponibles.');return;}
+      var prev=(H[g.addDias(ini,-7)]||{}).t5||[];
+      var cnt={};Object.keys(H).forEach(function(k){((H[k]&&H[k].t5)||[]).forEach(function(n){cnt[n]=(cnt[n]||0)+1;});});
+      function pick(lista,etq){
+        if(!lista.length)return null;
+        var sinRep=lista.filter(function(x){return prev.indexOf(x.n)<0;}),base=sinRep;
+        if(!base.length){base=lista;avisos.push(etq+': todas las personas posibles estuvieron en T5 la semana pasada; se repite una.');}
+        base=base.slice().sort(function(a,b){return ((a.aus>0)-(b.aus>0))||((cnt[a.n]||0)-(cnt[b.n]||0))||(a.r-b.r);});
+        return base[0];
+      }
+      var enf=pick(pers.filter(function(x){return x.p.enf;}),'Enfermero/a de T5');
+      var ens=pick(pers.filter(function(x){return !x.p.enf&&(!enf||x.n!==enf.n);}),'TENS de T5');
+      var t5=[];
+      if(enf)t5.push(enf);else avisos.push('No hay enfermero/a disponible para T5.');
+      if(ens)t5.push(ens);else avisos.push('No hay TENS disponible para T5.');
+      if(t5.length<2){var otro=pers.filter(function(x){return t5.indexOf(x)<0;}).sort(function(a,b){return a.r-b.r;})[0];if(otro){t5.push(otro);avisos.push('T5 quedó sin la combinación enfermero/a + TENS: se completó con '+otro.n+'.');}}
+      var rest=pers.filter(function(x){return t5.indexOf(x)<0;});
+      // genSemana con T3/T4 como T1 y T5 como T2 para repartir las designaciones; los turnos se reemplazan por los del receso
+      var rot={};pers.forEach(function(x){rot[x.p.n]={rol:t5.indexOf(x)>=0?'T2':'T1'};});
+      TG.cfg.rot.R=rot;var s;
+      try{s=g.gen(ini,'R',0,NM);}finally{delete TG.cfg.rot.R;}
+      var tt=sab?'T4':'T3',B=[];
+      pers.forEach(function(x){
+        var es5=t5.indexOf(x)>=0,tur=es5?'T5':tt,sv=g.SERV.filter(function(z){return z.id===x.p.s;})[0];
+        (es5?LVd:(sab?DLd:LVd)).forEach(function(d){
+          if(g.ausente(x.n,fechaDe[d],'dia'))return;
+          B.push({dia:d,nombre:x.n,area:sv.area,horario:HOR[tur][d],rec:tur});
+        });
+      });
+      s.bloques=B;s.tipo='receso';
+      if(!sab)s.tareas=s.tareas.filter(function(t){return t.dia!=='Sábado';});
+      s.avisos=s.avisos.filter(function(a){return !(!sab&&/^Sábado/.test(a));});
+      // revisión de cobertura
+      var checks=[],ok=true;
+      var min19=99,minAp=99,peor19='';
+      LVd.forEach(function(d){var n19=B.filter(function(b){return b.dia===d&&b.rec==='T5';}).length,nAp=B.filter(function(b){return b.dia===d&&b.rec!=='T5';}).length;if(n19<min19){min19=n19;peor19=d;}if(nAp<minAp)minAp=nAp;});
+      var c1=min19>=2;checks.push({ok:c1,t:c1?'Al menos 2 personas hasta las 19:00 todos los días (L–V)':'Solo '+min19+' persona(s) hasta las 19:00 el '+peor19.toLowerCase()+' (mínimo 2)'});
+      var hayEnf=t5.some(function(x){return x.p.enf;}),hayTens=t5.some(function(x){return !x.p.enf;});
+      checks.push({ok:hayEnf&&hayTens,t:hayEnf&&hayTens?'T5 con 1 enfermero/a + 1 TENS':'T5 sin la combinación enfermero/a + TENS'});
+      checks.push({ok:minAp>=1,t:minAp>=1?'Apertura 8:00 con al menos '+minAp+' persona(s)':'Hay un día sin apertura de las 8:00'});
+      if(sab){var ns=B.filter(function(b){return b.dia==='Sábado';}).length;checks.push({ok:ns>=1,t:'Sábado 9:00–14:00: '+ns+' persona(s)'});}
+      var rep=t5.filter(function(x){return prev.indexOf(x.n)>=0;});
+      checks.push({ok:!rep.length,t:rep.length?'Repite T5 de la semana pasada: '+rep.map(function(x){return x.n;}).join(', '):(prev.length?'Nadie repite el T5 de la semana pasada':'Sin registro de la semana pasada: no hay repeticiones que revisar')});
+      checks.push({ok:true,t:'Sin T1 no hay apertura a las 7:45: se abre a las 8:00',info:1});
+      checks[checks.length-1].ok=true;
+      ok=checks.filter(function(c){return !c.ok;}).length===0;
+      ST.draft={s:s,t5:t5.map(function(x){return x.n;}),rest:rest.map(function(x){return x.n;}),prev:prev,checks:checks,ok:ok,avisos:avisos.concat(s.avisos)};
+      pintar();
+    });
+  };
+  window.recPublicar=function(){
+    var g=G(),d=ST.draft;if(!d)return;
+    var ex=g.semanaDe(d.s.ini);
+    if(!confirm('¿Publicar los turnos de receso de la semana '+fdm(d.s.ini)+' al '+fdm(d.s.fin)+'?'+(ex?'\nLa semana ya existe: se reemplazan sus turnos y designaciones.':'')+'\nEl equipo los verá de inmediato.'))return;
+    g.asegurar([d.s]).then(function(){return g.publicar(d.s);}).then(function(){
+      return sedeRef('recesoTurnos/'+d.s.ini).set({sab:ST.sab,t5:d.t5,rest:d.rest,ts:Date.now()});
+    }).then(function(){alert('Listo: turnos de receso publicados. Puedes editarlos desde Turnos como siempre.');ST.draft=null;pintar();}).catch(function(e){alert('No se pudo publicar: '+((e&&e.message)||e));});
   };
 })();
 
