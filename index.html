@@ -25948,7 +25948,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.69 · 13-dic 18:35';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.70 · 13-dic 19:10';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -29701,6 +29701,7 @@ function pintar(){
     h+='<div class="av-sh"><div class="av-sh-h"><b>➕ Nueva asignación</b><small>'+esc(A.nombre||'Sin persona')+(A.dias&&A.dias.length?' · '+esc(A.dias.map(function(d){return d.slice(0,3);}).join(', ')):'')+'</small></div>'+
       '<div class="av-l">PERSONA</div><select class="av-sel" onchange="avAdd(\'nombre\',this.value)"><option value="">Elige persona…</option>'+personas().map(function(n){return '<option value="'+esc(n)+'"'+(A.nombre===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select><div class="av-l">QUÉ ASIGNAR</div><select class="av-sel" onchange="avAdd(\'tipo\',this.value)"><option value="">Elige tarea o rol…</option>'+Mt.map(function(x){return '<option value="'+x+'"'+(A.tipo===x?' selected':'')+'>'+esc(cfgTipo(x).e+' '+cfgTipo(x).l)+'</option>';}).join('')+'</select>'+
       (A.tipo==='pedido'?'<div class="av-l">SERVICIO DEL PEDIDO (obligatorio)</div><input class="av-in" list="dlServicios" value="'+esc(A.sector||'')+'" placeholder="Ej: Esterilización" oninput="AV_ADD_SECTOR(this.value)">':'')+
+      (A.tipo==='reas'?'<div class="av-l">UNIDAD DE REAS (obligatorio)</div><select class="av-sel" onchange="avAdd(\'sector\',this.value)"><option value="">Elige unidad…</option>'+REAS_UNIDADES.map(function(u){return '<option value="'+esc(u)+'"'+(A.sector===u?' selected':'')+'>'+esc(u)+'</option>';}).join('')+'</select>':'')+
       (esR?'<div class="av-l">UNIDAD DE LA RONDA (obligatorio)</div><select class="av-sel" onchange="avAdd(\'sector\',this.value)"><option value="">Elige unidad…</option>'+rondaUnidades().map(function(b){return '<option value="'+rondaCorto(b)+'"'+(A.sector===rondaCorto(b)?' selected':'')+'>'+esc(rondaCorto(b))+'</option>';}).join('')+'</select>':'')+
       '<div class="av-l">JORNADA</div><div>'+['am','pm','dia'].map(function(j){return pl(A.jornada===j,'avAdd(\'jornada\',\''+j+'\')',JOR[j]);}).join('')+'</div>'+
       '<div class="av-l">DÍAS (puedes elegir varios)</div><div>'+DIAS.map(function(d){return pl((A.dias||[]).indexOf(d)>=0,'avAdd(\'dia\',\''+d+'\')',d.slice(0,3));}).join('')+'</div><div style="margin-top:2px"><button class="av-f" onclick="avDiasSet(\'lv\')">Lun–Vie</button> <button class="av-f" onclick="avDiasSet(\'ls\')">Lun–Sáb</button> <button class="av-f" onclick="avDiasSet(\'ninguno\')">Limpiar</button></div>'+
@@ -29784,6 +29785,7 @@ window.avAgregar=function(){
   if(!dias.length){alert('Elige al menos un día.');return;}
   var sector=(A.sector||'').trim();
   if(A.tipo==='pedido'&&!sector){alert('Indica para qué servicio es el pedido semanal.');return;}
+  if(A.tipo==='reas'&&!sector){alert('Indica la unidad de REAS.');return;}
   var rr=window.rolesTecnicos&&rolesTecnicos[A.tipo];
   if(rr&&rr.tipoRegistro==='ronda'&&!sector){alert('Indica la unidad de la ronda.');return;}
   var comp=window.TIPOS_COMPARTIDOS_JORNADA||{},bloq=[],aviso=[],nuevos=[];
