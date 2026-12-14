@@ -14219,7 +14219,7 @@ function admOrganizar(){
   hub.innerHTML='<div class="admSrch"><span>🔍</span><input id="admQ" type="search" placeholder="Buscar una función… (ej: ausencias, correo, tablero)" oninput="admBuscar(this.value)" autocomplete="off"></div>'+
     '<div id="admAten"></div><div id="admFavBox"></div>'+
     '<p class="admLbl">Acciones rápidas</p><div class="admQuick">'+
-    [['📅','Turnos de hoy',"goTab('panorama');window.scrollTo(0,0)"],['📢','Aviso general',"admIr('Aviso general')"],['📊','Cumplimiento',"abrirTableroCumpl(false)"],['🗓','Ausencias',"admIr('Ausencias (licencia')"],['📒','Directorio',"admDirectorio()"],['🌱','Liderazgo',"abrirLiderazgoAdmin()"],['🧩','Fichas y preguntas',"abrirProtocolosPreguntas()"],['👥','Asignaciones',"avAbrir()"],['🤝','Compromisos',"compPanel('clinico')"],['🏖','Turnos de receso',"var p=tgAbrir();if(p&&p.then)p.then(function(){recAbrir();})"]].map(function(q){return '<button onclick="'+q[2]+'"><b>'+q[0]+'</b>'+q[1]+'</button>';}).join('')+'</div>'+
+    [['📅','Avance de hoy',"apvAbrir()"],['🗓','Turnos de hoy',"goTab('panorama');window.scrollTo(0,0)"],['📢','Aviso general',"admIr('Aviso general')"],['📊','Cumplimiento',"abrirTableroCumpl(false)"],['🗓','Ausencias',"admIr('Ausencias (licencia')"],['📒','Directorio',"admDirectorio()"],['🌱','Liderazgo',"abrirLiderazgoAdmin()"],['🧩','Fichas y preguntas',"abrirProtocolosPreguntas()"],['👥','Asignaciones',"avAbrir()"],['🤝','Compromisos',"compPanel('clinico')"],['🏖','Turnos de receso',"var p=tgAbrir();if(p&&p.then)p.then(function(){recAbrir();})"]].map(function(q){return '<button onclick="'+q[2]+'"><b>'+q[0]+'</b>'+q[1]+'</button>';}).join('')+'</div>'+
     '<p class="admLbl">Todo, ordenado</p><div id="admGrupos"></div><div id="admVacio" style="display:none;text-align:center;color:rgba(255,255,255,.5);font-size:13px;padding:18px">Sin resultados</div>';
   P.insertBefore(hub,P.firstChild);
   var cont=hub.querySelector('#admGrupos');
@@ -25979,7 +25979,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.72 · 14-dic 10:55';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.73 · 14-dic 15:40';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -27326,7 +27326,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
                   if(!t||t.nombre!==n||t.dia!==dia)return;
                   try{if(!medibleTarea(t.tipo)||TIPOS_SEMANALES[t.tipo]||TIPOS_SIN_MEDICION[t.tipo])return;}catch(e){return;}
                   var hora=horaTarea(t,f,n,bloques);
-                  var it={f:f,tarea:nombreTarea(t),hora:hora,ok:false,det:''};try{var _rt0=rolesTecnicos&&rolesTecnicos[t.tipo];if(_rt0&&_rt0.tipoRegistro==='ronda'){it.ronda=rondaUnidadDeSector(t.sector)||'';}}catch(e){}
+                  var it={f:f,tarea:nombreTarea(t),hora:hora,ok:false,det:''};try{if(window.vtnVence)it.vence=window.vtnVence(t,f,n);}catch(e){}try{var _rt0=rolesTecnicos&&rolesTecnicos[t.tipo];if(_rt0&&_rt0.tipoRegistro==='ronda'){it.ronda=rondaUnidadDeSector(t.sector)||'';}}catch(e){}
                   try{if(tareaExcluidaPorAusencia(t,n,f)){p.ta.aus++;it.aus=true;it.det='Ausente (no cuenta)';p.ta.items.push(it);return;}}catch(e){}
                   var v={cumplido:false,detalle:''};try{v=verificarCumplimiento(t.tipo,f,t);}catch(e){}
                   it.ok=!!v.cumplido;it.det=v.detalle||'';p.ta.asig++;if(it.ok){p.ta.cumpl++;try{it.reg=horaRegistro(t,f,n,v.detalle);if(it.reg&&window.vtnCapSab&&window.vtnCapSab(f,it.reg,n,t.tipo,t.sector)){it.ok=false;it.tarde=true;p.ta.cumpl--;}if(it.reg){var rm=hhmmAMin(it.reg),im=iniTurnoMin(n,f,bloques,rm);if(im!=null){it.dt=Math.max(0,rm-im);it.cuenta=/^Durante el turno/.test(hora);}}}catch(e){}}p.ta.items.push(it);
@@ -27366,7 +27366,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function pintar(){
     var ov=document.getElementById('infOv');if(!ov)return;
     var l=semLista().slice(0,12),h='<div style="max-width:760px;margin:0 auto">';
-    h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div><div style="font-size:18px;font-weight:800">📈 Informe de cumplimiento</div><div style="font-size:11.5px;color:rgba(255,255,255,.5)">General y por persona · tú eliges el período</div></div><div style="display:flex;gap:6px"><button onclick="vtnInforme(\'sem\')" style="background:#b45309;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:inherit;cursor:pointer">⏰ Fuera de hora</button><button onclick="compPanel(\'clinico\')" style="background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:inherit;cursor:pointer">🤝 Compromisos</button><button onclick="document.getElementById(\'infOv\').remove()" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-family:inherit;cursor:pointer">✕ Cerrar</button></div></div>';
+    h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div><div style="font-size:18px;font-weight:800">📈 Informe de cumplimiento</div><div style="font-size:11.5px;color:rgba(255,255,255,.5)">General y por persona · tú eliges el período</div></div><div style="display:flex;gap:6px"><button onclick="apvAbrir()" style="background:#0f766e;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:inherit;cursor:pointer">📅 Hoy</button><button onclick="vtnInforme(\'sem\')" style="background:#b45309;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:inherit;cursor:pointer">⏰ Fuera de hora</button><button onclick="compPanel(\'clinico\')" style="background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:inherit;cursor:pointer">🤝 Compromisos</button><button onclick="document.getElementById(\'infOv\').remove()" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-family:inherit;cursor:pointer">✕ Cerrar</button></div></div>';
     h+=lbl('1 · ¿Qué período?');
     h+=chip(ST.modo==='sem','Semanas',"infSet('modo','sem')")+chip(ST.modo==='dias','Días sueltos',"infSet('modo','dias')")+chip(ST.modo==='mes','Mes',"infSet('modo','mes')");
     if(ST.modo==='sem'){
@@ -29571,6 +29571,71 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       return sedeRef('recesoTurnos/'+d.s.ini).set({sab:ST.sab,t5:d.t5,rest:d.rest,ts:Date.now()});
     }).then(function(){alert('Listo: turnos de receso publicados. Puedes editarlos desde Turnos como siempre.');ST.draft=null;ST.edit=false;pintar();}).catch(function(e){alert('No se pudo publicar: '+((e&&e.message)||e));});
   };
+})();
+
+/* ===== APV v1: Avance de hoy (por persona, vencidas / por vencer) ===== */
+(function(){
+  var ST={t:null};
+  function E(s){return (typeof esc==='function')?esc(s):String(s==null?'':s);}
+  function hh(m){return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2);}
+  function col(p){return p==null?'#94a3b8':p>=80?'#22c55e':p>=60?'#f59e0b':'#ef4444';}
+  // Hora (min) límite de la tarea ese día; si no hay ventana, fin del turno de la persona (o 20:00)
+  window.vtnVence=function(t,f,n){
+    try{
+      var rt=rolesTecnicos&&rolesTecnicos[t.tipo];
+      if(rt&&rt.tipoRegistro==='ronda'){var u=t.sector?rondaUnidadDeSector(t.sector):'';var v=u?rondaVentana(f,u,n):null;if(v&&v.fin)return hhmmAMin(v.fin);}
+      var fin=window.vtnFin?window.vtnFin(t,f,n):null;
+      if(fin!=null)return fin;
+      var dia=diaDeDate(f),mx=null;
+      Object.values(bloques||{}).forEach(function(b){if(!b||b.nombre!==n||b.dia!==dia||b.libre||!b.horario)return;var ms=String(b.horario).match(/\d{1,2}:\d{2}/g);if(ms&&ms.length>1){var e=hhmmAMin(ms[1]);if(mx==null||e>mx)mx=e;}});
+      return mx!=null?mx:1200;
+    }catch(e){return 1200;}
+  };
+  function pctv(a,b){return b?Math.round(a/b*100):null;}
+  window.apvAbrir=function(){
+    if(!adminUnlocked){return;}
+    var ov=document.getElementById('apvOv');
+    if(!ov){ov=document.createElement('div');ov.id='apvOv';ov.style.cssText='position:fixed;inset:0;background:#0b1424;z-index:9400;overflow:auto;color:#fff;font-family:inherit;padding:14px';document.body.appendChild(ov);}
+    ov.innerHTML='<div style="color:rgba(255,255,255,.6);padding:20px">Cargando…</div>';
+    var f=hoyStr();
+    (window._infCalc?window._infCalc([f],{quien:'todos',ev:true,ta:true}):Promise.resolve({filas:[]})).then(function(c){pintar(ov,c,f);}).catch(function(){ov.innerHTML='<div style="padding:20px">No se pudo cargar el avance. <button onclick="apvAbrir()">Reintentar</button></div>';});
+    clearInterval(ST.t);ST.t=setInterval(function(){if(!document.getElementById('apvOv')){clearInterval(ST.t);return;}window.apvRefrescar();},60000);
+  };
+  window.apvRefrescar=function(){
+    var ov=document.getElementById('apvOv');if(!ov)return;var f=hoyStr();
+    window._infCalc([f],{quien:'todos',ev:true,ta:true}).then(function(c){if(document.getElementById('apvOv'))pintar(ov,c,f);});
+  };
+  window.apvCerrar=function(){clearInterval(ST.t);var o=document.getElementById('apvOv');if(o)o.remove();};
+  function pintar(ov,c,f){
+    var now=minAhora(),dia=diaDeDate(f);
+    var G={h:0,a:0,v:0},rows=[];
+    (c.filas||[]).forEach(function(p){
+      var its=(p.ta&&p.ta.items||[]).filter(function(x){return !x.aus;});
+      var hec=its.filter(function(x){return x.ok;}),ven=[],pv=[];
+      its.filter(function(x){return !x.ok;}).forEach(function(x){((x.vence!=null&&now>x.vence)?ven:pv).push(x);});
+      var asig=its.length,av=pctv(hec.length,asig),cu=pctv(hec.length,hec.length+ven.length);
+      G.h+=hec.length;G.a+=asig;G.v+=ven.length;
+      var evd=(p.ev&&p.ev.dias||[])[0];
+      rows.push({p:p,hec:hec,ven:ven,pv:pv,asig:asig,av:av,cu:cu,ev:evd});
+    });
+    rows.sort(function(a,b){return (a.av==null?101:a.av)-(b.av==null?101:b.av);});
+    var gav=pctv(G.h,G.a),gcu=pctv(G.h,G.h+G.v);
+    var h='<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:18px;font-weight:800">📅 Avance de hoy</div><div style="font-size:11.5px;color:rgba(255,255,255,.5)">'+E(dia)+' '+f.slice(8,10)+'-'+f.slice(5,7)+' · actualizado '+hh(now)+' · meta 80%</div></div><div style="display:flex;gap:6px"><button onclick="apvRefrescar()" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:inherit;cursor:pointer">↻</button><button onclick="apvCerrar()" style="background:rgba(255,255,255,.08);color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:inherit;cursor:pointer">✕ Cerrar</button></div></div>';
+    h+='<div style="background:#16233d;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13px"><b>Equipo</b> · Avance <b style="color:'+col(gav)+'">'+(gav==null?'-':gav+'%')+'</b> ('+G.h+' de '+G.a+' tareas) · Cumplimiento <b style="color:'+col(gcu)+'">'+(gcu==null?'-':gcu+'%')+'</b> · ⏰ vencidas sin registrar: <b style="color:'+(G.v?'#fca5a5':'#6ee7b7')+'">'+G.v+'</b></div>';
+    if(!rows.length)h+='<div style="color:rgba(255,255,255,.5);padding:12px">Hoy no hay personas con tareas o evaluación.</div>';
+    rows.forEach(function(r){
+      var p=r.p,tur=(p.hor&&p.hor[f]||[]).join(' y ');
+      h+='<div style="background:#16233d;border-radius:12px;padding:10px 12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>'+E(p.nombre)+'</b><span style="color:#94a3b8;font-size:11px">'+E(tur)+'</span></div>';
+      h+='<div style="font-size:11.5px;color:#94a3b8;margin-top:6px">Avance del día <b style="color:'+col(r.av)+'">'+(r.av==null?'-':r.av+'%')+'</b> · '+r.hec.length+' de '+r.asig+' tareas</div><div style="height:7px;background:rgba(255,255,255,.1);border-radius:4px;margin:3px 0 6px"><div style="height:7px;width:'+(r.av||0)+'%;background:'+col(r.av)+';border-radius:4px"></div></div>';
+      h+='<div style="font-size:11.5px;color:#94a3b8">Cumplimiento <b style="color:'+col(r.cu)+'">'+(r.cu==null?'-':r.cu+'%')+'</b> <span style="font-size:10px">(de lo que ya venció su plazo)</span>'+(r.ev?' · Evaluación diaria '+(r.ev.ok?'<span style="color:#6ee7b7">✓</span>':'⏳ pendiente'):'')+'</div>';
+      if(r.ven.length){h+='<div style="margin-top:6px;font-size:12px;color:#fca5a5"><b>⏰ Ya venció, sin registrar</b></div>';r.ven.forEach(function(x){h+='<div style="font-size:12px;padding:2px 0">• '+E(x.tarea)+' <span style="color:#94a3b8">· venció '+hh(x.vence)+'</span>'+(x.ronda?' <u style="color:#93c5fd;cursor:pointer" onclick="vtnRegRonda(\''+f+'\',\''+E(p.nombre).replace(/\'/g,'')+'\',\''+x.ronda+'\')">registrar por cambio de turno</u>':'')+'</div>';});}
+      if(r.pv.length){h+='<div style="margin-top:6px;font-size:12px;color:#fcd34d"><b>⏳ Por vencer</b></div>';r.pv.sort(function(a,b){return (a.vence||0)-(b.vence||0);}).forEach(function(x){h+='<div style="font-size:12px;padding:2px 0">• '+E(x.tarea)+' <span style="color:#94a3b8">· vence '+(x.vence!=null?hh(x.vence):'al cierre del turno')+(x.vence!=null?' · faltan '+Math.max(0,x.vence-now)+' min':'')+'</span></div>';});}
+      if(r.hec.length){h+='<details style="margin-top:6px"><summary style="font-size:12px;color:#6ee7b7;cursor:pointer">✓ Hechas ('+r.hec.length+')</summary>'+r.hec.map(function(x){return '<div style="font-size:12px;padding:2px 0">• '+E(x.tarea)+(x.reg?' <span style="color:#94a3b8">· '+E(x.reg)+'</span>':'')+'</div>';}).join('')+'</details>';}
+      h+='</div>';
+    });
+    h+='<div style="font-size:10.5px;color:#94a3b8;margin:6px 0 20px">Avance = hechas ÷ asignadas hoy. Cumplimiento = hechas ÷ (hechas + las que ya vencieron sin registrar). Lo que sigue dentro de plazo no cuenta como no cumplido. Hoy no suma al ranking ni al premio hasta que el día cierre. Solo lo ves tú.</div>';
+    ov.innerHTML=h;
+  }
 })();
 
 </script>
