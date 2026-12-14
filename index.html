@@ -19154,8 +19154,8 @@ window.abrirRonda=function(bodega){
 };
 function pintarRonda(bodega){
   var ex=window._rondaEx,ov=document.getElementById('rondaOv');if(ov)ov.remove();
-  ov=document.createElement('div');ov.id='rondaOv';
-  ov.style.cssText='position:fixed;inset:0;background:rgba(8,15,30,.94);z-index:9300;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto';
+  ov=document.createElement('div');ov.id='rondaOv';var _cx=window._rondaCtx;
+  ov.style.cssText='position:fixed;inset:0;background:rgba(8,15,30,.94);z-index:'+(_cx?9600:9300)+';display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto';
   var bs='border-radius:6px;padding:4px 10px;font-family:inherit;font-size:12px;cursor:pointer;';
   var pts=rondaPuntos(bodega).map(function(p,i){
     var prev=ex&&(ex.checks||[]).filter(function(c){return c.p===p;})[0];var v=prev?prev.ok:undefined;
@@ -19170,7 +19170,7 @@ function pintarRonda(bodega){
     return '<div style="background:rgba(255,255,255,.03);border-radius:8px;padding:8px 10px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:13px;color:#fff;flex:1">'+esc(p)+'</span><input type="number" min="0" inputmode="numeric" class="rdNum" data-p="'+esc(p)+'" value="'+(pv?pv.v:'')+'" placeholder="N°" style="width:70px;font-size:14px;padding:6px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:6px;text-align:center;font-family:inherit"></div>';}).join('');
   ov.innerHTML='<div style="background:#16233d;border-radius:16px;padding:20px;max-width:460px;width:100%;margin-top:20px">'+
     '<div style="font-size:15px;font-weight:700;color:#fff">🌅 Ronda de apertura</div>'+
-    '<div style="font-size:12px;color:rgba(255,255,255,.55);margin-bottom:12px">'+esc(rondaNombre(bodega))+' · '+hoyStr()+' · ventana '+rondaVentanaTxt(null,bodega,curNombre)+'</div>'+nms+pts+
+    '<div style="font-size:12px;color:rgba(255,255,255,.55);margin-bottom:12px">'+esc(rondaNombre(bodega))+' · '+(_cx?_cx.fecha+' · a nombre de '+esc(_cx.quien):hoyStr())+' · ventana '+rondaVentanaTxt(_cx?_cx.fecha:null,bodega,_cx?_cx.quien:curNombre)+'</div>'+(_cx?'<div style="font-size:12px;color:#93c5fd;margin-bottom:8px">Registro por cambio de turno. Quedará a tiempo y marcado con tu nombre.</div><label style="font-size:12px;color:rgba(255,255,255,.7)">Hora de la ronda</label><input id="rdHora" type="time" value="'+esc(_cx.hora||'')+'" style="width:100%;font-size:13px;padding:8px;background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:8px;box-sizing:border-box;margin-bottom:10px">':'')+nms+pts+
     '<div style="font-size:12px;font-weight:700;color:#fbbf24;margin:10px 0 4px">Insumos pendientes</div>'+
     '<div style="font-size:11px;color:rgba(255,255,255,.45);margin-bottom:6px">Elige los que faltan o están por acabarse. Si no falta ninguno, déjalo vacío.</div>'+
     '<div id="rdInsSel" style="margin-bottom:6px"></div>'+
@@ -19179,7 +19179,7 @@ function pintarRonda(bodega){
     '<label style="font-size:12px;color:rgba(255,255,255,.7)">Observación (opcional)</label>'+
     '<textarea id="rdObs" rows="2" style="'+inp+'">'+esc((ex&&ex.obs)||'')+'</textarea>'+
     '<button class="btn-add" onclick="guardarRonda(\''+bodega+'\')" style="background:linear-gradient(135deg,#d97706,#fbbf24)">💾 Guardar ronda</button>'+
-    '<button onclick="document.getElementById(\'rondaOv\').remove()" style="width:100%;margin-top:6px;background:rgba(255,255,255,.08);color:#fff;border:none;border-radius:8px;padding:8px;font-family:inherit;cursor:pointer">Cerrar</button></div>';
+    '<button onclick="window._rondaCtx=null;document.getElementById(\'rondaOv\').remove()" style="width:100%;margin-top:6px;background:rgba(255,255,255,.08);color:#fff;border:none;border-radius:8px;padding:8px;font-family:inherit;cursor:pointer">Cerrar</button></div>';
   document.body.appendChild(ov);rondaPintarIns(bodega);
 }
 window.rondaPintarIns=function(bodega){
@@ -19208,13 +19208,16 @@ window.guardarRonda=function(bodega){
   document.querySelectorAll('#rondaOv .rdNum').forEach(function(c){var v=c.value.trim();if(v===''||isNaN(Number(v))||Number(v)<0)sinNum=true;else nums.push({p:c.dataset.p,v:Math.round(Number(v))});});
   if(sinNum){alert('Anota las cantidades pedidas (si no hay, pon 0).');return;}
   var ex=window._rondaEx,ah=new Date(),hora=pad(ah.getHours())+':'+pad(ah.getMinutes());
-  var reg={bodega:bodega,fecha:hoyStr(),checks:checks,nums:nums.length?nums:null,falla:checks.some(function(c){return c.ok===0;}),obs:(document.getElementById('rdObs').value||'').trim(),
-    quien:curNombre||'Jefatura',ts:Date.now()};
+  var cx=window._rondaCtx;
+  var reg={bodega:bodega,fecha:cx?cx.fecha:hoyStr(),checks:checks,nums:nums.length?nums:null,falla:checks.some(function(c){return c.ok===0;}),obs:(document.getElementById('rdObs').value||'').trim(),
+    quien:cx?cx.quien:(curNombre||'Jefatura'),ts:Date.now()};
   var ins=window._rondaIns||{};if(Object.keys(ins).length)reg.insumos=ins;
-  if(ex){reg.hora=ex.hora;reg.aTiempo=ex.aTiempo;reg.editado=true;}
+  if(cx){var hh0=(document.getElementById('rdHora')||{}).value||cx.hora||hora;reg.hora=hh0;reg.aTiempo=true;reg.reconocido='cambio de turno';reg.regPor=curNombre||'Administración';reg.editado=!!ex;}
+  else if(ex){reg.hora=ex.hora;reg.aTiempo=ex.aTiempo;reg.editado=true;}
   else{reg.hora=hora;var vv=rondaVentana(null,bodega,curNombre);reg.aTiempo=vv?(minAhora()<=hhmmAMin(vv.fin)):true;}
   sedeRef('rondasApertura/'+reg.fecha+'/'+bodega).set(reg).then(function(){
     var o=document.getElementById('rondaOv');if(o)o.remove();
+    if(cx){window._rondaCtx=null;alert('✓ Ronda registrada a nombre de '+reg.quien+' (cambio de turno).');if(window.vtnInforme&&document.getElementById('vtnOv'))window.vtnInforme();return;}
     alert(reg.falla?'✓ Ronda guardada. Marcaste un punto con problema: avísalo a la jefatura.':'✓ Ronda guardada.');
     if(document.getElementById('rondaPanelOv'))abrirPanelRonda();
   });
@@ -25976,7 +25979,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.71 · 14-dic 08:55';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.72 · 14-dic 10:55';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -27323,7 +27326,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
                   if(!t||t.nombre!==n||t.dia!==dia)return;
                   try{if(!medibleTarea(t.tipo)||TIPOS_SEMANALES[t.tipo]||TIPOS_SIN_MEDICION[t.tipo])return;}catch(e){return;}
                   var hora=horaTarea(t,f,n,bloques);
-                  var it={f:f,tarea:nombreTarea(t),hora:hora,ok:false,det:''};
+                  var it={f:f,tarea:nombreTarea(t),hora:hora,ok:false,det:''};try{var _rt0=rolesTecnicos&&rolesTecnicos[t.tipo];if(_rt0&&_rt0.tipoRegistro==='ronda'){it.ronda=rondaUnidadDeSector(t.sector)||'';}}catch(e){}
                   try{if(tareaExcluidaPorAusencia(t,n,f)){p.ta.aus++;it.aus=true;it.det='Ausente (no cuenta)';p.ta.items.push(it);return;}}catch(e){}
                   var v={cumplido:false,detalle:''};try{v=verificarCumplimiento(t.tipo,f,t);}catch(e){}
                   it.ok=!!v.cumplido;it.det=v.detalle||'';p.ta.asig++;if(it.ok){p.ta.cumpl++;try{it.reg=horaRegistro(t,f,n,v.detalle);if(it.reg&&window.vtnCapSab&&window.vtnCapSab(f,it.reg,n,t.tipo,t.sector)){it.ok=false;it.tarde=true;p.ta.cumpl--;}if(it.reg){var rm=hhmmAMin(it.reg),im=iniTurnoMin(n,f,bloques,rm);if(im!=null){it.dt=Math.max(0,rm-im);it.cuenta=/^Durante el turno/.test(hora);}}}catch(e){}}p.ta.items.push(it);
@@ -29309,14 +29312,14 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     if(p)rango(p);if(!ST.desde)rango('sem');
     ov.innerHTML='<div style="color:rgba(255,255,255,.6);padding:20px">Cargando…</div>';
     var fs=fechasEntre(ST.desde,ST.hasta);
-    Promise.all([sedeRef('intentosBloq').once('value'),sedeRef('tardiosAut').once('value'),(window._infCalc&&fs.length?window._infCalc(fs,{quien:'todos',ev:false,ta:true}):Promise.resolve({filas:[]}))]).then(function(r){
-      var ib=r[0].val()||{},au=r[1].val()||{},calc=r[2]||{filas:[]};
+    Promise.all([sedeRef('intentosBloq').once('value'),sedeRef('tardiosAut').once('value'),sedeRef('rondasApertura').once('value'),(window._infCalc&&fs.length?window._infCalc(fs,{quien:'todos',ev:false,ta:true}):Promise.resolve({filas:[]}))]).then(function(r){
+      var ib=r[0].val()||{},au=r[1].val()||{},calc=r[3]||{filas:[]};var ra=r[2].val()||{},rec=[];Object.keys(ra).forEach(function(f){if(f<ST.desde||f>ST.hasta)return;Object.keys(ra[f]||{}).forEach(function(b){var v=ra[f][b];if(v&&v.reconocido)rec.push({fecha:f,bodega:b,quien:v.quien,hora:v.hora,motivo:v.reconocido,por:v.regPor||''});});});rec.sort(function(a,b){return a.fecha<b.fecha?-1:1;});
       var intentos=[];Object.keys(ib).forEach(function(f){if(f<ST.desde||f>ST.hasta)return;Object.keys(ib[f]||{}).forEach(function(k){var v=ib[f][k];if(v)intentos.push(Object.assign({id:k},v));});});
       intentos.sort(function(a,b){return (a.ts||0)-(b.ts||0);});
       var aut=[];Object.keys(au).forEach(function(f){if(f<ST.desde||f>ST.hasta)return;Object.keys(au[f]||{}).forEach(function(k){var v=au[f][k];if(v&&typeof v==='object')aut.push(Object.assign({fecha:f,key:k},v));});});
-      var nr=[];(calc.filas||[]).forEach(function(x){((x.ta&&x.ta.items)||[]).forEach(function(it){if(!it.ok&&!it.aus&&it.f<=hoyStr())nr.push({nombre:x.nombre,f:it.f,tarea:it.tarea,hora:it.hora,tarde:!!it.tarde,reg:it.reg||''});});});
+      var nr=[];(calc.filas||[]).forEach(function(x){((x.ta&&x.ta.items)||[]).forEach(function(it){if(!it.ok&&!it.aus&&it.f<=hoyStr())nr.push({nombre:x.nombre,f:it.f,tarea:it.tarea,ronda:it.ronda||'',hora:it.hora,tarde:!!it.tarde,reg:it.reg||''});});});
       nr.sort(function(a,b){return a.f<b.f?-1:a.f>b.f?1:(a.nombre<b.nombre?-1:1);});
-      ST.R={intentos:intentos,aut:aut,nr:nr};pintar();
+      ST.R={intentos:intentos,aut:aut,nr:nr,rec:rec};pintar();
     }).catch(function(e){ov.innerHTML='<div style="padding:20px">No se pudo cargar el informe. '+E(e&&e.message)+'</div>';});
   };
   function chip(l,p){return '<button onclick="vtnInforme(\''+p+'\')" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:8px;padding:7px 11px;font-family:inherit;cursor:pointer;margin-right:5px">'+l+'</button>';}
@@ -29333,7 +29336,10 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       h+='<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,.08)"><b>'+E(x.quien)+'</b> · '+E(fc(x.fecha))+'<br><span style="font-size:12px;color:rgba(255,255,255,.65)">'+E(String(x.tarea).slice(0,70))+(x.sector?' · '+E(x.sector):'')+' · intentó a las '+E(x.hora)+' (cerró '+E(x.fin)+')</span><br>'+(ya?'<span style="color:#86efac;font-size:12px">✔ Autorizado</span>':'<button onclick="vtnAutorizar(\''+E(x.fecha)+'\',\''+E(x.key)+'\')" style="margin-top:4px;background:#2563eb;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-family:inherit;cursor:pointer;font-size:12px">Autorizar registro tardío</button>')+'</div>';});
     h+='<div style="font-weight:800;margin:14px 0 4px">📋 Tareas no registradas ('+R.nr.length+')</div>';
     if(!R.nr.length)h+='<div style="color:rgba(255,255,255,.5);font-size:12px">Sin tareas pendientes en el período.</div>';
-    R.nr.forEach(function(x){h+='<div style="padding:6px 0;border-top:1px solid rgba(255,255,255,.08);font-size:12.5px"><b>'+E(x.nombre)+'</b> · '+E(fc(x.f))+' · '+E(String(x.tarea).slice(0,60))+(x.tarde?' <span style="color:#fca5a5">(registrada '+E(x.reg)+', después de las 14:00)</span>':'')+'</div>';});
+    R.nr.forEach(function(x){h+='<div style="padding:6px 0;border-top:1px solid rgba(255,255,255,.08);font-size:12.5px"><b>'+E(x.nombre)+'</b> · '+E(fc(x.f))+' · '+E(String(x.tarea).slice(0,60))+(x.tarde?' <span style="color:#fca5a5">(registrada '+E(x.reg)+', después de las 14:00)</span>':'')+(x.ronda?'<br><button onclick="vtnRegRonda(\''+x.f+'\',\''+E(x.nombre).replace(/\'/g,'')+'\',\''+x.ronda+'\')" style="margin-top:5px;background:#2563eb;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer">🤝 Registrar ronda por cambio de turno</button>':'')+'</div>';});
+    h+='<div style="font-weight:800;margin:14px 0 4px">🤝 Rondas reconocidas ('+R.rec.length+')</div>';
+    if(!R.rec.length)h+='<div style="color:rgba(255,255,255,.5);font-size:12px">Ninguna.</div>';
+    R.rec.forEach(function(x){h+='<div style="padding:6px 0;border-top:1px solid rgba(255,255,255,.08);font-size:12.5px"><b>'+E(x.quien)+'</b> · '+E(fc(x.fecha))+' · Ronda '+E(rondaNombre(x.bodega))+' · <span style="color:#6ee7b7">✓ cuenta como cumplida</span> · motivo: '+E(x.motivo)+(x.por?' · registró '+E(x.por):'')+' <u style="color:#93c5fd;cursor:pointer" onclick="vtnDeshacerRonda(\''+x.fecha+'\',\''+x.bodega+'\')">deshacer</u></div>';});
     h+='<div style="font-weight:800;margin:14px 0 4px">✅ Registros tardíos autorizados ('+R.aut.length+')</div>';
     if(!R.aut.length)h+='<div style="color:rgba(255,255,255,.5);font-size:12px">Ninguno.</div>';
     R.aut.forEach(function(x){h+='<div style="padding:6px 0;border-top:1px solid rgba(255,255,255,.08);font-size:12.5px">'+E(fc(x.fecha))+' · '+E(String(x.key).replace(/__/g,' · ').replace(/_/g,' '))+' · autorizó '+E(x.autoriza||'')+' a las '+E(x.hora||'')+'</div>';});
@@ -29341,6 +29347,20 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     ov.innerHTML=h;
   }
   window.vtnRango=function(){var a=document.getElementById('vtnD').value,b=document.getElementById('vtnH').value;if(a&&b&&a<=b){ST.desde=a;ST.hasta=b;window.vtnInforme();}};
+  window.vtnRegRonda=function(f,n,u){
+    if(!adminUnlocked||!u)return;
+    var v=null;try{v=rondaVentana(f,u,n);}catch(e){}
+    sedeRef('rondasApertura/'+f+'/'+u).once('value').then(function(sn){
+      var ex=sn.val();
+      window._rondaCtx={fecha:f,quien:n,hora:(ex&&ex.hora)||(v&&v.ini)||''};
+      window._rondaEx=ex||null;window._rondaIns=Object.assign({},(ex&&ex.insumos)||{});
+      pintarRonda(u);
+    });
+  };
+  window.vtnDeshacerRonda=function(f,b){
+    if(!adminUnlocked||!confirm('¿Deshacer este reconocimiento? La ronda se borrará del registro.'))return;
+    sedeRef('rondasApertura/'+f+'/'+b).remove().then(function(){window.vtnInforme();});
+  };
   window.vtnAutorizar=function(f,k){
     if(!adminUnlocked||!confirm('¿Autorizar este registro tardío? Quedará marcado con tu nombre y la hora.'))return;
     var d=new Date();
@@ -29351,6 +29371,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     R.intentos.forEach(function(x){o.push(['Intento bloqueado',x.quien,x.fecha,x.tarea,'intentó '+x.hora+' · cerró '+x.fin+(window.vtnAutorizado(x.fecha,x.quien,x.tipo,x.sector)?' · autorizado':'')]);});
     R.nr.forEach(function(x){o.push(['Tarea no registrada',x.nombre,x.f,x.tarea,x.tarde?'registrada '+x.reg+' (después de las 14:00)':'sin registro']);});
     R.aut.forEach(function(x){o.push(['Tardío autorizado',String(x.key).split('__')[0].replace(/_/g,' '),x.fecha,String(x.key).split('__').slice(1).join(' · '),'autorizó '+(x.autoriza||'')+' '+(x.hora||'')]);});
+    (R.rec||[]).forEach(function(x){o.push(['Ronda reconocida',x.quien,x.fecha,'Ronda '+rondaNombre(x.bodega),x.motivo+' '+x.hora]);});
     return o;
   }
   window.vtnExcel=function(){
@@ -29372,6 +29393,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     sec('Intentos bloqueados',R.intentos.map(function(x){return x.quien+' | '+diaDeDate(x.fecha).slice(0,3)+' '+fdm(x.fecha)+' | '+String(x.tarea).slice(0,60)+' | intento '+x.hora+' (cerro '+x.fin+')'+(window.vtnAutorizado(x.fecha,x.quien,x.tipo,x.sector)?' | autorizado':'');}));
     sec('Tareas no registradas',R.nr.map(function(x){return x.nombre+' | '+diaDeDate(x.f).slice(0,3)+' '+fdm(x.f)+' | '+String(x.tarea).slice(0,60)+(x.tarde?' | registrada '+x.reg+' despues de las 14:00':'');}));
     sec('Registros tardios autorizados',R.aut.map(function(x){return diaDeDate(x.fecha).slice(0,3)+' '+fdm(x.fecha)+' | '+String(x.key).replace(/__/g,' | ').replace(/_/g,' ')+' | autorizo '+(x.autoriza||'')+' '+(x.hora||'');}));
+    sec('Rondas reconocidas por cambio de turno',(R.rec||[]).map(function(x){return x.quien+' | '+diaDeDate(x.fecha).slice(0,3)+' '+fdm(x.fecha)+' | Ronda '+rondaNombre(x.bodega)+' | '+x.hora+' | cuenta como cumplida';}));
     chk(110);y+=14;var cx=PW/2;
     if(typeof firmaJefe!=='undefined'&&firmaJefe&&firmaJefe.img){try{doc.addImage(firmaJefe.img,'PNG',cx-86,y,100,34);}catch(e){}}
     if(typeof LM_TIMBRE!=='undefined'){try{doc.addImage(LM_TIMBRE,'PNG',cx+20,y-6,76,35);}catch(e){}}
