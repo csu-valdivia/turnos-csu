@@ -6828,6 +6828,7 @@ function renderMisTurnos(nombre){
   // Quitar duplicados por tipo
   var rolesVistos={};
   misRoles=misRoles.filter(function(t){var k=t.tipo+'|'+(t.sector||'')+'|'+(t.jornada||'dia');if(rolesVistos[k])return false;rolesVistos[k]=1;return true;});
+  try{if(window.audTarjetaPedido)html+=audTarjetaPedido(nombre);}catch(e){}
   if(misRoles.length){
     // Confirmación diaria de lectura de tareas (adopción de la app) — 1 tap, cuenta para el puntaje del día
     var hoyLT=hoyStr();
@@ -26011,7 +26012,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.78 · 16-dic 12:00';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.79 · 16-dic 12:25';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -29681,7 +29682,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
 
 /* ===== AUD v1: Auditoría REAS (asignación "REAS General") ===== */
 (function(){
-  var AUD={},SOR={},CFG={n:10},ST={u:null,d:null,sem:null};
+  var AUD={},SOR={},DEL={},CFG={n:10},ST={u:null,d:null,sem:null,solo:false};
   var UN=['Esterilización','Pabellón','Clínica Privada','Rayos','Dispensario 1','Dispensario 2'];
   var PISO={'Dispensario 1':{a:201,b:232,p:2},'Dispensario 2':{a:301,b:332,p:3}};
   function E(s){return (typeof esc==='function')?esc(s):String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -29697,6 +29698,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     try{
       sedeRef('auditoriaReas').on('value',function(s){AUD=s.val()||{};if(document.getElementById('audOv')&&!ST.u)window.audAbrir(true);});
       sedeRef('auditoriaReasSorteo').on('value',function(s){SOR=s.val()||{};});
+      sedeRef('auditoriaReasDeleg').on('value',function(s){DEL=s.val()||{};});
       sedeRef('auditoriaReasCfg').on('value',function(s){var v=s.val()||{};if(+v.n>=4&&+v.n<=20)CFG.n=+v.n;});
     }catch(e){}
   };
@@ -29718,6 +29720,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   }
   var IBOX=[{id:'rojo',t:'Rojo (medicamentos): correcto y sin cortopunzantes'},{id:'amar',t:'Amarillo (cortopunzantes): correcto y sin medicamentos'},{id:'lleno',t:'Sin sobrellenado y bien rotulado'}];
   function audDe(ini,u){return ((AUD[ini]||{})[K(u)])||null;}
+  function delDe(ini,u){return ((DEL[ini]||{})[K(u)])||null;}
   function sorteoDe(ini,u){return ((SOR[ini]||{})[K(u)])||null;}
   // ── Cumplimiento de la asignación "REAS General" ──
   window.audCumple=function(fecha){
@@ -29740,7 +29743,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     if(!us.length)h+='<div style="color:rgba(255,255,255,.5);font-size:12.5px;padding:8px 0">Todavía ninguna unidad registró REAS esta semana.</div>';
     us.forEach(function(u){
       var a=audDe(w.ini,u),r=R[u],dias=Object.keys(r.dias).sort().map(function(f){return diaDeDate(f).slice(0,3).toLowerCase()+' '+f.slice(8,10);}).join(', ');
-      h+='<div style="background:#16233d;border-radius:12px;padding:9px 11px;margin-bottom:6px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px"><span><b>'+E(u)+'</b><br><span style="color:#94a3b8;font-size:11px">Registró '+(Object.keys(r.quien).map(E).join(', ')||'—')+' · '+dias+(r.soloSin?' · declaró sin residuos':'')+'</span></span>'+
+      h+='<div style="background:#16233d;border-radius:12px;padding:9px 11px;margin-bottom:6px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px"><span><b>'+E(u)+'</b><br><span style="color:#94a3b8;font-size:11px">Registró '+(Object.keys(r.quien).map(E).join(', ')||'—')+' · '+dias+(r.soloSin?' · declaró sin residuos':'')+(delDe(w.ini,u)&&!a?' · 👥 pedido a '+E(delDe(w.ini,u).a):'')+'</span></span>'+
         (a?'<span style="align-self:center;text-align:right"><span style="color:#6ee7b7">✓ auditada</span><br><span style="font-size:11px;color:#94a3b8">'+a.ok+' de '+a.tot+' · '+E(a.auditor||'')+'</span><br><u style="font-size:11px;color:#93c5fd;cursor:pointer" onclick="audUnidad(\''+u+'\')">ver / editar</u></span>':
         '<span onclick="audUnidad(\''+u+'\')" style="background:#2563eb;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:700;align-self:center;cursor:pointer;white-space:nowrap">Auditar →</span>')+'</div>';
     });
@@ -29750,18 +29753,50 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     o.innerHTML=h;
   };
   // ── Auditar una unidad ──
-  window.audUnidad=function(u){
+  window.audUnidad=function(u,solo){
     var w=semAct();if(!w)return;
-    var R=regsSem(w),r=R[u];
-    if(r&&r.quien[curNombre]&&!adminUnlocked){alert('Esta unidad la registraste tú esta semana; la audita otra persona para que sea una mirada externa.');return;}
+    var R=regsSem(w),r=R[u],dl=delDe(w.ini,u);
+    ST.solo=!!solo;
+    if(r&&r.quien[curNombre]&&!adminUnlocked){pintarPedir(u);return;}
+    if(dl&&dl.a&&dl.a!==curNombre&&!adminUnlocked&&ST.solo){alert('Esta auditoría se pidió a '+dl.a+'.');return;}
     var prev=audDe(w.ini,u);
     ST.u=u;ST.d={res:Object.assign({},(prev&&prev.res)||{}),obs:(prev&&prev.obs)||'',ampl:!!(prev&&prev.ampl)};
     pintarU();
   };
+  // Unidad que registraste tú: la audita otra persona (se le pide una mano)
+  function candidatos(u,w){
+    var R=regsSem(w),reg=(R[u]&&R[u].quien)||{},hoy=diaDeDate(hoyStr()),set={};
+    Object.values(bloques||{}).forEach(function(b){if(b&&b.nombre&&b.dia===hoy&&!b.libre&&!b.sinAtencion&&b.nombre!==curNombre&&!reg[b.nombre]&&b.nombre!=='__sa__'&&b.nombre.trim().toLowerCase()!=='patricio baeza')set[b.nombre]=1;});
+    return Object.keys(set).sort();
+  }
+  function pintarPedir(u){
+    var w=semAct(),o=ov(),dl=delDe(w.ini,u),c=candidatos(u,w);
+    var h='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div style="font-size:16px;font-weight:800;color:#6ee7b7">🔎 '+E(u)+'</div><button onclick="audAbrir()" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:inherit;cursor:pointer">← Volver</button></div>';
+    h+='<div style="background:#16233d;border-radius:12px;padding:12px;font-size:12.5px;line-height:1.5">Esta unidad la registraste tú esta semana, así que la revisa otra persona para tener una mirada externa. La tarea de auditoría <b>sigue siendo tuya</b>: cuando se guarde, queda cumplida para ti.<br>';
+    if(dl&&dl.a)h+='<div style="margin-top:8px;color:#c4b5fd">👥 Ya se lo pediste a <b>'+E(dl.a)+'</b>. Le aparece en su Mi día.</div>';
+    h+='<div style="margin-top:8px;font-size:11px;color:#93c5fd;font-weight:700">PEDIR A UNA COMPAÑERA/O (con turno hoy)</div><select id="audSel" style="width:100%;font-size:13px;padding:8px;margin-top:4px"><option value="">Elige…</option>'+c.map(function(n){return '<option'+(dl&&dl.a===n?' selected':'')+'>'+E(n)+'</option>';}).join('')+'</select>';
+    h+='<button onclick="audPedir(\''+u+'\')" style="margin-top:8px;background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:9px 14px;font-family:inherit;font-weight:700;cursor:pointer">👥 Pedir ayuda</button></div>';
+    o.innerHTML=h;
+  }
+  window.audPedir=function(u){
+    var w=semAct(),n=(document.getElementById('audSel')||{}).value;if(!w||!n){alert('Elige a quién pedirle la ayuda.');return;}
+    var v={a:n,por:curNombre||'',ts:Date.now()};
+    sedeRef('auditoriaReasDeleg/'+w.ini+'/'+K(u)).set(v).then(function(){DEL[w.ini]=DEL[w.ini]||{};DEL[w.ini][K(u)]=v;alert('✓ Listo. Se lo pedí a '+n+'; le aparece en su Mi día.');window.audAbrir();});
+  };
+  // Tarjeta en el Mi día de quien recibió el pedido
+  window.audTarjetaPedido=function(nombre){
+    try{
+      var w=semAct();if(!w||!nombre)return '';var d=DEL[w.ini]||{},h='';
+      Object.keys(d).forEach(function(k){var v=d[k];if(!v||v.a!==nombre)return;
+        var u=UN.filter(function(x){return K(x)===k;})[0];if(!u||audDe(w.ini,u))return;
+        h+='<div style="background:rgba(124,58,237,.18);border:1px solid rgba(167,139,250,.4);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12.5px">🔎 <b>'+E(v.por||'Una compañera')+' te pidió una mano:</b> auditar el REAS de <b>'+E(u)+'</b> (semana '+fdm(w.ini)+' al '+fdm(w.fin)+').<br><span onclick="audUnidad(\''+u+'\',true)" style="display:inline-block;margin-top:6px;background:#059669;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Auditar →</span></div>';});
+      return h;
+    }catch(e){return '';}
+  };
   function boxes(u){var s=sorteoDe(semAct().ini,u);return (s&&s.boxes)||[];}
   function pintarU(){
     var w=semAct(),u=ST.u,o=ov(),D=ST.d,P=PISO[u],h='';
-    h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="font-size:16px;font-weight:800;color:#6ee7b7">🔎 Auditar · '+E(u)+'</div><button onclick="audAbrir()" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:inherit;cursor:pointer">← Volver</button></div>';
+    h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="font-size:16px;font-weight:800;color:#6ee7b7">🔎 Auditar · '+E(u)+'</div><button onclick="'+(ST.solo?'audCerrar()':'audAbrir()')+'" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:inherit;cursor:pointer">← Volver</button></div>';
     function fila(id,t,v){return '<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07);display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:12.5px">'+E(t)+'</span><span style="white-space:nowrap">'+
       [['1','✓','#16a34a'],['0','✗','#dc2626'],['ne','NE','#64748b']].map(function(b){var on=String(D.res[id])===b[0];return '<button onclick="audMarca(\''+id+'\',\''+b[0]+'\')" style="border:none;border-radius:7px;padding:6px 10px;margin-left:4px;font-family:inherit;font-weight:700;cursor:pointer;color:#fff;background:'+(on?b[2]:'rgba(255,255,255,.1)')+'">'+b[1]+'</button>';}).join('')+'</span></div>';}
     var claves=[];
@@ -29813,9 +29848,9 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     var ok=0,tot=0,faltan=0;
     (ST.claves||[]).forEach(function(c){var v=D.res[c];if(v===undefined)faltan++;else if(v===1||v==='1')ok++,tot++;else if(v===0||v==='0')tot++;});
     if(faltan&&!confirm('Quedan '+faltan+' puntos sin marcar. ¿Guardar igual?'))return;
-    var reg={unidad:u,auditor:curNombre||'Jefatura',fecha:hoyStr(),ts:Date.now(),res:D.res,obs:D.obs||'',ok:ok,tot:tot,pct:tot?Math.round(ok/tot*100):null};
+    var dlg=delDe(w.ini,u);var reg={unidad:u,auditor:curNombre||'Jefatura',porPedidoDe:(dlg&&dlg.a===curNombre?dlg.por:''),fecha:hoyStr(),ts:Date.now(),res:D.res,obs:D.obs||'',ok:ok,tot:tot,pct:tot?Math.round(ok/tot*100):null};
     if(PISO[u]){reg.boxes=boxes(u);reg.ampl=!!D.ampl;}
-    sedeRef('auditoriaReas/'+w.ini+'/'+K(u)).set(reg).then(function(){AUD[w.ini]=AUD[w.ini]||{};AUD[w.ini][K(u)]=reg;alert('✓ Auditoría guardada. ¡Gracias por la revisión!');window.audAbrir();}).catch(function(e){alert('No se pudo guardar: '+((e&&e.message)||e));});
+    sedeRef('auditoriaReas/'+w.ini+'/'+K(u)).set(reg).then(function(){AUD[w.ini]=AUD[w.ini]||{};AUD[w.ini][K(u)]=reg;alert('✓ Auditoría guardada. ¡Gracias por la revisión!');if(ST.solo){window.audCerrar();try{renderMisTurnos(curNombre);}catch(e){}}else window.audAbrir();}).catch(function(e){alert('No se pudo guardar: '+((e&&e.message)||e));});
   };
   // ── Lo que ve la unidad (tono de apoyo) ──
   window.audTarjetaUnidad=function(u){
@@ -29838,7 +29873,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     var filas=infoFilas(w,R);
     if(!filas.length)h+='<div style="color:rgba(255,255,255,.5)">Sin unidades con REAS esta semana.</div>';
     filas.forEach(function(f){
-      h+='<div style="background:#16233d;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:12.5px"><div style="display:flex;justify-content:space-between"><b>'+E(f.u)+'</b><b style="color:'+(f.pct==null?'#94a3b8':f.pct>=80?'#22c55e':f.pct>=60?'#f59e0b':'#ef4444')+'">'+(f.pct==null?'sin auditar':f.pct+'%')+'</b></div><div style="color:#94a3b8;font-size:11px;margin-top:3px">'+(f.a?'Auditó '+E(f.a.auditor||'')+' · '+fdm(f.a.fecha||w.ini)+' · '+f.a.ok+' de '+f.a.tot+' puntos'+(f.a.boxes?' · boxes: '+f.a.boxes.join(', ')+(f.a.ampl?' (muestra ampliada)':''):''):'Pendiente de auditar')+'</div>'+(f.a&&f.a.obs?'<div style="margin-top:4px">Obs.: '+E(f.a.obs)+'</div>':'')+'</div>';
+      h+='<div style="background:#16233d;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:12.5px"><div style="display:flex;justify-content:space-between"><b>'+E(f.u)+'</b><b style="color:'+(f.pct==null?'#94a3b8':f.pct>=80?'#22c55e':f.pct>=60?'#f59e0b':'#ef4444')+'">'+(f.pct==null?'sin auditar':f.pct+'%')+'</b></div><div style="color:#94a3b8;font-size:11px;margin-top:3px">'+(f.a?'Auditó '+E(f.a.auditor||'')+(f.a.porPedidoDe?' (a pedido de '+E(f.a.porPedidoDe)+')':'')+' · '+fdm(f.a.fecha||w.ini)+' · '+f.a.ok+' de '+f.a.tot+' puntos'+(f.a.boxes?' · boxes: '+f.a.boxes.join(', ')+(f.a.ampl?' (muestra ampliada)':''):''):'Pendiente de auditar')+'</div>'+(f.a&&f.a.obs?'<div style="margin-top:4px">Obs.: '+E(f.a.obs)+'</div>':'')+'</div>';
     });
     o.innerHTML=h;
   };
