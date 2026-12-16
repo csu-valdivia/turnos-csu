@@ -26012,7 +26012,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.80 · 16-dic 13:00';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.81 · 16-dic 13:30';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -29794,6 +29794,50 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       return avisoPersona(nombre)+h;
     }catch(e){return '';}
   };
+  // Lo que la unidad registró en la semana (para comparar con lo observado)
+  function regsUnidad(u,w){
+    return Object.values(invReas||{}).filter(function(r){return r&&r.unidad===u&&r.fecha>=w.ini&&r.fecha<=w.fin&&r.fecha<=hoyStr();}).sort(function(a,b){return a.fecha<b.fecha?-1:a.fecha>b.fecha?1:(a.ts||0)-(b.ts||0);});
+  }
+  function lineasReg(r){
+    try{if(r.sinResiduos)return [{nom:'Declaró',txt:'sin residuos ese día',peso:0}];
+      if(r.v===2&&typeof reasDetalleV2==='function')return reasDetalleV2(r);
+      var t=[];if(Number(r.peso)>0)t.push(r.peso+' kg');if(Number(r.volumen)>0)t.push(r.volumen+' L');return [{nom:r.tipo||'Registro',txt:t.join(' · ')||'sin medida',peso:0}];
+    }catch(e){return [];}
+  }
+  function bloqueRegistrado(u,w){
+    var rs=regsUnidad(u,w),tot=0;
+    var h='<details open style="background:rgba(56,189,248,.08);border:1px solid rgba(125,211,252,.3);border-radius:12px;padding:8px 11px;margin:8px 0"><summary style="font-size:12.5px;font-weight:700;color:#7dd3fc;cursor:pointer">📋 Lo que se registró esta semana ('+rs.length+')</summary><div style="font-size:11.5px;margin-top:6px;line-height:1.5">';
+    if(!rs.length)h+='<span style="color:#94a3b8">No hay registros de esta unidad.</span>';
+    rs.forEach(function(r){var ls=lineasReg(r);
+      h+='<div style="padding:4px 0;border-top:1px solid rgba(255,255,255,.08)"><b>'+E(diaDeDate(r.fecha).slice(0,3)+' '+fdm(r.fecha))+'</b> · registró '+E(r.quien||'—')+(r.obs?' · obs: '+E(r.obs):'');
+      ls.forEach(function(x){tot+=(+x.peso||0);h+='<br>• '+E(x.nom)+': '+E(x.txt)+((+x.peso>0)?' · <b style="color:#6ee7b7">'+x.peso+' kg</b>':'');});
+      h+='</div>';});
+    if(tot>0)h+='<div style="margin-top:4px;color:#6ee7b7"><b>Total registrado: '+Math.round(tot*100)/100+' kg</b></div>';
+    return h+'</div></details>';
+  }
+  function regDeBox(b,w){
+    var out=[];
+    regsUnidad(ST.u,w).forEach(function(r){
+      if(!r.items)return;var l=[];
+      ['rojo','amarillo'].forEach(function(c){var o=r.items[c+'_'+b];if(!o)return;if(o.na){l.push(c+': N/A');return;}
+        var t=[];if(o.nivel)t.push('nivel '+reasNivelTxt(o.nivel));if(o.seg==='mal')t.push('mal segregado'+(o.motivo?' ('+o.motivo+')':''));if(o.elim)t.push('eliminado'+(Number(o.peso)>0?' '+o.peso+' kg':''));
+        l.push(c+': '+(t.join(', ')||'sin novedad'));});
+      if(l.length)out.push(diaDeDate(r.fecha).slice(0,3)+' '+fdm(r.fecha)+' · '+(r.quien||'')+' → '+l.join(' | '));
+    });
+    return out;
+  }
+  window.audNoDisp=function(u,b){
+    var w=semAct(),P=PISO[u];if(!w||!P)return;var s=sorteoDe(w.ini,u)||{boxes:[]};var cur=s.boxes||[],nd=(s.noDisp||[]).slice();
+    if(nd.indexOf(b)>=0)return;if(!confirm('¿Marcar el box '+b+' como no disponible o no operativo? Se reemplaza por otro box al azar.'))return;
+    var all=[];for(var i=P.a;i<=P.b;i++)all.push(String(i));
+    var prev=audDe(prevIniF(w.ini),u),usados=(prev&&prev.boxes)||[];
+    var pool=all.filter(function(x){return cur.indexOf(x)<0&&usados.indexOf(x)<0;});if(!pool.length)pool=all.filter(function(x){return cur.indexOf(x)<0;});
+    var rep=pool.length?shuffle(pool)[0]:null;nd.push(b);
+    var nb=cur.concat(rep?[rep]:[]).sort(function(a,c){return a-c;});
+    ['rojo','amar','lleno','rot'].forEach(function(id){ST.d.res[b+'|'+id]='ne';});
+    var v={boxes:nb,noDisp:nd,n:CFG.n,piso:P.p,por:(s&&s.por)||curNombre||'',ts:(s&&s.ts)||Date.now(),ampliada:!!s.ampliada};
+    sedeRef('auditoriaReasSorteo/'+w.ini+'/'+K(u)).set(v).then(function(){SOR[w.ini]=SOR[w.ini]||{};SOR[w.ini][K(u)]=v;pintarU();});
+  };
   function boxes(u){var s=sorteoDe(semAct().ini,u);return (s&&s.boxes)||[];}
   function pintarU(){
     var w=semAct(),u=ST.u,o=ov(),D=ST.d,P=PISO[u],h='';
@@ -29816,16 +29860,23 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
         h+='<div style="background:#16233d;border-radius:12px;padding:12px;font-size:12.5px;margin:8px 0">'+u+' tiene 32 boxes en el piso '+P.p+' ('+P.a+' al '+P.b+'). Se revisa una muestra al azar de <b>'+CFG.n+'</b> boxes (evita los de la semana pasada).<br><button onclick="audSortear(\''+u+'\')" style="margin-top:8px;background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:9px 14px;font-family:inherit;font-weight:700;cursor:pointer">🎲 Sortear boxes</button></div>';
         o.innerHTML=h;return;
       }
-      h+='<div style="font-size:12px;color:#c4b5fd;margin:8px 0">🎲 Boxes sorteados ('+bx.length+'): <b>'+bx.join(' · ')+'</b></div>';
+      var ndl=((sorteoDe(w.ini,u)||{}).noDisp)||[];
+      h+=bloqueRegistrado(u,w);
+      h+='<div style="font-size:12px;color:#c4b5fd;margin:8px 0">🎲 Boxes sorteados ('+(bx.length-ndl.length)+' a revisar): <b>'+bx.join(' · ')+'</b></div>';
       var hayMal=false;
       bx.forEach(function(b){
-        h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px;margin-bottom:8px"><div style="font-weight:700;font-size:13px;margin-bottom:2px">Box '+b+'</div>';
-        IBOX.forEach(function(it){var id=b+'|'+it.id;claves.push(id);if(D.res[id]===0||D.res[id]==='0')hayMal=true;h+=fila(id,it.t,D.res[id]);});
+        var nd=ndl.indexOf(b)>=0,rg=regDeBox(b,w);
+        h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px;margin-bottom:8px'+(nd?';opacity:.55':'')+'"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:13px">Box '+b+(nd?' · <span style="color:#fcd34d;font-weight:600">no disponible / no operativo (reemplazado)</span>':'')+'</span>'+(nd?'':'<span onclick="audNoDisp(\''+u+'\',\''+b+'\')" style="font-size:11px;color:#fcd34d;text-decoration:underline;cursor:pointer">No disponible</span>')+'</div>';
+        if(!nd){
+          h+='<div style="font-size:11px;color:#7dd3fc;margin:3px 0">Registrado: '+(rg.length?rg.map(E).join('<br>'):'sin detalle (sin novedad o no se declaró)')+'</div>';
+          IBOX.forEach(function(it){var id=b+'|'+it.id;claves.push(id);if(D.res[id]===0||D.res[id]==='0')hayMal=true;h+=fila(id,it.t,D.res[id]);});
+        }
         h+='</div>';
       });
       h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px;margin-bottom:8px">'+fila('peso','Lo registrado coincide con lo que observo en los boxes',D.res.peso)+((D.res.peso===0||D.res.peso==='0')?discPanel():'')+'</div>';claves.push('peso');
       if(hayMal)h+='<div style="background:#3b2a0f;border-radius:10px;padding:9px 11px;font-size:12px;margin-bottom:8px">Aparecieron puntos por mejorar. Para tener una mirada más completa puedes revisar algunos boxes más del mismo piso. <button onclick="audAmpliar(\''+u+'\')" style="margin-left:6px;background:#d97706;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-family:inherit;font-weight:700;cursor:pointer">Ampliar muestra (+5)</button></div>';
     }else{
+      h+=bloqueRegistrado(u,w);
       h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px;margin:8px 0">';
       itemsU(u).forEach(function(it){claves.push(it.id);h+=fila(it.id,it.t,D.res[it.id]);if(it.reg&&(D.res[it.id]===0||D.res[it.id]==='0'))h+=discPanel();});
       h+='</div><div style="font-size:11px;color:#94a3b8;margin-bottom:6px">Se revisa todo lo que hay en la unidad.</div>';
@@ -29863,7 +29914,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     if(hayDisc){var dd=D.disc||{};if(!dd.tipo||!dd.persona||!(dd.desc||'').trim()){alert('Para registrar la diferencia indica qué encontraste, de quién es el registro y describe lo que viste.');return;}}
     if(faltan&&!confirm('Quedan '+faltan+' puntos sin marcar. ¿Guardar igual?'))return;
     var dlg=delDe(w.ini,u);var reg={unidad:u,auditor:curNombre||'Jefatura',porPedidoDe:(dlg&&dlg.a===curNombre?dlg.por:''),fecha:hoyStr(),ts:Date.now(),res:D.res,obs:D.obs||'',ok:ok,tot:tot,pct:tot?Math.round(ok/tot*100):null};
-    if(PISO[u]){reg.boxes=boxes(u);reg.ampl=!!D.ampl;}
+    if(PISO[u]){reg.boxes=boxes(u);reg.ampl=!!D.ampl;reg.noDisp=((sorteoDe(w.ini,u)||{}).noDisp)||[];}
     if(hayDisc)reg.disc=D.disc;
     var pk='auditoriaReasPenal/'+w.ini+'/'+K(u),pold=((PEN[w.ini]||{})[K(u)])||null;
     var pPr=hayDisc?(pold&&pold.persona===D.disc.persona&&pold.revertida?Promise.resolve():sedeRef(pk).set({persona:D.disc.persona,unidad:u,tipo:D.disc.tipo,desc:D.disc.desc,pts:CFG.pen,auditor:curNombre||'Jefatura',ts:Date.now(),revertida:false,aclaracion:(pold&&pold.aclaracion)||''}).then(function(){PEN[w.ini]=PEN[w.ini]||{};PEN[w.ini][K(u)]={persona:D.disc.persona,unidad:u,tipo:D.disc.tipo,desc:D.disc.desc,pts:CFG.pen,auditor:curNombre||'Jefatura',revertida:false,aclaracion:(pold&&pold.aclaracion)||''};})):(pold?sedeRef(pk).remove().then(function(){delete PEN[w.ini][K(u)];}):Promise.resolve());
@@ -29915,7 +29966,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     var filas=infoFilas(w,R);
     if(!filas.length)h+='<div style="color:rgba(255,255,255,.5)">Sin unidades con REAS esta semana.</div>';
     filas.forEach(function(f){
-      h+='<div style="background:#16233d;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:12.5px"><div style="display:flex;justify-content:space-between"><b>'+E(f.u)+'</b><b style="color:'+(f.pct==null?'#94a3b8':f.pct>=80?'#22c55e':f.pct>=60?'#f59e0b':'#ef4444')+'">'+(f.pct==null?'sin auditar':f.pct+'%')+'</b></div><div style="color:#94a3b8;font-size:11px;margin-top:3px">'+(f.a?'Auditó '+E(f.a.auditor||'')+(f.a.porPedidoDe?' (a pedido de '+E(f.a.porPedidoDe)+')':'')+' · '+fdm(f.a.fecha||w.ini)+' · '+f.a.ok+' de '+f.a.tot+' puntos'+(f.a.boxes?' · boxes: '+f.a.boxes.join(', ')+(f.a.ampl?' (muestra ampliada)':''):''):'Pendiente de auditar')+'</div>'+(f.a&&f.a.obs?'<div style="margin-top:4px">Obs.: '+E(f.a.obs)+'</div>':'')+'</div>';
+      h+='<div style="background:#16233d;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:12.5px"><div style="display:flex;justify-content:space-between"><b>'+E(f.u)+'</b><b style="color:'+(f.pct==null?'#94a3b8':f.pct>=80?'#22c55e':f.pct>=60?'#f59e0b':'#ef4444')+'">'+(f.pct==null?'sin auditar':f.pct+'%')+'</b></div><div style="color:#94a3b8;font-size:11px;margin-top:3px">'+(f.a?'Auditó '+E(f.a.auditor||'')+(f.a.porPedidoDe?' (a pedido de '+E(f.a.porPedidoDe)+')':'')+' · '+fdm(f.a.fecha||w.ini)+' · '+f.a.ok+' de '+f.a.tot+' puntos'+(f.a.boxes?' · boxes: '+f.a.boxes.join(', ')+(f.a.ampl?' (muestra ampliada)':'')+((f.a.noDisp&&f.a.noDisp.length)?' · no disponibles: '+f.a.noDisp.join(', '):''):''):'Pendiente de auditar')+'</div>'+(f.a&&f.a.obs?'<div style="margin-top:4px">Obs.: '+E(f.a.obs)+'</div>':'')+'</div>';
     });
     var pk=Object.keys(PEN[w.ini]||{});
     h+='<div style="font-weight:800;margin:14px 0 6px">⚖️ Ajustes de puntaje por diferencias ('+pk.length+')</div>';
@@ -29939,7 +29990,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       var l1=L(f.u)+': '+(f.pct==null?'sin auditar':f.pct+'% ('+f.a.ok+' de '+f.a.tot+' puntos)')+(f.a?' | auditor: '+L(f.a.auditor):'');
       doc.setFont('helvetica','bold');doc.setFontSize(10);var s1=doc.splitTextToSize(l1,PW-2*M);chk(s1.length*12+16);doc.text(s1,M,y);y+=s1.length*12;
       doc.setFont('helvetica','normal');doc.setFontSize(9);
-      var ex=[];if(f.a&&f.a.boxes)ex.push('Boxes revisados: '+f.a.boxes.join(', ')+(f.a.ampl?' (muestra ampliada)':''));if(f.a&&f.a.obs)ex.push('Observacion: '+L(f.a.obs));
+      var ex=[];if(f.a&&f.a.boxes)ex.push('Boxes revisados: '+f.a.boxes.join(', ')+(f.a.ampl?' (muestra ampliada)':'')+((f.a.noDisp&&f.a.noDisp.length)?' | No disponibles/no operativos: '+f.a.noDisp.join(', '):''));if(f.a&&f.a.obs)ex.push('Observacion: '+L(f.a.obs));
       ex.forEach(function(t){var s=doc.splitTextToSize(L(t),PW-2*M);chk(s.length*11+4);doc.text(s,M,y);y+=s.length*11;});y+=8;
     });
     var pk2=Object.keys(PEN[w.ini]||{});
