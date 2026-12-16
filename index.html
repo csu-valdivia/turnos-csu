@@ -10934,15 +10934,21 @@ function rkTag(ev,r,semanaCerrada){
   return idx===0?'<span style="color:#d97706;font-size:10.5px;font-weight:700"> · Líder</span>':'<span style="color:#d97706;font-size:10.5px;font-weight:700"> · 2.º lugar elegible</span>';
 }
 function rkFilaDe(ev,nombre){var x=null;((ev&&ev.filas)||[]).forEach(function(f){if(f.r.nombre===nombre)x=f;});return x;}
+// El ajuste por revisión (auditoría) solo lo ve la propia persona y la administración
+function rkBonoVisible(r,adm){
+  var self=(typeof curNombre!=='undefined'&&curNombre===r.nombre);
+  return String(r.bonoTxt||'').split(' · ').filter(function(t){return /^ajuste por auditor/.test(t.trim())?(adm||self):true;}).join(' · ');
+}
 function rkFila(r,i,medal,tag,infoTxt,adm,f){
-  var _pl=function(c,t){var C={g:'#dcfce7;color:#15803d',t:'#e6f6f5;color:#0f766e',rd:'#fee2e2;color:#b91c1c',v:'#ede9fe;color:#6d28d9'}[c];return '<span style="display:inline-block;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:99px;margin:5px 4px 0 0;background:'+C+'">'+t+'</span>';};
+  var _pl=function(c,t){var C={g:'#dcfce7;color:#15803d',t:'#e6f6f5;color:#0f766e',rd:'#fee2e2;color:#b91c1c',am:'#fef3c7;color:#92400e',v:'#ede9fe;color:#6d28d9'}[c];return '<span style="display:inline-block;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:99px;margin:5px 4px 0 0;background:'+C+'">'+t+'</span>';};
   var pills='';
-  String(r.bonoTxt||'').split(' · ').forEach(function(t){
+  rkBonoVisible(r,adm).split(' · ').forEach(function(t){
     t=t.trim();if(!t)return;
     if(/^semana pasada/.test(t)){if(!f)pills+=_pl(/✘/.test(t)?'rd':'g','Sem. pasada '+t.replace(/^semana pasada\s*/,'').replace('no opta al premio','· no opta al premio'));}
     else if(/^liderazgo/.test(t))pills+=_pl('v','Liderazgo '+t.replace(/^liderazgo\s*/,''));
     else if(/^bono líder/.test(t))pills+=_pl('t','✦ '+t.replace('bono líder','Bono líder'));
-    else if(/^incluye \+/.test(t))pills+=_pl('t','✦ '+t.replace('incluye ','').replace(' de bonos',' bonos'));
+    else if(/^ajuste por auditor/.test(t))pills+=_pl('am','Ajuste por revisión REAS '+t.replace(/^ajuste por auditoría\s*/,'').replace('−','−')+' pts · ya incluido');
+    else if(/^incluye \+/.test(t)){var _eq=(t.match(/equipo \+(\d+)/)||[])[1];pills+=_pl('t','✦ '+(r.scoreBase!=null&&r.scoreFinal!=null&&r.scoreFinal>=r.scoreBase?(r.scoreBase+' base + '+(r.scoreFinal-r.scoreBase)+' bonos'+(_eq?' (equipo +'+_eq+')':'')):t.replace('incluye ','').replace(' de bonos',' bonos')));}
     else pills+=_pl('t',t.replace(/^incluye /,'').replace(/^puntualidad/,'Puntualidad'));
   });
   var pct=Math.max(0,Math.min(100,r.scoreFinal));
@@ -11103,7 +11109,7 @@ function renderRanking(){
           i===0&&semanaCerrada?'<span style="color:#fcd34d;font-size:10px"> · 🏆 Ganador</span>':
           esEmpate?'<span style="color:#fcd34d;font-size:10px"> · Empate</span>':
           i===0?'<span style="color:#fcd34d;font-size:10px"> · Líder</span>':'';
-        var scoreStr=r.scoreFinal+' pts'+(r.bonoTxt?' ('+r.bonoTxt+')':'');
+        var _bv=rkBonoVisible(r,adminUnlocked);var scoreStr=r.scoreFinal+' pts'+(_bv?' ('+_bv+')':'');
         var scoreColor='#7ec8f7';
         var fallosStr=r.totalFallos>0?r.totalFallos+' fallo'+(r.totalFallos!==1?'s':''):'sin fallos';
         var fallosColor=r.totalFallos===0?'#6ee7b7':r.totalFallos<=2?'#fcd34d':'#fca5a5';
@@ -26012,7 +26018,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.81 · 16-dic 13:30';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.82 · 16-dic 14:45';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
