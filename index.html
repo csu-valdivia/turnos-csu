@@ -14257,7 +14257,7 @@ function admOrganizar(){
   hub.innerHTML='<div class="admSrch"><span>🔍</span><input id="admQ" type="search" placeholder="Buscar una función… (ej: ausencias, correo, tablero)" oninput="admBuscar(this.value)" autocomplete="off"></div>'+
     '<div id="admAten"></div><div id="admFavBox"></div>'+
     '<p class="admLbl">Acciones rápidas</p><div class="admQuick">'+
-    [['📅','Avance de hoy',"apvAbrir()"],['♻️','Auditoría REAS',"audInforme()"],['🗓','Turnos de hoy',"goTab('panorama');window.scrollTo(0,0)"],['📢','Aviso general',"admIr('Aviso general')"],['📊','Cumplimiento',"abrirTableroCumpl(false)"],['🗓','Ausencias',"admIr('Ausencias (licencia')"],['📒','Directorio',"admDirectorio()"],['🌱','Liderazgo',"abrirLiderazgoAdmin()"],['🧩','Fichas y preguntas',"abrirProtocolosPreguntas()"],['👥','Asignaciones',"avAbrir()"],['🤝','Compromisos',"compPanel('clinico')"],['🏖','Turnos de receso',"var p=tgAbrir();if(p&&p.then)p.then(function(){recAbrir();})"]].map(function(q){return '<button onclick="'+q[2]+'"><b>'+q[0]+'</b>'+q[1]+'</button>';}).join('')+'</div>'+
+    [['📅','Avance de hoy',"apvAbrir()"],['♻️','Auditoría REAS',"audInforme()"],['📊','Avances del equipo',"aveAbrir()"],['🗓','Turnos de hoy',"goTab('panorama');window.scrollTo(0,0)"],['📢','Aviso general',"admIr('Aviso general')"],['📊','Cumplimiento',"abrirTableroCumpl(false)"],['🗓','Ausencias',"admIr('Ausencias (licencia')"],['📒','Directorio',"admDirectorio()"],['🌱','Liderazgo',"abrirLiderazgoAdmin()"],['🧩','Fichas y preguntas',"abrirProtocolosPreguntas()"],['👥','Asignaciones',"avAbrir()"],['🤝','Compromisos',"compPanel('clinico')"],['🏖','Turnos de receso',"var p=tgAbrir();if(p&&p.then)p.then(function(){recAbrir();})"]].map(function(q){return '<button onclick="'+q[2]+'"><b>'+q[0]+'</b>'+q[1]+'</button>';}).join('')+'</div>'+
     '<p class="admLbl">Todo, ordenado</p><div id="admGrupos"></div><div id="admVacio" style="display:none;text-align:center;color:rgba(255,255,255,.5);font-size:13px;padding:18px">Sin resultados</div>';
   P.insertBefore(hub,P.firstChild);
   var cont=hub.querySelector('#admGrupos');
@@ -26018,7 +26018,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.82 · 16-dic 14:45';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.83 · 16-dic 23:10';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -29700,6 +29700,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function rnd(n){var a=new Uint32Array(1);if(window.crypto&&crypto.getRandomValues){crypto.getRandomValues(a);return a[0]%n;}return Math.floor(Math.random()*n);}
   function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t;}return a;}
   function fdm(f){return f.slice(8,10)+'-'+f.slice(5,7);}
+  window.audDatos=function(){return {AUD:AUD,PEN:PEN};};
   window.audIniciar=function(){
     try{
       sedeRef('auditoriaReas').on('value',function(s){AUD=s.val()||{};if(document.getElementById('audOv')&&!ST.u)window.audAbrir(true);});
@@ -30007,6 +30008,192 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     y+=40;doc.setDrawColor(30,30,30);doc.line(cx-100,y,cx+100,y);y+=12;doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('Patricio Baeza Aguilar',cx,y,{align:'center'});y+=12;
     doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Director Tecnico y Enfermero Jefe - Centro de Salud USS - Valdivia',cx,y,{align:'center'});
     doc.save('auditoria_reas_'+w.ini+'.pdf');
+  };
+})();
+
+/* ===== AVE v1: Avances del equipo (informe agregado, sin nombres) ===== */
+(function(){
+  var META=80,ST={grupo:'todos',R:null,run:0,busy:false,msg:''};
+  function E(s){return (typeof esc==='function')?esc(s):String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+  function fdm(f){return f.slice(8,10)+'-'+f.slice(5,7);}
+  function avg(a){a=a.filter(function(v){return v!=null&&isFinite(v);});return a.length?a.reduce(function(x,y){return x+y;},0)/a.length:null;}
+  function rd(v){return v==null?null:Math.round(v);}
+  function sems(){
+    var seen={},out=[];
+    Object.keys(semanas||{}).forEach(function(id){var s=semanas[id];if(!s||!s.ini||!s.fin||s.ini>hoyStr()||seen[s.ini])return;seen[s.ini]=1;out.push({id:id,ini:s.ini,fin:s.fin});});
+    out.sort(function(a,b){return a.ini<b.ini?-1:1;});return out;
+  }
+  function fechasCerradas(w){
+    var out=[],d=new Date(w.ini+'T12:00:00'),hoy=hoyStr();
+    for(var i=0;i<6;i++){var f=ymd(d);if(f<hoy&&f<=w.fin)out.push(f);d.setDate(d.getDate()+1);}
+    return out;
+  }
+  function pasoSemana(w,R){
+    var fs=fechasCerradas(w);
+    var row={ini:w.ini,fin:w.fin,dias:fs.length,cli:null,cliEv:null,cliTa:null,nCli:0,adm:null,admDias:0,pun:null,reas:null,reasN:0,reasAj:0};
+    // Administrativo: promedio de los días medidos
+    try{if(typeof calcCumplimientoDiaAdmin==='function'){var v=[];fs.forEach(function(f){var x=calcCumplimientoDiaAdmin(f);if(x!=null)v.push(x);});row.adm=rd(avg(v));row.admDias=v.length;}}catch(e){}
+    // REAS (agregado)
+    try{var D=window.audDatos?window.audDatos():null;if(D){var a=D.AUD[w.ini]||{},ok=0,tot=0,n=0;Object.keys(a).forEach(function(k){var x=a[k];if(x&&x.tot>0){ok+=x.ok||0;tot+=x.tot;n++;}});if(n){row.reas=Math.round(ok/tot*100);row.reasN=n;}
+      var p=D.PEN[w.ini]||{};row.reasAj=Object.keys(p).filter(function(k){return p[k]&&!p[k].revertida;}).length;}}catch(e){}
+    if(!fs.length||!window._infCalc||ST.grupo==='adm')return Promise.resolve(row);
+    return window._infCalc(fs,{quien:'todos',persona:'',ev:true,ta:true}).then(function(r){
+      if((r.T.ee+r.T.ta)>0){row.cli=rd(r.T.pg);row.cliEv=rd(r.T.pe);row.cliTa=rd(r.T.pt);}
+      row.nCli=r.filas.filter(function(p){return p.esp>0;}).length;
+      var pv=[];r.filas.forEach(function(p){try{var u=window.punSemana?window.punSemana(p.nombre,fs):null;if(u&&u.pct!=null&&u.med>=u.min)pv.push(u.pct);}catch(e){}});
+      row.pun=rd(avg(pv));
+      r.filas.forEach(function(p){((p.ta&&p.ta.items)||[]).forEach(function(it){if(it.aus)return;var k=String(it.tarea||'').trim();if(!k)return;var u=R.uni[k]||(R.uni[k]={a:0,c:0});u.a++;if(it.ok)u.c++;});});
+      return row;
+    }).catch(function(){return row;});
+  }
+  function resumen(rows,key){
+    var v=rows.filter(function(r){return r[key]!=null;});
+    if(!v.length)return null;
+    var sobre=v.filter(function(r){return r[key]>=META;}).length;
+    return {n:v.length,sobre:sobre,ini:v[0][key],ult:v[v.length-1][key],prom:Math.round(avg(v.map(function(r){return r[key];}))),dif:v[v.length-1][key]-v[0][key],primera:v[0].ini};
+  }
+  function hitos(rows,R){
+    var h=[];
+    var c=rows.filter(function(r){return r.cli!=null;})[0];if(c)h.push({f:c.ini,t:'Primera semana con datos de cumplimiento del equipo clínico'});
+    var a=rows.filter(function(r){return r.adm!=null;})[0];if(a)h.push({f:a.ini,t:'Primera semana con datos de cumplimiento del equipo administrativo'});
+    var r0=rows.filter(function(r){return r.reas!=null;})[0];if(r0)h.push({f:r0.ini,t:'Primera semana con auditoría REAS entre pares'});
+    var p=rows.filter(function(r){return r.pun!=null;})[0];if(p)h.push({f:p.ini,t:'Primera semana con puntualidad medida'});
+    h.push({f:'2026-12-14',t:'Se incorpora el bono de equipo (el equipo gana junto con su líder)'});
+    h.sort(function(x,y){return x.f<y.f?-1:1;});return h;
+  }
+  function calcular(){
+    var my=++ST.run,R={rows:[],uni:{},gen:new Date().toISOString(),grupo:ST.grupo},L=sems();ST.busy=true;
+    var i=0;
+    function sig(){
+      if(my!==ST.run)return;
+      if(i>=L.length){
+        R.rows.sort(function(a,b){return a.ini<b.ini?-1:1;});
+        R.sCli=resumen(R.rows,'cli');R.sAdm=resumen(R.rows,'adm');R.sReas=resumen(R.rows,'reas');R.sPun=resumen(R.rows,'pun');
+        R.hitos=hitos(R.rows,R);ST.R=R;ST.busy=false;pintar();return;
+      }
+      ST.msg='Calculando semana '+(i+1)+' de '+L.length+'…';pintarMsg();
+      var w=L[i++];
+      pasoSemana(w,R).then(function(row){R.rows.push(row);sig();});
+    }
+    sig();
+  }
+  function pintarMsg(){var el=document.getElementById('aveMsg');if(el)el.textContent=ST.msg;}
+  // ── Gráfico de líneas simple (0–100, línea de meta) ──
+  function lineas(rows,series){
+    var W=340,H=150,pl=28,pr=8,pt=8,pb=22,n=rows.length;if(n<1)return '';
+    function X(i){return pl+(n===1?(W-pl-pr)/2:i*(W-pl-pr)/(n-1));}
+    function Y(v){return pt+(100-v)/100*(H-pt-pb);}
+    var s='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:560px;background:rgba(255,255,255,.04);border-radius:10px">';
+    [0,50,100].forEach(function(g){s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(g)+'" y2="'+Y(g)+'" stroke="rgba(255,255,255,.12)"/><text x="'+(pl-4)+'" y="'+(Y(g)+3)+'" font-size="8" fill="#94a3b8" text-anchor="end">'+g+'</text>';});
+    s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(META)+'" y2="'+Y(META)+'" stroke="#fbbf24" stroke-dasharray="4 3"/><text x="'+(W-pr)+'" y="'+(Y(META)-3)+'" font-size="8" fill="#fbbf24" text-anchor="end">meta '+META+'%</text>';
+    var st=Math.max(1,Math.ceil(n/7));
+    rows.forEach(function(r,i){if(i%st===0||i===n-1)s+='<text x="'+X(i)+'" y="'+(H-8)+'" font-size="8" fill="#94a3b8" text-anchor="middle">'+fdm(r.ini)+'</text>';});
+    series.forEach(function(se){
+      var d='',pen=false;rows.forEach(function(r,i){var v=r[se.k];if(v==null){pen=false;return;}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)+' ';pen=true;});
+      s+='<path d="'+d+'" fill="none" stroke="'+se.c+'" stroke-width="2.2"/>';
+      rows.forEach(function(r,i){var v=r[se.k];if(v!=null)s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="2.6" fill="'+se.c+'"/>';});
+    });
+    return s+'</svg>';
+  }
+  function card(t,s,sub,c){return '<div style="flex:1;min-width:140px;background:rgba(255,255,255,.06);border-radius:12px;padding:11px 12px"><div style="font-size:10.5px;color:#93c5fd;text-transform:uppercase;font-weight:700;letter-spacing:.5px">'+t+'</div><div style="font-size:26px;font-weight:800;color:'+(c||'#fff')+'">'+s+'</div><div style="font-size:11px;color:rgba(255,255,255,.6)">'+sub+'</div></div>';}
+  function col(v){return v==null?'#94a3b8':v>=META?'#6ee7b7':v>=60?'#fbbf24':'#fca5a5';}
+  function difTxt(d){return d>0?'▲ +'+d+' pts desde el inicio':d<0?'▼ '+d+' pts desde el inicio':'igual que al inicio';}
+  function chip(on,t,js){return '<span onclick="'+js+'" style="display:inline-block;padding:7px 12px;border-radius:99px;margin:0 5px 6px 0;font-size:12.5px;cursor:pointer;'+(on?'background:#0891b2;font-weight:700;color:#fff':'background:rgba(255,255,255,.09);color:#e2e8f0')+'">'+t+'</span>';}
+  function unidades(R){
+    return Object.keys(R.uni).map(function(k){var u=R.uni[k];return {n:k,a:u.a,c:u.c,p:Math.round(u.c/u.a*100)};}).filter(function(u){return u.a>=5;}).sort(function(a,b){return b.a-a.a;}).slice(0,12);
+  }
+  function pintar(){
+    var ov=document.getElementById('aveOv');if(!ov)return;var R=ST.R,g=ST.grupo,h='';
+    h+='<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:17px;font-weight:800;color:#67e8f9">📊 Avances del equipo</div><button onclick="document.getElementById(\'aveOv\').remove();ST.run++" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer">✕</button></div>'.replace('ST.run++','window.aveCerrar()');
+    h+='<div style="font-size:11.5px;color:rgba(255,255,255,.55);margin:2px 0 10px">Desde que comenzamos, semana a semana. Todo agregado por equipo: no aparecen nombres ni datos individuales.</div>';
+    h+='<div>'+chip(g==='todos','Todos',"aveGrupo('todos')")+chip(g==='cli','Clínico',"aveGrupo('cli')")+chip(g==='adm','Administrativo',"aveGrupo('adm')")+'</div>';
+    if(ST.busy||!R){h+='<div id="aveMsg" style="padding:24px;text-align:center;color:#93c5fd">'+E(ST.msg||'Calculando…')+'</div>';ov.innerHTML=h;return;}
+    var showC=g!=='adm',showA=g!=='cli';
+    h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px">';
+    if(showC){var s=R.sCli;h+=s?card('Clínico · última semana',s.ult+'%',difTxt(s.dif),col(s.ult))+card('Clínico · semanas sobre la meta',s.sobre+' de '+s.n,'meta '+META+'%',col(s.sobre/s.n*100)):card('Clínico','—','sin datos aún');}
+    if(showA){var a=R.sAdm;h+=a?card('Administrativo · última semana',a.ult+'%',difTxt(a.dif),col(a.ult))+card('Administrativo · semanas sobre la meta',a.sobre+' de '+a.n,'meta '+META+'%',col(a.sobre/a.n*100)):card('Administrativo','—','sin datos aún');}
+    if(R.sReas)h+=card('Auditoría REAS',R.sReas.ult+'%','coincide lo declarado · '+R.rows.reduce(function(t,r){return t+r.reasN;},0)+' revisiones');
+    if(showC&&R.sPun)h+=card('Puntualidad (clínico)',R.sPun.ult+'%','promedio del equipo, última semana');
+    h+='</div>';
+    var ser=[];if(showC)ser.push({k:'cli',c:'#22d3ee'});if(showA)ser.push({k:'adm',c:'#a78bfa'});
+    h+='<div style="font-size:11px;color:#93c5fd;text-transform:uppercase;font-weight:700;margin:6px 0">Evolución semanal del cumplimiento</div>'+lineas(R.rows,ser);
+    h+='<div style="font-size:11px;margin:4px 0 12px">'+(showC?'<span style="color:#22d3ee">● Clínico</span> &nbsp;':'')+(showA?'<span style="color:#a78bfa">● Administrativo</span>':'')+'</div>';
+    h+='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="color:#93c5fd;text-align:left"><th style="padding:5px">Semana</th>'+(showC?'<th>Clínico</th><th>Punt.</th>':'')+(showA?'<th>Admin.</th>':'')+'<th>REAS</th></tr>';
+    R.rows.forEach(function(r){var c=function(v){return '<td style="color:'+col(v)+';font-weight:700">'+(v==null?'—':v+'%')+'</td>';};h+='<tr style="border-top:1px solid rgba(255,255,255,.08)"><td style="padding:5px;white-space:nowrap">'+fdm(r.ini)+' al '+fdm(r.fin)+'</td>'+(showC?c(r.cli)+c(r.pun):'')+(showA?c(r.adm):'')+c(r.reas)+'</tr>';});
+    h+='</table></div>';
+    if(showC){var U=unidades(R);if(U.length){h+='<div style="font-size:11px;color:#93c5fd;text-transform:uppercase;font-weight:700;margin:16px 0 6px">Por tarea o unidad (clínico, todo el periodo)</div>';
+      U.forEach(function(u){h+='<div style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px"><div style="flex:0 0 42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+E(u.n)+'</div><div style="flex:1;background:rgba(255,255,255,.08);border-radius:6px;height:10px"><div style="width:'+u.p+'%;height:10px;border-radius:6px;background:'+col(u.p)+'"></div></div><div style="width:84px;text-align:right;color:'+col(u.p)+';font-weight:700">'+u.p+'% <span style="color:rgba(255,255,255,.4);font-weight:400">('+u.a+')</span></div></div>';});}}
+    h+='<div style="font-size:11px;color:#93c5fd;text-transform:uppercase;font-weight:700;margin:16px 0 6px">Hitos</div>';
+    R.hitos.forEach(function(x){h+='<div style="font-size:12.5px;margin:3px 0">• <b>'+fdm(x.f)+'</b> · '+E(x.t)+'</div>';});
+    h+='<div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:12px">Solo se cuentan días ya cerrados. Donde no hay dato aparece "—" (no se estima). Semanas sin medición no entran en los promedios.</div>';
+    h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 30px"><button onclick="avePdf()" style="background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:9px 12px;font-family:inherit;cursor:pointer">📄 PDF con firma y timbre</button><button onclick="aveExcel()" style="background:#16a34a;color:#fff;border:none;border-radius:8px;padding:9px 12px;font-family:inherit;cursor:pointer">📗 Excel</button><button onclick="aveDatos()" style="background:#0891b2;color:#fff;border:none;border-radius:8px;padding:9px 12px;font-family:inherit;cursor:pointer">📦 Datos para PPT</button></div>';
+    ov.innerHTML=h;
+  }
+  window.aveCerrar=function(){ST.run++;ST.busy=false;var o=document.getElementById('aveOv');if(o)o.remove();};
+  window.aveGrupo=function(g){ST.grupo=g;ST.R=null;calcular();pintar();};
+  window.aveAbrir=function(){
+    var ov=document.getElementById('aveOv');if(ov)ov.remove();
+    ov=document.createElement('div');ov.id='aveOv';
+    ov.style.cssText='position:fixed;inset:0;background:#0b1426;z-index:9400;overflow-y:auto;padding:14px;color:#fff;font-size:13px';
+    document.body.appendChild(ov);ST.R=null;pintar();calcular();
+  };
+  // ── Salidas ──
+  function bajar(nombre,txt,tipo){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));a.download=nombre;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},500);}
+  function filasTabla(R){
+    var rows=[['Semana inicio','Semana fin','Dias medidos','Cumplimiento clinico %','Evaluacion clinica %','Tareas clinicas %','Puntualidad clinica %','Cumplimiento administrativo %','Auditoria REAS % coincidencia','Revisiones REAS','Ajustes por auditoria (n)']];
+    R.rows.forEach(function(r){rows.push([r.ini,r.fin,r.dias,r.cli,r.cliEv,r.cliTa,r.pun,r.adm,r.reas,r.reasN,r.reasAj]);});
+    return rows;
+  }
+  window.aveExcel=function(){
+    var R=ST.R;if(!R)return;var rows=filasTabla(R);rows.push([]);rows.push(['Tarea o unidad (clinico)','Registros','Cumplidos','%']);
+    Object.keys(R.uni).forEach(function(k){var u=R.uni[k];rows.push([k,u.a,u.c,Math.round(u.c/u.a*100)]);});
+    bajar('avances_del_equipo.csv','\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"';}).join(';');}).join('\r\n'),'text/csv;charset=utf-8');
+  };
+  window.aveDatos=function(){
+    var R=ST.R;if(!R)return;
+    var o={fuente:'GESTHOR · Centro de Salud USS - Valdivia',generado:R.gen,grupo:R.grupo,meta:META,nota:'Datos agregados por equipo. null = sin dato (no estimado).',
+      semanas:R.rows,resumen:{clinico:R.sCli,administrativo:R.sAdm,reas:R.sReas,puntualidad:R.sPun},
+      tareas_unidades:Object.keys(R.uni).map(function(k){return {nombre:k,registros:R.uni[k].a,cumplidos:R.uni[k].c,pct:Math.round(R.uni[k].c/R.uni[k].a*100)};}),hitos:R.hitos};
+    bajar('avances_equipo_datos_ppt.json',JSON.stringify(o,null,1),'application/json');
+  };
+  window.avePdf=function(){
+    var R=ST.R;if(!R)return;var J=(window.jspdf&&window.jspdf.jsPDF)||window.jsPDF;if(!J){alert('No se pudo cargar el generador de PDF.');return;}
+    var doc=new J({unit:'pt',format:'letter'}),PW=doc.internal.pageSize.getWidth(),PH=doc.internal.pageSize.getHeight(),M=40,y=48;
+    function L(s){return String(s==null?'':s).replace(/[^\x20-\xFF]/g,'');}
+    function chk(n){if(y+n>PH-50){doc.addPage();y=50;}}
+    var g=R.grupo,showC=g!=='adm',showA=g!=='cli';
+    doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('Avances del equipo',M,y);y+=17;
+    doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(90,90,90);
+    doc.text('Centro de Salud USS - Valdivia | Desde '+fdm(R.rows[0]?R.rows[0].ini:hoyStr())+' hasta '+hoyStr(),M,y);y+=11;
+    doc.text('Cifras agregadas por equipo. Un reconocimiento al trabajo de todos y todas.',M,y);y+=18;doc.setTextColor(30,30,30);
+    function bloque(t,s){if(!s)return;chk(34);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(t,M,y);y+=13;doc.setFont('helvetica','normal');doc.setFontSize(10);
+      doc.text('Ultima semana: '+s.ult+'% | Al inicio: '+s.ini+'% | Promedio: '+s.prom+'% | Semanas sobre la meta ('+META+'%): '+s.sobre+' de '+s.n,M,y);y+=16;}
+    if(showC)bloque('Equipo clinico',R.sCli);if(showA)bloque('Equipo administrativo',R.sAdm);
+    if(R.sReas)bloque('Auditoria REAS (coincidencia entre lo declarado y lo revisado)',R.sReas);
+    // Gráfico
+    var cw=PW-2*M,ch=130;chk(ch+30);var x0=M+24,x1=M+cw,y0=y+4,y1=y+ch;
+    doc.setDrawColor(200,200,200);doc.setFontSize(7.5);doc.setTextColor(120,120,120);
+    [0,50,100].forEach(function(v){var yy=y1-(v/100)*(y1-y0);doc.line(x0,yy,x1,yy);doc.text(String(v),x0-4,yy+2,{align:'right'});});
+    var ym=y1-(META/100)*(y1-y0);doc.setDrawColor(217,119,6);doc.line(x0,ym,x1,ym);doc.setTextColor(217,119,6);doc.text('meta '+META+'%',x1,ym-2,{align:'right'});
+    var n=R.rows.length;function X(i){return n===1?(x0+x1)/2:x0+i*(x1-x0)/(n-1);}
+    function serie(k,rgb){doc.setDrawColor(rgb[0],rgb[1],rgb[2]);doc.setFillColor(rgb[0],rgb[1],rgb[2]);var px=null,py=null;R.rows.forEach(function(r,i){var v=r[k];if(v==null){px=null;return;}var xx=X(i),yy=y1-(v/100)*(y1-y0);if(px!=null)doc.line(px,py,xx,yy);doc.circle(xx,yy,1.8,'F');px=xx;py=yy;});}
+    if(showC)serie('cli',[8,145,178]);if(showA)serie('adm',[124,58,237]);
+    doc.setTextColor(90,90,90);var st=Math.max(1,Math.ceil(n/8));R.rows.forEach(function(r,i){if(i%st===0||i===n-1)doc.text(fdm(r.ini),X(i),y1+10,{align:'center'});});
+    y=y1+22;doc.setFontSize(8.5);var lx=x0;if(showC){doc.setTextColor(8,145,178);doc.text('Clinico',lx,y);lx+=50;}if(showA){doc.setTextColor(124,58,237);doc.text('Administrativo',lx,y);}y+=14;doc.setTextColor(30,30,30);
+    // Tabla
+    chk(30);doc.setFont('helvetica','bold');doc.setFontSize(9.5);var cols=[['Semana',0]].concat(showC?[['Clinico',120],['Punt.',175]]:[]).concat(showA?[['Admin.',230]]:[]).concat([['REAS',285]]);
+    cols.forEach(function(c){doc.text(c[0],M+c[1],y);});y+=4;doc.setDrawColor(150,150,150);doc.line(M,y,M+340,y);y+=11;doc.setFont('helvetica','normal');doc.setFontSize(9);
+    function pv(v){return v==null?'-':v+'%';}
+    R.rows.forEach(function(r){chk(14);doc.text(fdm(r.ini)+' al '+fdm(r.fin),M,y);var vals=[];if(showC)vals.push(pv(r.cli),pv(r.pun));if(showA)vals.push(pv(r.adm));vals.push(pv(r.reas));vals.forEach(function(v,i){doc.text(v,M+cols[i+1][1],y);});y+=12;});y+=8;
+    if(showC){var U=unidades(R);if(U.length){chk(30);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Por tarea o unidad (clinico, todo el periodo)',M,y);y+=14;doc.setFont('helvetica','normal');doc.setFontSize(9);U.forEach(function(u){chk(12);doc.text(L(u.n).slice(0,60),M,y);doc.text(u.p+'% ('+u.a+' registros)',M+300,y);y+=12;});y+=8;}}
+    chk(30);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Hitos',M,y);y+=13;doc.setFont('helvetica','normal');doc.setFontSize(9.5);R.hitos.forEach(function(x){var s=doc.splitTextToSize(fdm(x.f)+' - '+L(x.t),PW-2*M);chk(s.length*12);doc.text(s,M,y);y+=s.length*12;});
+    chk(110);y+=14;var cx=PW/2;
+    if(typeof firmaJefe!=='undefined'&&firmaJefe&&firmaJefe.img){try{doc.addImage(firmaJefe.img,'PNG',cx-86,y,100,34);}catch(e){}}
+    if(typeof LM_TIMBRE!=='undefined'){try{doc.addImage(LM_TIMBRE,'PNG',cx+20,y-6,76,35);}catch(e){}}
+    y+=40;doc.setDrawColor(30,30,30);doc.line(cx-100,y,cx+100,y);y+=12;doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('Patricio Baeza Aguilar',cx,y,{align:'center'});y+=12;
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Director Tecnico y Enfermero Jefe - Centro de Salud USS - Valdivia',cx,y,{align:'center'});
+    doc.save('avances_del_equipo.pdf');
   };
 })();
 
