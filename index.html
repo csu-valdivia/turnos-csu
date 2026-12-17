@@ -26018,7 +26018,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.83 · 16-dic 23:10';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.84 · 16-dic 23:40';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -30031,7 +30031,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   }
   function pasoSemana(w,R){
     var fs=fechasCerradas(w);
-    var row={ini:w.ini,fin:w.fin,dias:fs.length,cli:null,cliEv:null,cliTa:null,nCli:0,adm:null,admDias:0,pun:null,reas:null,reasN:0,reasAj:0};
+    var row={ini:w.ini,fin:w.fin,dias:fs.length,cli:null,cliEv:null,cliTa:null,nCli:0,adm:null,admDias:0,reas:null,reasN:0,reasAj:0};
     // Administrativo: promedio de los días medidos
     try{if(typeof calcCumplimientoDiaAdmin==='function'){var v=[];fs.forEach(function(f){var x=calcCumplimientoDiaAdmin(f);if(x!=null)v.push(x);});row.adm=rd(avg(v));row.admDias=v.length;}}catch(e){}
     // REAS (agregado)
@@ -30041,24 +30041,31 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     return window._infCalc(fs,{quien:'todos',persona:'',ev:true,ta:true}).then(function(r){
       if((r.T.ee+r.T.ta)>0){row.cli=rd(r.T.pg);row.cliEv=rd(r.T.pe);row.cliTa=rd(r.T.pt);}
       row.nCli=r.filas.filter(function(p){return p.esp>0;}).length;
-      var pv=[];r.filas.forEach(function(p){try{var u=window.punSemana?window.punSemana(p.nombre,fs):null;if(u&&u.pct!=null&&u.med>=u.min)pv.push(u.pct);}catch(e){}});
-      row.pun=rd(avg(pv));
-      r.filas.forEach(function(p){((p.ta&&p.ta.items)||[]).forEach(function(it){if(it.aus)return;var k=String(it.tarea||'').trim();if(!k)return;var u=R.uni[k]||(R.uni[k]={a:0,c:0});u.a++;if(it.ok)u.c++;});});
+      r.filas.forEach(function(p){((p.ta&&p.ta.items)||[]).forEach(function(it){if(it.aus)return;var k=String(it.tarea||'').replace(/[^\x20-\u024F·–-]/g,'').replace(/\s+/g,' ').replace(/\s*·\s*/g,' · ').trim();if(!k)return;var u=R.uni[k]||(R.uni[k]={a:0,c:0});u.a++;if(it.ok)u.c++;});});
       return row;
     }).catch(function(){return row;});
   }
-  function resumen(rows,key){
-    var v=rows.filter(function(r){return r[key]!=null;});
+  function resumen(rows,key,dk){
+    var v=rows.filter(function(r){return r[key]!=null&&(!dk||r[dk]>=3);});
     if(!v.length)return null;
     var sobre=v.filter(function(r){return r[key]>=META;}).length;
     return {n:v.length,sobre:sobre,ini:v[0][key],ult:v[v.length-1][key],prom:Math.round(avg(v.map(function(r){return r[key];}))),dif:v[v.length-1][key]-v[0][key],primera:v[0].ini};
   }
+  function etapas(rows){
+    var out=[],cur=null;
+    rows.forEach(function(r){if(!r.met||r.dias<3)return;
+      if(!cur||cur.met!==r.met){cur={met:r.met,ini:r.ini,fin:r.fin,n:0,v:[]};out.push(cur);}
+      cur.fin=r.fin;cur.n++;
+      var x=r.met==='Evaluación diaria'?r.cliEv:r.met==='Tareas y responsabilidades'?r.cliTa:r.cli;cur.v.push(x);});
+    out.forEach(function(e){e.prom=rd(avg(e.v));delete e.v;});return out;
+  }
   function hitos(rows,R){
     var h=[];
-    var c=rows.filter(function(r){return r.cli!=null;})[0];if(c)h.push({f:c.ini,t:'Primera semana con datos de cumplimiento del equipo clínico'});
-    var a=rows.filter(function(r){return r.adm!=null;})[0];if(a)h.push({f:a.ini,t:'Primera semana con datos de cumplimiento del equipo administrativo'});
+    var c=rows.filter(function(r){return r.cli!=null;})[0];if(c)h.push({f:c.ini,t:'Se inicia el seguimiento del equipo clínico (evaluación diaria)'});
+    var a=rows.filter(function(r){return r.adm!=null;})[0];if(a)h.push({f:a.ini,t:'Se suma el equipo administrativo al seguimiento'});
     var r0=rows.filter(function(r){return r.reas!=null;})[0];if(r0)h.push({f:r0.ini,t:'Primera semana con auditoría REAS entre pares'});
-    var p=rows.filter(function(r){return r.pun!=null;})[0];if(p)h.push({f:p.ini,t:'Primera semana con puntualidad medida'});
+    var ta=rows.filter(function(r){return r.cliTa!=null;})[0];if(ta)h.push({f:ta.ini,t:'El cumplimiento incorpora las tareas y responsabilidades de cada colaborador (antes era solo evaluación)'});
+    var te=rows.filter(function(r){return r.cliTa!=null&&r.cliEv==null;})[0];if(te)h.push({f:te.ini,t:'El seguimiento se centra en las tareas asignadas de cada día'});
     h.push({f:'2026-12-14',t:'Se incorpora el bono de equipo (el equipo gana junto con su líder)'});
     h.sort(function(x,y){return x.f<y.f?-1:1;});return h;
   }
@@ -30069,7 +30076,9 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       if(my!==ST.run)return;
       if(i>=L.length){
         R.rows.sort(function(a,b){return a.ini<b.ini?-1:1;});
-        R.sCli=resumen(R.rows,'cli');R.sAdm=resumen(R.rows,'adm');R.sReas=resumen(R.rows,'reas');R.sPun=resumen(R.rows,'pun');
+        var ia=R.rows.findIndex(function(r){return r.adm>0;});for(var q=0;q<(ia<0?R.rows.length:ia);q++){R.rows[q].adm=null;R.rows[q].admDias=0;}
+        R.rows.forEach(function(r){r.met=r.cliEv!=null&&r.cliTa!=null?'Evaluación + tareas':r.cliTa!=null?'Tareas y responsabilidades':r.cliEv!=null?'Evaluación diaria':'';});
+        R.sCli=resumen(R.rows,'cli','dias');R.sEv=resumen(R.rows,'cliEv','dias');R.sTa=resumen(R.rows,'cliTa','dias');R.sAdm=resumen(R.rows,'adm','admDias');R.sReas=resumen(R.rows,'reas');R.etapas=etapas(R.rows);
         R.hitos=hitos(R.rows,R);ST.R=R;ST.busy=false;pintar();return;
       }
       ST.msg='Calculando semana '+(i+1)+' de '+L.length+'…';pintarMsg();
@@ -30111,16 +30120,19 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     if(ST.busy||!R){h+='<div id="aveMsg" style="padding:24px;text-align:center;color:#93c5fd">'+E(ST.msg||'Calculando…')+'</div>';ov.innerHTML=h;return;}
     var showC=g!=='adm',showA=g!=='cli';
     h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px">';
-    if(showC){var s=R.sCli;h+=s?card('Clínico · última semana',s.ult+'%',difTxt(s.dif),col(s.ult))+card('Clínico · semanas sobre la meta',s.sobre+' de '+s.n,'meta '+META+'%',col(s.sobre/s.n*100)):card('Clínico','—','sin datos aún');}
-    if(showA){var a=R.sAdm;h+=a?card('Administrativo · última semana',a.ult+'%',difTxt(a.dif),col(a.ult))+card('Administrativo · semanas sobre la meta',a.sobre+' de '+a.n,'meta '+META+'%',col(a.sobre/a.n*100)):card('Administrativo','—','sin datos aún');}
+    function cc(t,x,sub){return x?card(t,x.ult+'%',sub||difTxt(x.dif),col(x.ult)):card(t,'—','sin datos aún');}
+    if(showC){h+=cc('Clínico · tareas (última semana)',R.sTa,R.sTa?('mínimo '+Math.min.apply(null,R.rows.filter(function(r){return r.cliTa!=null&&r.dias>=3;}).map(function(r){return r.cliTa;}))+'% · '+R.sTa.sobre+' de '+R.sTa.n+' sem. sobre la meta'):'');
+      h+=cc('Clínico · evaluación diaria',R.sEv,R.sEv?(R.sEv.sobre+' de '+R.sEv.n+' semanas sobre la meta'):'');}
+    if(showA){var a=R.sAdm;h+=a?card('Administrativo · última semana',a.ult+'%',a.sobre+' de '+a.n+' semanas sobre la meta · mejor semana '+Math.max.apply(null,R.rows.filter(function(r){return r.adm!=null&&r.admDias>=3;}).map(function(r){return r.adm;}))+'%',col(a.ult)):card('Administrativo','—','sin datos aún');}
     if(R.sReas)h+=card('Auditoría REAS',R.sReas.ult+'%','coincide lo declarado · '+R.rows.reduce(function(t,r){return t+r.reasN;},0)+' revisiones');
-    if(showC&&R.sPun)h+=card('Puntualidad (clínico)',R.sPun.ult+'%','promedio del equipo, última semana');
     h+='</div>';
-    var ser=[];if(showC)ser.push({k:'cli',c:'#22d3ee'});if(showA)ser.push({k:'adm',c:'#a78bfa'});
+    var ser=[];if(showC){ser.push({k:'cliEv',c:'#34d399'});ser.push({k:'cliTa',c:'#22d3ee'});}if(showA)ser.push({k:'adm',c:'#a78bfa'});
     h+='<div style="font-size:11px;color:#93c5fd;text-transform:uppercase;font-weight:700;margin:6px 0">Evolución semanal del cumplimiento</div>'+lineas(R.rows,ser);
-    h+='<div style="font-size:11px;margin:4px 0 12px">'+(showC?'<span style="color:#22d3ee">● Clínico</span> &nbsp;':'')+(showA?'<span style="color:#a78bfa">● Administrativo</span>':'')+'</div>';
-    h+='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="color:#93c5fd;text-align:left"><th style="padding:5px">Semana</th>'+(showC?'<th>Clínico</th><th>Punt.</th>':'')+(showA?'<th>Admin.</th>':'')+'<th>REAS</th></tr>';
-    R.rows.forEach(function(r){var c=function(v){return '<td style="color:'+col(v)+';font-weight:700">'+(v==null?'—':v+'%')+'</td>';};h+='<tr style="border-top:1px solid rgba(255,255,255,.08)"><td style="padding:5px;white-space:nowrap">'+fdm(r.ini)+' al '+fdm(r.fin)+'</td>'+(showC?c(r.cli)+c(r.pun):'')+(showA?c(r.adm):'')+c(r.reas)+'</tr>';});
+    h+='<div style="font-size:11px;margin:4px 0 12px">'+(showC?'<span style="color:#34d399">● Clínico · evaluación</span> &nbsp;<span style="color:#22d3ee">● Clínico · tareas</span> &nbsp;':'')+(showA?'<span style="color:#a78bfa">● Administrativo</span>':'')+'</div>';
+    if(showC&&R.etapas&&R.etapas.length){h+='<div style="font-size:11px;color:#93c5fd;text-transform:uppercase;font-weight:700;margin:6px 0">Cómo fue evolucionando la medición (equipo clínico)</div><div style="font-size:11.5px;color:rgba(255,255,255,.6);margin-bottom:6px">Al inicio se medía solo la evaluación diaria; luego se sumaron las tareas y responsabilidades de cada colaborador. Los % de cada etapa miden cosas distintas, por eso van en series separadas.</div>';
+      R.etapas.forEach(function(e){h+='<div style="font-size:12.5px;margin:3px 0">• <b>'+fdm(e.ini)+' al '+fdm(e.fin)+'</b> · '+e.met+' · '+e.n+' sem. · promedio '+(e.prom==null?'—':e.prom+'%')+'</div>';});h+='<div style="height:12px"></div>';}
+    h+='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="color:#93c5fd;text-align:left"><th style="padding:5px">Semana</th>'+(showC?'<th>Evaluación</th><th>Tareas</th>':'')+(showA?'<th>Admin.</th>':'')+'<th>REAS</th></tr>';
+    R.rows.forEach(function(r){var par=(r.dias<3&&r.dias>0)?' <span style="color:#94a3b8;font-weight:400">(parcial)</span>':'';var c=function(v){return '<td style="color:'+col(v)+';font-weight:700">'+(v==null?'—':v+'%')+'</td>';};h+='<tr style="border-top:1px solid rgba(255,255,255,.08)"><td style="padding:5px;white-space:nowrap">'+fdm(r.ini)+' al '+fdm(r.fin)+par+'</td>'+(showC?c(r.cliEv)+c(r.cliTa):'')+(showA?c(r.adm):'')+c(r.reas)+'</tr>';});
     h+='</table></div>';
     if(showC){var U=unidades(R);if(U.length){h+='<div style="font-size:11px;color:#93c5fd;text-transform:uppercase;font-weight:700;margin:16px 0 6px">Por tarea o unidad (clínico, todo el periodo)</div>';
       U.forEach(function(u){h+='<div style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px"><div style="flex:0 0 42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+E(u.n)+'</div><div style="flex:1;background:rgba(255,255,255,.08);border-radius:6px;height:10px"><div style="width:'+u.p+'%;height:10px;border-radius:6px;background:'+col(u.p)+'"></div></div><div style="width:84px;text-align:right;color:'+col(u.p)+';font-weight:700">'+u.p+'% <span style="color:rgba(255,255,255,.4);font-weight:400">('+u.a+')</span></div></div>';});}}
@@ -30141,8 +30153,8 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   // ── Salidas ──
   function bajar(nombre,txt,tipo){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));a.download=nombre;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},500);}
   function filasTabla(R){
-    var rows=[['Semana inicio','Semana fin','Dias medidos','Cumplimiento clinico %','Evaluacion clinica %','Tareas clinicas %','Puntualidad clinica %','Cumplimiento administrativo %','Auditoria REAS % coincidencia','Revisiones REAS','Ajustes por auditoria (n)']];
-    R.rows.forEach(function(r){rows.push([r.ini,r.fin,r.dias,r.cli,r.cliEv,r.cliTa,r.pun,r.adm,r.reas,r.reasN,r.reasAj]);});
+    var rows=[['Semana inicio','Semana fin','Dias medidos','Metodo clinico','Cumplimiento clinico (combinado) %','Evaluacion clinica %','Tareas clinicas %','Cumplimiento administrativo %','Auditoria REAS % coincidencia','Revisiones REAS','Ajustes por auditoria (n)']];
+    R.rows.forEach(function(r){rows.push([r.ini,r.fin,r.dias,r.met,r.cli,r.cliEv,r.cliTa,r.adm,r.reas,r.reasN,r.reasAj]);});
     return rows;
   }
   window.aveExcel=function(){
@@ -30153,7 +30165,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   window.aveDatos=function(){
     var R=ST.R;if(!R)return;
     var o={fuente:'GESTHOR · Centro de Salud USS - Valdivia',generado:R.gen,grupo:R.grupo,meta:META,nota:'Datos agregados por equipo. null = sin dato (no estimado).',
-      semanas:R.rows,resumen:{clinico:R.sCli,administrativo:R.sAdm,reas:R.sReas,puntualidad:R.sPun},
+      semanas:R.rows,resumen:{clinico_evaluacion:R.sEv,clinico_tareas:R.sTa,administrativo:R.sAdm,reas:R.sReas},etapas_clinico:R.etapas,aviso:'cli=combinado, cambia de metodo entre etapas; usar cliEv y cliTa por separado. Semanas con <3 dias son parciales.',
       tareas_unidades:Object.keys(R.uni).map(function(k){return {nombre:k,registros:R.uni[k].a,cumplidos:R.uni[k].c,pct:Math.round(R.uni[k].c/R.uni[k].a*100)};}),hitos:R.hitos};
     bajar('avances_equipo_datos_ppt.json',JSON.stringify(o,null,1),'application/json');
   };
@@ -30169,7 +30181,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     doc.text('Cifras agregadas por equipo. Un reconocimiento al trabajo de todos y todas.',M,y);y+=18;doc.setTextColor(30,30,30);
     function bloque(t,s){if(!s)return;chk(34);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(t,M,y);y+=13;doc.setFont('helvetica','normal');doc.setFontSize(10);
       doc.text('Ultima semana: '+s.ult+'% | Al inicio: '+s.ini+'% | Promedio: '+s.prom+'% | Semanas sobre la meta ('+META+'%): '+s.sobre+' de '+s.n,M,y);y+=16;}
-    if(showC)bloque('Equipo clinico',R.sCli);if(showA)bloque('Equipo administrativo',R.sAdm);
+    if(showC){bloque('Equipo clinico - tareas y responsabilidades',R.sTa);bloque('Equipo clinico - evaluacion diaria',R.sEv);}if(showA)bloque('Equipo administrativo',R.sAdm);
     if(R.sReas)bloque('Auditoria REAS (coincidencia entre lo declarado y lo revisado)',R.sReas);
     // Gráfico
     var cw=PW-2*M,ch=130;chk(ch+30);var x0=M+24,x1=M+cw,y0=y+4,y1=y+ch;
@@ -30178,14 +30190,15 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     var ym=y1-(META/100)*(y1-y0);doc.setDrawColor(217,119,6);doc.line(x0,ym,x1,ym);doc.setTextColor(217,119,6);doc.text('meta '+META+'%',x1,ym-2,{align:'right'});
     var n=R.rows.length;function X(i){return n===1?(x0+x1)/2:x0+i*(x1-x0)/(n-1);}
     function serie(k,rgb){doc.setDrawColor(rgb[0],rgb[1],rgb[2]);doc.setFillColor(rgb[0],rgb[1],rgb[2]);var px=null,py=null;R.rows.forEach(function(r,i){var v=r[k];if(v==null){px=null;return;}var xx=X(i),yy=y1-(v/100)*(y1-y0);if(px!=null)doc.line(px,py,xx,yy);doc.circle(xx,yy,1.8,'F');px=xx;py=yy;});}
-    if(showC)serie('cli',[8,145,178]);if(showA)serie('adm',[124,58,237]);
+    if(showC){serie('cliEv',[16,185,129]);serie('cliTa',[8,145,178]);}if(showA)serie('adm',[124,58,237]);
     doc.setTextColor(90,90,90);var st=Math.max(1,Math.ceil(n/8));R.rows.forEach(function(r,i){if(i%st===0||i===n-1)doc.text(fdm(r.ini),X(i),y1+10,{align:'center'});});
-    y=y1+22;doc.setFontSize(8.5);var lx=x0;if(showC){doc.setTextColor(8,145,178);doc.text('Clinico',lx,y);lx+=50;}if(showA){doc.setTextColor(124,58,237);doc.text('Administrativo',lx,y);}y+=14;doc.setTextColor(30,30,30);
+    y=y1+22;doc.setFontSize(8.5);var lx=x0;if(showC){doc.setTextColor(16,185,129);doc.text('Clinico: evaluacion',lx,y);lx+=95;doc.setTextColor(8,145,178);doc.text('Clinico: tareas',lx,y);lx+=80;}if(showA){doc.setTextColor(124,58,237);doc.text('Administrativo',lx,y);}y+=14;doc.setTextColor(30,30,30);
+    if(showC&&R.etapas&&R.etapas.length){chk(30+R.etapas.length*12);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(30,30,30);doc.text('Como fue evolucionando la medicion (equipo clinico)',M,y);y+=13;doc.setFont('helvetica','normal');doc.setFontSize(8.5);var sp0=doc.splitTextToSize('Al inicio se medía solo la evaluación diaria; luego se sumaron las tareas y responsabilidades de cada colaborador. Los porcentajes de cada etapa miden cosas distintas.'.replace(/[^\x20-\xFF]/g,''),PW-2*M);doc.text(sp0,M,y);y+=sp0.length*11+2;doc.setFontSize(9);R.etapas.forEach(function(e){chk(12);doc.text(fdm(e.ini)+' al '+fdm(e.fin)+' - '+L(e.met)+' - '+e.n+' sem. - promedio '+(e.prom==null?'-':e.prom+'%'),M,y);y+=12;});y+=8;}
     // Tabla
-    chk(30);doc.setFont('helvetica','bold');doc.setFontSize(9.5);var cols=[['Semana',0]].concat(showC?[['Clinico',120],['Punt.',175]]:[]).concat(showA?[['Admin.',230]]:[]).concat([['REAS',285]]);
+    chk(30);doc.setFont('helvetica','bold');doc.setFontSize(9.5);var cols=[['Semana',0]].concat(showC?[['Evaluacion',110],['Tareas',175]]:[]).concat(showA?[['Admin.',230]]:[]).concat([['REAS',285]]);
     cols.forEach(function(c){doc.text(c[0],M+c[1],y);});y+=4;doc.setDrawColor(150,150,150);doc.line(M,y,M+340,y);y+=11;doc.setFont('helvetica','normal');doc.setFontSize(9);
     function pv(v){return v==null?'-':v+'%';}
-    R.rows.forEach(function(r){chk(14);doc.text(fdm(r.ini)+' al '+fdm(r.fin),M,y);var vals=[];if(showC)vals.push(pv(r.cli),pv(r.pun));if(showA)vals.push(pv(r.adm));vals.push(pv(r.reas));vals.forEach(function(v,i){doc.text(v,M+cols[i+1][1],y);});y+=12;});y+=8;
+    R.rows.forEach(function(r){chk(14);doc.text(fdm(r.ini)+' al '+fdm(r.fin),M,y);var vals=[];if(showC)vals.push(pv(r.cliEv),pv(r.cliTa));if(showA)vals.push(pv(r.adm));vals.push(pv(r.reas));vals.forEach(function(v,i){doc.text(v,M+cols[i+1][1],y);});y+=12;});y+=8;
     if(showC){var U=unidades(R);if(U.length){chk(30);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Por tarea o unidad (clinico, todo el periodo)',M,y);y+=14;doc.setFont('helvetica','normal');doc.setFontSize(9);U.forEach(function(u){chk(12);doc.text(L(u.n).slice(0,60),M,y);doc.text(u.p+'% ('+u.a+' registros)',M+300,y);y+=12;});y+=8;}}
     chk(30);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Hitos',M,y);y+=13;doc.setFont('helvetica','normal');doc.setFontSize(9.5);R.hitos.forEach(function(x){var s=doc.splitTextToSize(fdm(x.f)+' - '+L(x.t),PW-2*M);chk(s.length*12);doc.text(s,M,y);y+=s.length*12;});
     chk(110);y+=14;var cx=PW/2;
