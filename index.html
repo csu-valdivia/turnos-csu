@@ -10926,12 +10926,45 @@ function quienFaltaHoy(){
   });
 }
 
+// ── Vista del ranking: ganadores arriba, resto sin medalla, desempate visible (v10.85) ──
+function rkVista(ordenado,ev){
+  var res={lista:(ordenado||[]).slice(),med:{},sep:{},emp:{}};
+  try{
+    if(!ev||ev.sinDatos||ev.pregOn===false)return res;
+    var med=['🥇','🥈','🥉'];
+    var gan=(ev.ganadores||[]).map(function(f){return f.r;});
+    var filas={};ev.filas.forEach(function(f){filas[f.r.nombre]=f;});
+    if(!gan.length){res.lista.forEach(function(r){res.med[r.nombre]='–';});return res;} // premio desierto: nadie lleva medalla
+    var gn=gan.map(function(r){return r.nombre;});
+    var resto=res.lista.filter(function(r){return gn.indexOf(r.nombre)<0;});
+    var okR=resto.filter(function(r){return filas[r.nombre]&&filas[r.nombre].est==='ok';});
+    var noR=resto.filter(function(r){return !(filas[r.nombre]&&filas[r.nombre].est==='ok');});
+    var lista=gan.concat(okR).concat(noR);
+    lista.forEach(function(r,i){res.med[r.nombre]=i<gan.length?med[i]:(i<gan.length+okR.length?(i+1)+'.º':'–');});
+    var sepG='<div style="font-size:10.5px;font-weight:800;color:#b45309;text-transform:uppercase;letter-spacing:.6px;padding:6px 0 2px">🏆 '+(gan.length>1?'Van ganando':'Va ganando')+'</div>';
+    var sepR='<div style="font-size:10.5px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.6px;padding:12px 0 2px;border-top:1px dashed rgba(100,116,139,.35);margin-top:8px">Resto del equipo · sin medalla</div>';
+    res.sep[gan[0].nombre]=sepG;
+    if(lista[gan.length])res.sep[lista[gan.length].nombre]=sepR;
+    // desempate visible entre filas consecutivas con el mismo puntaje
+    var elig=gan.length+okR.length;
+    for(var i=1;i<elig;i++){
+      var a=lista[i-1],b=lista[i];
+      if((a.part||0)!==(b.part||0)||a.scoreFinal!==b.scoreFinal)continue;
+      var sa=a.scoreSinTope!=null?a.scoreSinTope:a.scoreFinal,sb=b.scoreSinTope!=null?b.scoreSinTope:b.scoreFinal,why;
+      var ca=(a.comp&&a.comp.conocimiento!=null)?Math.round(a.comp.conocimiento*1000):-1,cb=(b.comp&&b.comp.conocimiento!=null)?Math.round(b.comp.conocimiento*1000):-1;
+      if(sa!==sb)why='puntaje con bonos';else if(ca!==cb)why='preguntas correctas';else why='criterios finales de desempate';
+      res.emp[b.nombre]='mismo puntaje que la posición anterior · desempate: '+why;
+    }
+    res.lista=lista;
+  }catch(e){}
+  return res;
+}
 function rkTag(ev,r,semanaCerrada){
   var gan=(ev&&ev.ganadores)||[],es=gan.some(function(f){return f.r.nombre===r.nombre;});
   if(!es)return '';
   var idx=gan.map(function(f){return f.r.nombre;}).indexOf(r.nombre);
   if(semanaCerrada)return '<span style="color:#d97706;font-size:10.5px;font-weight:700"> · 🏆 '+(gan.length>1?'Ganador/a':'Ganador/a de la semana')+'</span>';
-  return idx===0?'<span style="color:#d97706;font-size:10.5px;font-weight:700"> · Líder</span>':'<span style="color:#d97706;font-size:10.5px;font-weight:700"> · 2.º lugar elegible</span>';
+  return idx===0?'<span style="color:#d97706;font-size:10.5px;font-weight:700"> · Líder</span>':'<span style="color:#d97706;font-size:10.5px;font-weight:700"> · Va ganando</span>';
 }
 function rkFilaDe(ev,nombre){var x=null;((ev&&ev.filas)||[]).forEach(function(f){if(f.r.nombre===nombre)x=f;});return x;}
 // El ajuste por revisión (auditoría) solo lo ve la propia persona y la administración
@@ -10952,7 +10985,7 @@ function rkFila(r,i,medal,tag,infoTxt,adm,f){
     else pills+=_pl('t',t.replace(/^incluye /,'').replace(/^puntualidad/,'Puntualidad'));
   });
   var pct=Math.max(0,Math.min(100,r.scoreFinal));
-  var num=i<3?'<span style="font-size:22px">'+medal+'</span>':'<span style="font-size:12.5px;color:#94a3b8;font-weight:700">'+medal+'</span>';
+  var num=(String(medal).charCodeAt(0)>=0xD800&&String(medal).charCodeAt(0)<=0xDBFF)?'<span style="font-size:22px">'+medal+'</span>':'<span style="font-size:12.5px;color:#94a3b8;font-weight:700">'+medal+'</span>';
   var fl=r.totalFallos>0?'<span style="color:'+(r.totalFallos<=2?'#b45309':'#b91c1c')+'">'+r.totalFallos+' fallo'+(r.totalFallos!==1?'s':'')+'</span>':'sin fallos';
   var admH=adm?'<div style="font-size:10px;color:#94a3b8;margin-top:4px">1°'+Math.round((r.part!=null?r.part:Math.min(1,r.veces/(r.diasHabiles||1)))*100)+'% días · ✅ Cumpl '+(r.comp.cumplimiento==null?'—':Math.round(r.comp.cumplimiento*100)+'%')+' · 🧠'+Math.round(r.comp.conocimiento*100)+'% · <span style="color:'+(r.supImputada?'#b45309':'#6d28d9')+'">👁'+(r.comp.supervision===null?'—':Math.round(r.comp.supervision*100)+'%')+(r.supImputada?' (imputado)':'')+'</span></div>':'';
   var cmp='';
@@ -11028,8 +11061,9 @@ function renderRanking(){
       html+=!preguntasOnSem('clinicos',semanas[W])?'<p class="empty">🗓 Esta semana no hay preguntas: no hay ranking ni ganador. Siguen las actividades diarias y la supervisión.</p>':'<p class="empty">Aún nadie ha completado una evaluación esta semana.</p>';
     } else {
       var grupoPrev=null,_evF=null;try{_evF=premioEvaluar(ordenado);}catch(e){}
-      html+=ordenado.map(function(r,i){
-        var medalla=medallas[i]||('#'+(i+1));
+      var _vF=rkVista(ordenado,_evF);
+      html+=_vF.lista.map(function(r,i){
+        var medalla=_vF.med[r.nombre]||medallas[i]||('#'+(i+1));
         var esLider=i===0;
         var liderTag=esLider&&semanaCerrada?'<span style="color:#fcd34d;font-size:10px;font-weight:700">🏆 Ganador de la semana</span>':esLider?'<span style="color:#fcd34d;font-size:10px">● Lider</span>':'';
         // Separador de grupo: los días son el 1er criterio de orden
@@ -11052,7 +11086,7 @@ function renderRanking(){
             +'<span style="color:'+(r.supImputada?'#fcd34d':'#a78bfa')+'">👁 Superv '+supTxt+(r.supImputada?' (imputado)':'')+'</span>'
             +'</div>';
         }
-        return sep+rkFila(r,i,medalla,rkTag(_evF,r,semanaCerrada),'',adminUnlocked,rkFilaDe(_evF,r.nombre));
+        return (_vF.sep[r.nombre]||'')+sep+rkFila(r,i,medalla,rkTag(_evF,r,semanaCerrada),_vF.emp[r.nombre]||'',adminUnlocked,rkFilaDe(_evF,r.nombre));
       }).join('');
     }
     var _sp=semDeFecha(hoyStr()),_off=PP_GRUPOS.filter(function(g){return !preguntasOnSem(g[0],_sp);}).map(function(g){return g[1].replace(/^\S+\s/,'');});
@@ -11077,8 +11111,9 @@ function renderRanking(){
     } else {
       var hoyObj2=new Date();hoyObj2.setHours(0,0,0,0);var inicioHoy2=hoyObj2.getTime();
       var grupoPrevMini=null,_evM=null;try{_evM=premioEvaluar(ordenado);}catch(e){}
-      miniHtml+=ordenado.map(function(r,i){
-        var medal=medallas[i]||(i+1)+'°';
+      var _vM=rkVista(ordenado,_evM);
+      miniHtml+=_vM.lista.map(function(r,i){
+        var medal=_vM.med[r.nombre]||medallas[i]||(i+1)+'°';
         var sepMini='';
         if(false){
           grupoPrevMini=r.veces;
@@ -11117,7 +11152,7 @@ function renderRanking(){
         if(adminUnlocked){
           subInfo+='<div style="font-size:9px;color:rgba(255,255,255,.35);margin-top:1px">1°'+Math.round((r.part!=null?r.part:Math.min(1,r.veces/(r.diasHabiles||1)))*100)+'% días · 🧠'+Math.round(r.comp.conocimiento*100)+'% · <span style="color:'+(r.supImputada?'#fcd34d':'#a78bfa')+'">👁'+(r.comp.supervision===null?'—':Math.round(r.comp.supervision*100)+'%')+'</span></div>';
         }
-        return sepMini+rkFila(r,i,medal,rkTag(_evM,r,semanaCerrada),String(infoHoy||'').replace(/<[^>]+>/g,'').trim(),adminUnlocked,rkFilaDe(_evM,r.nombre));
+        return (_vM.sep[r.nombre]||'')+sepMini+rkFila(r,i,medal,rkTag(_evM,r,semanaCerrada),[String(infoHoy||'').replace(/<[^>]+>/g,'').trim(),_vM.emp[r.nombre]||''].filter(Boolean).join(' · '),adminUnlocked,rkFilaDe(_evM,r.nombre));
       }).join('');
     }
     if(falta.length&&!semanaCerrada){
@@ -26018,7 +26053,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.84 · 16-dic 23:40';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.85 · 18-dic 11:30';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
