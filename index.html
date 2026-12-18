@@ -26053,7 +26053,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.86 · 18-dic 14:10';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.87 · 18-dic 15:40';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -30251,7 +30251,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   var CFG={apiKey:"AIzaSyAMo0h0YQbtiWuFIb0CWRj0WfNBwRFSl5I",authDomain:"gesthor-firmas.firebaseapp.com",databaseURL:"https://gesthor-firmas-default-rtdb.firebaseio.com",projectId:"gesthor-firmas",storageBucket:"gesthor-firmas.firebasestorage.app",messagingSenderId:"1032830195329",appId:"1:1032830195329:web:d99fbf796b2d82cf8ddf80"};
   var AUTH_LIB='https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js';
   var VIG_MS=365*24*3600*1000;
-  var ST={view:'lista',id:null,tab:'datos',casos:{},caso:null,firmas:{},offList:null,offCaso:null,verAnulados:false};
+  var ST={view:'lista',id:null,tab:'datos',casos:{},caso:null,firmas:{},offList:null,offCaso:null,verAnulados:false,filtro:'hoy',draft:{},otra:false,cxExtra:0};
   var _fapp=null,_db=null;
 
   /* ---------- texto legal (versión inmutable) ---------- */
@@ -30344,54 +30344,231 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   window.pabBorrarFirma=function(id){if(PADS[id])PADS[id].borrar();};
   function iniciarPads(ids){setTimeout(function(){ids.forEach(function(id){var c=$(id);if(c)PADS[id]=padFirma(c);});},60);}
 
+  /* ---------- criterios del protocolo CSUSS (v01, 05-06-2023) ---------- */
+  var CRIT={pa:[140,90],crisis:[180,110],spo:90,hgtMax:150,hgtMin:60,hgtHiper:250,fc:[60,100],repMin:15,examDias:14,hba1c:8};
+  var RIESGO={intervalo:{BAJO:10,MEDIO:10,ALTO:5},cortes:[3,6]};
+  var TIPOS=[['ab','Ancho biológico / alargamiento coronario / gingivectomía / plastía gingival'],['reb','Regularización de reborde'],['imp','Implantes'],['m3','Tercer molar'],['otro','Otra cirugía']];
+  var NOM_CX={};TIPOS.forEach(function(t){NOM_CX[t[0]]=t[1];});
+  var EXCL=[['sed','La cirugía requiere sedación sistémica'],['est','Cirugía estética'],['noprog','Cirugía no descrita en el programa de pregrado o postgrado'],['taco','Tratamiento anticoagulante (TACO) sin control'],['inr','INR alterado'],['hemo','Hemodiálisis: anticoagulación no suspendida o sin pase médico'],['onco','Tratamiento oncológico (radio o quimioterapia) sin autorización médica'],['arr','Arritmias sin pase médico'],['asma','Asma u otra alteración respiratoria sin pase médico'],['alerg','Alergia a fármacos o insumos (informar a todo el equipo)']];
+  var COMPL=['Baja','Mediana','Alta'];
+  function num(x){var v=parseFloat(String(x==null?'':x).replace(',','.'));return isNaN(v)?null:v;}
+  function pad2(n){return ('0'+n).slice(-2);}
+  function hm(ms){return new Date(ms||Date.now()).toLocaleTimeString('es-CL',{timeZone:'America/Santiago',hour:'2-digit',minute:'2-digit',hour12:false});}
+  function dmy(iso){var m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'-'+m[2]:'';}
+  function msDe(h){var n=Date.now(),a=String(h||'').split(':');if(a.length<2)return n;var t=(+a[0])*60+(+a[1]),b=hm(n).split(':'),c=(+b[0])*60+(+b[1]),dl=t-c;if(dl>720)dl-=1440;if(dl<-720)dl+=1440;return n+dl*60000;}
+  function pamCalc(s,d){return (s&&d)?Math.round((s+2*d)/3):null;}
+  function diasEntre(a,b){var x=Date.parse(a+'T12:00:00Z'),y=Date.parse(b+'T12:00:00Z');return isNaN(x)||isNaN(y)?null:Math.round((y-x)/86400000);}
+
+  /* hallazgos de una toma. n: 'azul' (Clave Azul), 'aviso' (fuera de criterio), 'suave' (solo informativo) */
+  function hallazgos(v,dm,ctx){
+    var r=[],s=v.s,d=v.d;
+    if(s!=null&&d!=null){
+      if(s>CRIT.crisis[0]||d>CRIT.crisis[1])r.push({k:'pa',n:'azul',t:'Presión '+s+'/'+d+': en rango de crisis hipertensiva.',m:'Anexo 3: derivar a médico externo o SAMU según las condiciones del paciente.'});
+      else if(s>CRIT.pa[0]||d>CRIT.pa[1])r.push({k:'pa',n:'aviso',t:'Presión '+s+'/'+d+': sobre 140/90.',m:ctx==='ing'?'Criterio de ingreso del protocolo: repetir el control en 15 minutos (hasta 3 tomas).':'Conversar con el docente a cargo; la decisión queda en sus manos.'});
+    }
+    if(v.spo2!=null){
+      if(v.spo2<CRIT.spo)r.push({k:'spo2',n:'azul',t:'Saturación '+v.spo2+'%: bajo 90%.',m:'Anexo 3: control de signos, oxígeno hasta lograr 93% o más y derivar a SAMU.'});
+      else if(ctx==='ing'&&v.spo2<=CRIT.spo)r.push({k:'spo2',n:'aviso',t:'Saturación '+v.spo2+'%: el protocolo pide más de 90% para ingresar.',m:'Repetir el control.'});
+    }
+    if(dm&&v.hgt!=null){
+      if(v.hgt<CRIT.hgtMin)r.push({k:'hgt',n:'azul',t:'HGT '+v.hgt+' mg/dl: bajo 60.',m:'Anexo 3: si responde, azúcar de mesa; si no responde, suero glucosado 30% y SAMU.'});
+      else if(v.hgt>CRIT.hgtHiper)r.push({k:'hgt',n:'azul',t:'HGT '+v.hgt+' mg/dl: sobre 250.',m:'Anexo 3: derivar a control médico; con compromiso de conciencia, SAMU.'});
+      else if(v.hgt>CRIT.hgtMax)r.push({k:'hgt',n:'aviso',t:'HGT '+v.hgt+' mg/dl: sobre 150, límite del protocolo para operar.',m:'Evaluar con el docente.'});
+    }
+    if(v.fc!=null&&(v.fc<CRIT.fc[0]||v.fc>CRIT.fc[1]))r.push({k:'fc',n:'suave',t:'Frecuencia cardíaca '+v.fc+': fuera de 60 a 100 en reposo.',m:''});
+    return r;
+  }
+  function bloquea(h){return h.some(function(x){return x.n==='aviso'||x.n==='azul';});}
+  function banners(h){
+    return h.map(function(x){
+      var col=x.n==='azul'?['rgba(251,113,133,.15)','#fda4af']:x.n==='aviso'?['rgba(251,191,36,.13)','#fcd34d']:['rgba(125,211,252,.12)','#7dd3fc'];
+      return '<div style="background:'+col[0]+';border-left:4px solid '+col[1]+';border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px">'+(x.n==='azul'?'<b>Conviene evaluar con el docente · Clave Azul</b><br>':'')+E(x.t)+(x.m?'<div style="font-size:12px;color:#cbd5e1;margin-top:2px">'+E(x.m)+'</div>':'')+'</div>';
+    }).join('');
+  }
+
+  /* complejidad según Anexo 4 del protocolo */
+  function complejidad(d){
+    var t=d.tipoCx,b=null,notas=[];
+    if(!t)return {niv:null,nombre:'Sin tipo de cirugía',notas:[],bloqueo:null};
+    if(t==='ab'){b=(num(d.nEstr)||1)>1?1:0;notas.push('Ancho biológico: '+(b?'más de una estructura dentaria':'una estructura dentaria'));}
+    else if(t==='reb'){b=1;notas.push('Regularización de reborde hemiarcada');}
+    else if(t==='imp'){var n=num(d.nImp)||1,inj=d.injerto==='SI';
+      if(n===1){b=inj?1:0;notas.push('Implante unitario '+(inj?'con':'sin')+' injerto o reconstrucción');}
+      else if(n<=4){b=1;notas.push(n+' implantes: el protocolo no los lista, se asumió mediana');}
+      else{b=inj?2:1;notas.push(n+' implantes '+(inj?'con reconstrucción y cirugías complementarias':'sin reconstrucción'));}}
+    else if(t==='m3'){b=1;notas.push('Tercer molar (diente incluido)');}
+    else if(t==='otro'){b={Baja:0,Mediana:1,Alta:2}[d.complOtro];if(b==null)b=0;notas.push('Complejidad marcada manualmente por el docente');}
+    var niv=b,asa=d.asa,bloqueo=null;
+    if(asa==='IV')bloqueo='El protocolo indica que un paciente ASA IV no debe ser tratado en este pabellón.';
+    if(asa==='III'&&niv<2){niv=niv+1;notas.push('ASA III: sube un nivel de complejidad');}
+    if(d.inestable==='SI'&&b===0&&niv<1){niv=1;notas.push('Inestabilidad psicológica: sube a mediana');}
+    if(b===1&&(num(d.extraMed)||0)>=1&&niv<2){niv=2;notas.push('Dos o más cirugías medianas sumadas: alta');}
+    return {niv:niv,nombre:COMPL[niv],notas:notas,bloqueo:bloqueo};
+  }
+  function durMedia(tipo){
+    var s=0,n=0;Object.keys(ST.casos||{}).forEach(function(k){var c=ST.casos[k];if(c&&c.datos&&c.datos.tipoCx===tipo&&c.cx&&c.cx.durMin>0){s+=c.cx.durMin;n++;}});
+    return n>=3?{n:n,avg:Math.round(s/n)}:null;
+  }
+  function ingEstado(c){
+    var t=(c&&c.ing&&c.ing.tomas)||{},ks=Object.keys(t).sort(),dm=((c&&c.datos)||{}).dm==='SI';
+    var arr=ks.map(function(k){var v=t[k];return {k:k,v:v,h:hallazgos(v,dm,'ing')};});
+    var last=arr.length?arr[arr.length-1]:null,apto=!!last&&!bloquea(last.h);
+    var dec=(c&&c.ing&&c.ing.decision)||null;
+    return {arr:arr,n:arr.length,last:last,apto:apto,noApto:!!last&&!apto&&arr.length>=3,decision:dec,azul:!!last&&last.h.some(function(x){return x.n==='azul';}),
+      fuera:arr.some(function(a){return bloquea(a.h);})};
+  }
+  function vigilancia(c){
+    var d=(c&&c.datos)||{},cx=complejidad(d),pts=0,m=[];
+    if(cx.niv!=null){pts+=cx.niv;m.push('complejidad '+cx.nombre.toLowerCase()+' ('+cx.niv+')');}
+    var a={I:0,II:1,III:2}[d.asa];if(a){pts+=a;m.push('ASA '+d.asa+' ('+a+')');}
+    if(d.dm==='SI'){pts++;m.push('diabético (1)');}
+    if(d.hta==='SI'){pts++;m.push('hipertenso (1)');}
+    if(ingEstado(c).fuera){pts++;m.push('ingreso fuera de criterio (1)');}
+    var du=num(d.durEst);if(du!=null){var pd=du>120?2:du>=60?1:0;pts+=pd;if(pd)m.push('duración estimada '+du+' min ('+pd+')');}
+    if(d.injerto==='SI'||d.prf==='SI'){pts++;m.push('injerto o PRF (1)');}
+    var niv=pts>=RIESGO.cortes[1]?'ALTO':pts>=RIESGO.cortes[0]?'MEDIO':'BAJO';
+    return {pts:pts,nivel:niv,motivos:m,intervalo:RIESGO.intervalo[niv],cx:cx,sinAsa:!d.asa};
+  }
+  function criterios(c){
+    var d=(c&&c.datos)||{},p=d.paciente||{},r=[],ed=edadDe(p.fnac,d.fecha?Date.parse(d.fecha+'T12:00:00Z'):null);
+    if(ed!=null&&ed<12)r.push('Menor de 12 años: criterio de exclusión del protocolo.');
+    if(ed!=null&&ed>80)r.push('Mayor de 80 años: el protocolo recomienda pase médico.');
+    if(d.asa==='IV')r.push('ASA IV: el protocolo indica no tratar en este pabellón.');
+    if(!d.asa)r.push('Falta registrar la clasificación ASA.');
+    if(d.exFecha){var dd=diasEntre(d.exFecha,d.fecha||hoyIso());if(dd!=null&&dd>CRIT.examDias)r.push('Exámenes con '+dd+' días de antigüedad: el protocolo exige máximo 2 semanas.');}
+    else r.push('Falta la fecha de los exámenes preoperatorios (vigencia máxima 2 semanas).');
+    if(d.dm==='SI'){var hb=num(d.hba1c);if(hb==null)r.push('Paciente diabético: falta la HbA1c (debe ser menor a 8%).');else if(hb>=CRIT.hba1c)r.push('HbA1c '+hb+'%: el protocolo pide menos de 8%.');}
+    EXCL.forEach(function(q){if(d.excl&&d.excl[q[0]])r.push(q[1]+'.');});
+    return r;
+  }
+  function cardRiesgo(c){
+    var v=vigilancia(c),cr=criterios(c),col={BAJO:'g',MEDIO:'a',ALTO:'r'}[v.nivel];
+    var h='<div style="'+card+'"><div style="font-size:13px;font-weight:800;margin-bottom:4px">Clasificación de la cirugía</div>'+
+      chip('Complejidad (Anexo 4): '+v.cx.nombre,v.cx.niv==null?'n':v.cx.niv===0?'g':v.cx.niv===1?'a':'r')+chip('Vigilancia: '+v.nivel+' · '+v.pts+' pts',col)+chip('Control sugerido cada '+v.intervalo+' min','n');
+    if(v.cx.notas.length)h+='<div style="font-size:12px;color:#94a3b8;margin-top:4px">'+v.cx.notas.map(E).join(' · ')+'</div>';
+    if(v.motivos.length)h+='<div style="font-size:12px;color:#94a3b8;margin-top:2px">Suma: '+v.motivos.map(E).join(' + ')+'</div>';
+    if(v.cx.bloqueo)h+='<div style="background:rgba(251,113,133,.15);border-left:4px solid #fda4af;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px">'+E(v.cx.bloqueo)+'</div>';
+    if(cr.length)h+='<div style="font-size:12px;font-weight:800;margin:8px 0 2px;color:#fcd34d">Para revisar con el docente</div>'+cr.map(function(t){return '<div style="font-size:12.5px;padding:2px 0">• '+E(t)+'</div>';}).join('');
+    h+='<div style="font-size:11px;color:#64748b;margin-top:6px">La complejidad sale del Anexo 4 del protocolo. El nivel de vigilancia es una sugerencia para el ritmo de los controles; las decisiones clínicas son del equipo.</div></div>';
+    return h;
+  }
+
   /* ---------- lista de casos ---------- */
   window.pabAbrir=function(){
     var o=ov();o.innerHTML=cab('🏥 Pabellón')+'<div style="'+card+'">Conectando…</div>';
     conectar().then(function(){
       ST.view='lista';
-      var ref=R('casos').orderByKey().limitToLast(80);
+      var ref=R('casos').orderByKey().limitToLast(120);
       var fn=function(s){ST.casos=s.val()||{};if(ST.view==='lista')pintarLista();};
       ref.on('value',fn);ST.offList=function(){ref.off('value',fn);};
       pintarLista();
     }).catch(function(e){var o2=ov();o2.innerHTML=cab('🏥 Pabellón')+'<div style="'+card+'">'+(e&&e.message==='cancelado'?'Acceso cancelado.':'No se pudo conectar: '+E(e&&e.message||e))+'</div>';});
   };
   function estadoCI(c){var ci=c&&c.ci;if(!ci)return {t:'Consentimiento: pendiente',c:'a'};if(ci.estado==='REVOCADO')return {t:'Consentimiento: REVOCADO',c:'r'};if(ci.estado==='NO_ACEPTA')return {t:'NO ACEPTA',c:'r'};return {t:'Consentimiento firmado',c:'g'};}
+  function etapa(c){
+    if(c.estado==='ANULADO')return {t:'ANULADO',c:'r'};
+    if(c.estado==='REPROGRAMADA')return {t:'Reprogramada',c:'n'};
+    if(c.alta)return {t:'Finalizada',c:'g'};
+    if(c.cx&&c.cx.termino)return {t:'Cirugía terminada · falta el control de alta',c:'a'};
+    if(c.cx&&c.cx.inicio)return {t:'En cirugía',c:'a'};
+    var e=ingEstado(c);if(e.apto)return {t:'Apto para ingresar',c:'g'};if(e.n)return {t:'Control de ingreso en curso',c:'a'};
+    var f=(c.datos||{}).fecha;if(f&&f>hoyIso())return {t:'Programado · '+dmy(f),c:'n'};
+    return {t:'Falta el control de ingreso',c:'n'};
+  }
+  var FILTROS=[['hoy','Hoy'],['prox','Próximos'],['ant','Anteriores']];
   function pintarLista(){
-    var o=ov(),ks=Object.keys(ST.casos).sort().reverse();
+    var o=ov(),hoy=hoyIso(),ks=Object.keys(ST.casos);
     var vis=ks.filter(function(k){return ST.verAnulados||ST.casos[k].estado!=='ANULADO';});
+    var f=ST.filtro||'hoy';
+    var por=function(k){var fe=(ST.casos[k].datos||{}).fecha||'';return fe===hoy?'hoy':fe>hoy?'prox':'ant';};
+    var cuenta={hoy:0,prox:0,ant:0};vis.forEach(function(k){cuenta[por(k)]++;});
+    var lista=vis.filter(function(k){return por(k)===f;});
+    lista.sort(function(a,b){var fa=(ST.casos[a].datos||{}).fecha||'',fb=(ST.casos[b].datos||{}).fecha||'';if(fa!==fb)return f==='ant'?(fa<fb?1:-1):(fa<fb?-1:1);return a<b?-1:1;});
     var h=cab('🏥 Pabellón')+'<button style="'+btnP+'" onclick="pabNuevo()">+ Nuevo caso</button><button style="'+btn+'" onclick="pabVerAnulados()">'+(ST.verAnulados?'Ocultar anulados':'Ver anulados')+'</button>';
-    if(!vis.length)h+='<div style="'+card+';color:#94a3b8">Aún no hay casos. Toca «Nuevo caso» para registrar una cirugía.</div>';
-    vis.forEach(function(k){
-      var c=ST.casos[k],d=c.datos||{},ec=estadoCI(c);
-      h+='<div style="'+card+';cursor:pointer" onclick="pabCaso(\''+k+'\')"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+E(c.codigo||k)+'</b><span style="color:#94a3b8;font-size:12px">'+E(d.fecha||'')+'</span></div><div style="font-size:14px;margin-top:2px">'+E(d.cirugia||'Cirugía sin nombre')+'</div><div style="color:#94a3b8;font-size:12px">'+E((d.paciente&&d.paciente.nombre)||'')+(d.equipo&&d.equipo.c1?' · '+E(d.equipo.c1):'')+'</div><div style="margin-top:5px">'+(c.estado==='ANULADO'?chip('ANULADO','r'):chip(ec.t,ec.c)+chip(c.pausaE?'Pausa equipamiento ✓':'Pausa equipamiento: pendiente',c.pausaE?'g':'a')+chip(c.pausaP?'Pausa paciente ✓':'Pausa paciente: pendiente',c.pausaP?'g':'a'))+'</div></div>';
+    h+='<div style="margin:8px 0">'+FILTROS.map(function(t){return '<button style="'+btn+';'+(f===t[0]?'background:#0891b2':'')+'" onclick="pabFiltro(\''+t[0]+'\')">'+t[1]+' · '+cuenta[t[0]]+'</button>';}).join('')+'</div>';
+    if(!lista.length)h+='<div style="'+card+';color:#94a3b8">'+(f==='hoy'?'No hay cirugías para hoy.':f==='prox'?'No hay cirugías programadas.':'No hay cirugías anteriores.')+' Toca «Nuevo caso» para registrar una.</div>';
+    lista.forEach(function(k){
+      var c=ST.casos[k],d=c.datos||{},ec=estadoCI(c),et=etapa(c),fut=(d.fecha||'')>hoy,anu=c.estado==='ANULADO'||c.estado==='REPROGRAMADA';
+      h+='<div style="'+card+';cursor:pointer" onclick="pabCaso(\''+k+'\')"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+E(c.codigo||k)+'</b><span style="color:#94a3b8;font-size:12px">'+E(dmy(d.fecha))+(d.pabellon?' · Pabellón N° '+E(d.pabellon):'')+'</span></div><div style="font-size:14px;margin-top:2px">'+E(d.cirugia||'Cirugía sin nombre')+'</div><div style="color:#94a3b8;font-size:12px">'+E((d.paciente&&d.paciente.nombre)||'')+(d.solicita?' · solicita: '+E(d.solicita)+(d.solTipo?' ('+E(d.solTipo)+')':''):'')+'</div><div style="margin-top:5px">'+chip(et.t,et.c)+
+        (anu||fut?'':chip(ec.t,ec.c)+chip(c.pausaE?'Pausa equipamiento ✓':'Pausa equipamiento: pendiente',c.pausaE?'g':'a')+chip(c.pausaP?'Pausa paciente ✓':'Pausa paciente: pendiente',c.pausaP?'g':'a'))+'</div></div>';
     });
     o.innerHTML=h;
   }
+  window.pabFiltro=function(f){ST.filtro=f;pintarLista();};
   window.pabVerAnulados=function(){ST.verAnulados=!ST.verAnulados;pintarLista();};
 
   /* ---------- nuevo caso / datos ---------- */
   var EQ=[['c1','1° Cirujano'],['c2','2° Cirujano'],['alumno','Alumno ayudante'],['ayudante','Ayudante'],['tens','TENS pabellón'],['enf','Enfermero/a']];
+  function selH(id,ops,val,vacio){return '<select id="'+id+'" style="'+inp+'">'+(vacio?'<option value="">'+E(vacio)+'</option>':'')+ops.map(function(o){var v=Array.isArray(o)?o[0]:o,t=Array.isArray(o)?o[1]:o;return '<option value="'+E(v)+'"'+(String(val)===String(v)?' selected':'')+'>'+E(t)+'</option>';}).join('')+'</select>';}
   function formDatos(d,edit){
-    d=d||{};var p=d.paciente||{},e=d.equipo||{};
-    var h='<div style="'+card+'"><label style="'+lab+'">Fecha</label><input id="pFecha" type="date" style="'+inp+'" value="'+E(d.fecha||hoyIso())+'">'+
-      '<label style="'+lab+'">Paciente (nombre completo)</label><input id="pNom" style="'+inp+'" value="'+E(p.nombre||'')+'">'+
+    d=d||{};var p=d.paciente||{},e=d.equipo||{},ex=d.excl||{};
+    var h='<div oninput="pabPrev()" onchange="pabPrev()"><div style="'+card+'">'+
+      '<div style="font-size:12px;font-weight:800;margin:0 0 2px;color:#7dd3fc">Programación</div>'+
+      '<label style="'+lab+'">Fecha de la cirugía</label><input id="pFecha" type="date" style="'+inp+'" value="'+E(d.fecha||hoyIso())+'">'+
+      '<label style="'+lab+'">Pabellón</label>'+selH('pPab',[['1','Pabellón N° 1'],['2','Pabellón N° 2']],d.pabellon,'Elegir…')+
+      '<label style="'+lab+'">Quién solicita el pabellón</label><input id="pSol" style="'+inp+'" value="'+E(d.solicita||'')+'">'+
+      '<label style="'+lab+'">Tipo de solicitud</label>'+selH('pSolTipo',['Pregrado','Postgrado','Privado'],d.solTipo,'Elegir…')+
+      '<label style="'+lab+'">Instrumental que se usará (texto libre)</label><textarea id="pInstr" style="'+inp+';min-height:60px">'+E(d.instrumental||'')+'</textarea>'+
+      '<div style="font-size:12px;font-weight:800;margin:14px 0 2px;color:#7dd3fc">Paciente</div>'+
+      '<label style="'+lab+'">Nombre completo</label><input id="pNom" style="'+inp+'" value="'+E(p.nombre||'')+'">'+
       '<label style="'+lab+'">RUT</label><input id="pRut" style="'+inp+'" placeholder="12.345.678-5" value="'+E(p.rut?rutPuntos(p.rut):'')+'">'+
       '<label style="'+lab+'">Fecha de nacimiento</label><input id="pFn" type="date" style="'+inp+'" value="'+E(p.fnac||'')+'">'+
       '<label style="'+lab+'">N° de presupuesto</label><input id="pPpto" style="'+inp+'" value="'+E(d.ppto||'')+'">'+
-      '<label style="'+lab+'">Cirugía</label><input id="pCx" style="'+inp+'" value="'+E(d.cirugia||'')+'">'+
+      '<div style="margin-top:8px">¿Diabético? '+sn('pDm',d.dm)+'</div><div style="margin-top:6px">¿Hipertenso? '+sn('pHta',d.hta)+'</div>'+
+      '<label style="'+lab+'">Clasificación ASA</label>'+selH('pAsa',['I','II','III','IV'],d.asa,'Sin registrar')+
+      '<label style="display:block;margin:8px 0;font-size:13px"><input type="checkbox" id="pInest" '+(d.inestable==='SI'?'checked':'')+'> Paciente psicológicamente inestable</label>'+
+      '<label style="'+lab+'">Fecha de los exámenes preoperatorios</label><input id="pExF" type="date" style="'+inp+'" value="'+E(d.exFecha||'')+'">'+
+      '<label style="'+lab+'">HbA1c (%) · solo si es diabético</label><input id="pHb" inputmode="decimal" style="'+inp+'" value="'+E(d.hba1c||'')+'">'+
+      '<div style="font-size:12px;font-weight:800;margin:14px 0 2px;color:#7dd3fc">Cirugía</div>'+
+      '<label style="'+lab+'">Descripción de la cirugía</label><input id="pCx" style="'+inp+'" value="'+E(d.cirugia||'')+'">'+
+      '<label style="'+lab+'">Tipo (para clasificar)</label>'+selH('pTipo',TIPOS,d.tipoCx,'Elegir…')+
+      '<div id="gEstr" style="display:none"><label style="'+lab+'">N° de estructuras dentarias</label><input id="pNEstr" inputmode="numeric" style="'+inp+'" value="'+E(d.nEstr||'')+'"></div>'+
+      '<div id="gImp" style="display:none"><label style="'+lab+'">N° de implantes</label>'+selH('pNImp',['1','2','3','4','5','6'],d.nImp||'1')+'<div style="margin-top:6px">Con injerto óseo o reconstrucción '+sn('pInj',d.injerto)+'</div></div>'+
+      '<div id="gOtro" style="display:none"><label style="'+lab+'">Complejidad (la define el docente)</label>'+selH('pCompl',COMPL,d.complOtro,'Elegir…')+'</div>'+
+      '<div style="margin-top:6px">Con PRF '+sn('pPrf',d.prf)+'</div>'+
+      '<label style="'+lab+'">Otras cirugías medianas en la misma sesión (cantidad)</label><input id="pExtra" inputmode="numeric" style="'+inp+'" value="'+E(d.extraMed||'')+'">'+
+      '<label style="'+lab+'">Tubos de sangre · tapa roja</label><input id="pTR" inputmode="numeric" style="'+inp+'" value="'+E(d.tubosRoja||'')+'">'+
+      '<label style="'+lab+'">Tubos de sangre · tapa blanca</label><input id="pTB" inputmode="numeric" style="'+inp+'" value="'+E(d.tubosBlanca||'')+'">'+
+      '<label style="'+lab+'">Duración estimada (minutos)</label><input id="pDur" inputmode="numeric" style="'+inp+'" value="'+E(d.durEst||'')+'"><div id="pDurHint" style="font-size:11px;color:#94a3b8;margin-top:3px"></div>'+
       '<label style="'+lab+'">Tipo de anestesia</label><input id="pAn" style="'+inp+'" value="'+E(d.anestesia||'')+'">'+
+      '<div style="font-size:12px;font-weight:800;margin:14px 0 2px;color:#7dd3fc">Criterios de exclusión del protocolo · marcar si corresponde</div>'+
+      EXCL.map(function(q){return '<label style="display:block;margin:5px 0;font-size:13px"><input type="checkbox" id="pEx_'+q[0]+'" '+(ex[q[0]]?'checked':'')+'> '+E(q[1])+'</label>';}).join('')+
       '<div style="font-size:12px;font-weight:800;margin:14px 0 2px;color:#7dd3fc">Equipo quirúrgico</div>';
     EQ.forEach(function(q){h+='<label style="'+lab+'">'+q[1]+'</label><input id="pEq_'+q[0]+'" style="'+inp+'" value="'+E(e[q[0]]||'')+'">';});
-    h+='<div style="margin-top:12px"><button style="'+btnP+'" onclick="pabGuardarDatos('+(edit?'true':'false')+')">'+(edit?'Guardar cambios':'Crear caso')+'</button></div></div>';
+    h+='<div style="margin-top:12px"><button style="'+btnP+'" onclick="pabGuardarDatos('+(edit?'true':'false')+')">'+(edit?'Guardar cambios':'Crear caso')+'</button></div></div>'+
+      '<div id="pPrev"></div></div>';
+    setTimeout(function(){window.pabPrev();},40);
     return h;
   }
+  function leerCampos(){
+    var g=function(i){var e=$(i);return e?String(e.value||'').trim():'';};
+    var eq={};EQ.forEach(function(q){var v=g('pEq_'+q[0]);if(v)eq[q[0]]=v;});
+    var ex={};EXCL.forEach(function(q){var e=$('pEx_'+q[0]);if(e&&e.checked)ex[q[0]]=true;});
+    var tipo=g('pTipo');
+    return {fecha:g('pFecha')||hoyIso(),pabellon:g('pPab'),solicita:g('pSol'),solTipo:g('pSolTipo'),instrumental:g('pInstr'),
+      paciente:{nombre:g('pNom'),rut:g('pRut'),fnac:g('pFn')},ppto:g('pPpto'),dm:rv('pDm'),hta:rv('pHta'),asa:g('pAsa'),inestable:($('pInest')&&$('pInest').checked)?'SI':'NO',
+      exFecha:g('pExF'),hba1c:g('pHb'),cirugia:g('pCx'),tipoCx:tipo,nEstr:tipo==='ab'?g('pNEstr'):'',nImp:tipo==='imp'?g('pNImp'):'',injerto:tipo==='imp'?rv('pInj'):'',complOtro:tipo==='otro'?g('pCompl'):'',
+      prf:rv('pPrf'),extraMed:g('pExtra'),tubosRoja:g('pTR'),tubosBlanca:g('pTB'),durEst:g('pDur'),anestesia:g('pAn'),excl:ex,equipo:eq};
+  }
+  window.pabPrev=function(){
+    if(!$('pTipo'))return;
+    var t=$('pTipo').value;$('gEstr').style.display=t==='ab'?'block':'none';$('gImp').style.display=t==='imp'?'block':'none';$('gOtro').style.display=t==='otro'?'block':'none';
+    var d=leerCampos(),dm=durMedia(t);$('pDurHint').textContent=dm?'Promedio real de '+dm.n+' cirugías de este tipo: '+dm.avg+' min.':'Aún no hay suficientes cirugías registradas de este tipo para sugerir un promedio.';
+    var pv=$('pPrev');if(pv)pv.innerHTML=cardRiesgo({datos:d,ing:ST.caso&&ST.id&&ST.view==='caso'?ST.caso.ing:null});
+  };
   function leerDatos(){
-    var rn=rutNorm($('pRut').value);if(!rn||!rn.ok)throw new Error('El RUT del paciente no es válido.');
-    var nom=$('pNom').value.trim();if(nom.length<5)throw new Error('Indique el nombre completo del paciente.');
-    var fn=$('pFn').value,ed=edadDe(fn);if(ed==null||ed<0||ed>120)throw new Error('La fecha de nacimiento no es válida.');
-    var cx=$('pCx').value.trim();if(!cx)throw new Error('Indique la cirugía.');
-    var eq={};EQ.forEach(function(q){var v=$('pEq_'+q[0]).value.trim();if(v)eq[q[0]]=v;});
-    return {fecha:$('pFecha').value||hoyIso(),paciente:{nombre:nom,rut:rn.rut,fnac:fn},ppto:$('pPpto').value.trim(),cirugia:cx,anestesia:$('pAn').value.trim(),equipo:eq};
+    var d=leerCampos();
+    var rn=rutNorm(d.paciente.rut);if(!rn||!rn.ok)throw new Error('El RUT del paciente no es válido.');
+    if(d.paciente.nombre.length<5)throw new Error('Indique el nombre completo del paciente.');
+    var ed=edadDe(d.paciente.fnac);if(ed==null||ed<0||ed>120)throw new Error('La fecha de nacimiento no es válida.');
+    if(!d.pabellon)throw new Error('Elija el pabellón N° 1 o N° 2.');
+    if(d.solicita.length<3)throw new Error('Indique quién solicita el pabellón.');
+    if(!d.solTipo)throw new Error('Elija el tipo de solicitud: pregrado, postgrado o privado.');
+    if(!d.cirugia)throw new Error('Describa la cirugía.');
+    if(!d.tipoCx)throw new Error('Elija el tipo de cirugía para poder clasificarla.');
+    if(d.tipoCx==='otro'&&!d.complOtro)throw new Error('Elija la complejidad de la cirugía (la define el docente).');
+    if(!d.dm||!d.hta)throw new Error('Marque si el paciente es diabético y si es hipertenso.');
+    d.paciente.rut=rn.rut;return d;
   }
   window.pabNuevo=function(){var o=ov();o.innerHTML=cab('Nuevo caso','pabVolver()')+formDatos(null,false);};
   window.pabVolver=function(){ST.view='lista';if(ST.offCaso){ST.offCaso();ST.offCaso=null;}pintarLista();};
@@ -30410,28 +30587,38 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
 
   /* ---------- caso con pestañas ---------- */
   window.pabCaso=function(id,tab){
-    ST.id=id;ST.tab=tab||'datos';ST.view='caso';
+    ST.id=id;ST.tab=tab||'datos';ST.view='caso';ST.draft={};ST.otra=false;ST.cxExtra=0;
     if(ST.offCaso){ST.offCaso();ST.offCaso=null;}
     ST.pintado=false;var ref=R('casos/'+id),fn=function(s){ST.caso=s.val();if(ST.view==='caso'&&ST.id===id&&!ST.pintado){ST.pintado=true;pintarCaso();}};
     ref.on('value',fn);ST.offCaso=function(){ref.off('value',fn);};
     R('firmas/'+id).once('value').then(function(s){ST.firmas=s.val()||{};});
   };
   function tabs(){
-    var T=[['datos','Datos'],['ci','Consentimiento'],['pe','Pausa equipamiento'],['pp','Pausa paciente']];
-    return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+T.map(function(t){return '<button style="'+btn+';'+(ST.tab===t[0]?'background:#0891b2':'')+'" onclick="pabTab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>';
+    var T=[['datos','Datos'],['ing','Ingreso'],['ci','Consentimiento'],['pe','Pausa equipamiento'],['pp','Pausa paciente'],['cx','Cirugía'],['alta','Alta']];
+    var c=ST.caso||{},rep=c.estado==='REPROGRAMADA';
+    return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+T.map(function(t){return '<button style="'+btn+';'+(ST.tab===t[0]?'background:#0891b2':'')+'" onclick="pabTab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+
+      (c.estado==='ANULADO'?'':'<button style="'+btn+';background:#475569" onclick="pabTab(\'repro\')">'+(rep?'Reprogramación':'Reprogramar')+'</button>')+'</div>';
   }
   window.pabTab=function(t){ST.tab=t;ST.editando=false;pintarCaso();};
-  function pintarCaso(){
+  function guardarBorrador(){
+    var o=$('pabOv');if(!o)return;ST.draft=ST.draft||{};
+    o.querySelectorAll('input[id],textarea[id],select[id]').forEach(function(e){if(/^(ing|cx\d*|al|rp|an)_/.test(e.id)||e.id==='cxIni'||e.id==='cxFin'){if(e.type==='radio'||e.type==='checkbox')return;ST.draft[e.id]=e.value;}});
+  }
+  function restaurarBorrador(){
+    var d=ST.draft||{};Object.keys(d).forEach(function(k){var e=$(k);if(e&&d[k]!=null&&d[k]!=='')e.value=d[k];});
+  }
+  function pintarCaso(keep){
     var c=ST.caso,o=ov();if(!c){o.innerHTML=cab('Caso','pabVolver()')+'<div style="'+card+'">Cargando…</div>';return;}
-    var d=c.datos||{};
-    var h=cab(E(c.codigo)+' · '+E(d.cirugia||''),'pabVolver()')+'<div style="color:#94a3b8;font-size:12px;margin-bottom:2px">'+E((d.paciente&&d.paciente.nombre)||'')+(c.estado==='ANULADO'?' · '+chip('ANULADO','r'):'')+'</div>'+tabs();
-    if(ST.tab==='datos')h+=tabDatos(c);else if(ST.tab==='ci')h+=tabCI(c);else if(ST.tab==='pe')h+=tabPE(c);else h+=tabPP(c);
-    o.innerHTML=h;
+    if(keep!==false)guardarBorrador();
+    var d=c.datos||{},et=etapa(c);
+    var h=cab(E(c.codigo)+' · '+E(d.cirugia||''),'pabVolver()')+'<div style="color:#94a3b8;font-size:12px;margin-bottom:2px">'+E((d.paciente&&d.paciente.nombre)||'')+' · '+E(dmy(d.fecha))+(d.pabellon?' · Pabellón N° '+E(d.pabellon):'')+' · '+chip(et.t,et.c)+'</div>'+tabs();
+    if(ST.tab==='datos')h+=tabDatos(c);else if(ST.tab==='ing')h+=tabIng(c);else if(ST.tab==='ci')h+=tabCI(c);else if(ST.tab==='pe')h+=tabPE(c);else if(ST.tab==='pp')h+=tabPP(c);else if(ST.tab==='cx')h+=tabCx(c);else if(ST.tab==='alta')h+=tabAlta(c);else if(ST.tab==='repro')h+=tabRepro(c);
+    o.innerHTML=h;restaurarBorrador();
     if(ST.tab==='ci'&&!c.ci)iniciarPads(['fPac','fDoc','fTest']);
     if(ST.tab==='ci'&&c.ci&&c.ci.estado==='ACEPTA')iniciarPads(['fRev']);
   }
   function tabDatos(c){
-    var h=formDatos(c.datos,true);
+    var h=cardRiesgo(c)+formDatos(c.datos,true);
     h+='<div style="'+card+'"><div style="font-size:12px;color:#94a3b8">Creado por '+E((c.creado&&c.creado.por)||'')+' · '+fHora(c.creado&&c.creado.en)+'</div>';
     if(c.estado!=='ANULADO')h+='<button style="'+btn+';background:#7f1d1d;margin-top:8px" onclick="pabAnular()">Anular este caso</button>';
     h+='</div>';return h;
@@ -30448,7 +30635,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     var d=c.datos||{},p=d.paciente||{},ci=c.ci,ed=edadDe(p.fnac);
     if(ci)return vistaCI(c);
     var menor=ed!=null&&ed<18;
-    var h='<div style="'+card+'"><div style="font-size:12px;color:#94a3b8">'+E(TEXTOS[TEXTO_ACTUAL].anexo)+' · '+E(TEXTOS[TEXTO_ACTUAL].titulo)+' · texto '+TEXTO_ACTUAL+'</div>'+
+    var h=(d.fecha&&d.fecha>hoyIso()?'<div style="background:rgba(251,191,36,.13);border-left:4px solid #fcd34d;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px">Este consentimiento se firma el día de la cirugía ('+E(dmy(d.fecha))+'). Puedes seguir, pero lo habitual es hacerlo ese día.</div>':'')+'<div style="'+card+'"><div style="font-size:12px;color:#94a3b8">'+E(TEXTOS[TEXTO_ACTUAL].anexo)+' · '+E(TEXTOS[TEXTO_ACTUAL].titulo)+' · texto '+TEXTO_ACTUAL+'</div>'+
       '<label style="'+lab+'">Dr.(a) tratante</label><input id="cDoc" style="'+inp+'" value="'+E((d.equipo&&d.equipo.c1)||'')+'">'+
       '<label style="'+lab+'">Diagnóstico</label><input id="cDiag" style="'+inp+'">'+
       '<label style="'+lab+'">Procedimiento quirúrgico (sin abreviaturas)</label><input id="cProc" style="'+inp+'" value="'+E(d.cirugia||'')+'">'+
@@ -30584,7 +30771,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function rv(name){var x=document.querySelector('input[name="'+name+'"]:checked');return x?x.value:'';}
   function tabPE(c){
     var p=c.pausaE||{items:[]};
-    var h='<div style="'+card+'"><div style="font-size:14px;font-weight:800">Pausa de seguridad · check list · Cirugía segura</div><div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Criterios de entrada · Pabellón</div>';
+    var h='<div style="'+card+'"><div style="font-size:14px;font-weight:800">Pausa de seguridad · check list · Cirugía segura</div><div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Criterios de entrada · Pabellón. Se aplica el día anterior a la cirugía o unas horas antes.</div>';
     CHECK_ENTRADA.forEach(function(t,i){h+='<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,.08)"><div style="font-size:13px;margin-bottom:3px">'+E(t)+'</div>'+sn('pe'+i,(p.items||[])[i],true)+'</div>';});
     h+='<label style="'+lab+'">Observaciones</label><textarea id="peObs" style="'+inp+';min-height:60px">'+E(p.obs||'')+'</textarea><label style="'+lab+'">Responsable de aplicación de la pausa</label><input id="peResp" style="'+inp+'" value="'+E(p.resp||yo())+'">'+
       (p.en?'<div style="font-size:11px;color:#94a3b8;margin-top:6px">Última vez guardada: '+fHora(p.en)+' · '+E(p.por||'')+'</div>':'')+
@@ -30602,7 +30789,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function fila(k,t,ph,v){v=v||{};return '<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,.08)"><div style="font-size:13px;margin-bottom:3px">'+E(t)+'</div>'+sn('pp_'+k,v.r)+'<input id="pp_'+k+'_t" placeholder="'+E(ph)+'" style="'+inp+';margin-top:4px" value="'+E(v.t||'')+'"></div>';}
   function tabPP(c){
     var p=c.pausaP||{},d=c.datos||{},e=d.equipo||{},ci=c.ci,conOk=ci&&ci.estado==='ACEPTA';
-    var h='<div style="'+card+'"><div style="font-size:14px;font-weight:800">Pausa de seguridad Pabellón CSUSS</div>'+
+    var h='<div style="'+card+'"><div style="font-size:14px;font-weight:800">Pausa de seguridad Pabellón CSUSS</div><div style="font-size:12px;color:#94a3b8">Se aplica con el paciente ya en el sillón, antes de la incisión.</div>'+
       '<div style="font-size:12px;color:#7dd3fc;font-weight:800;margin:10px 0 2px">Identificación del paciente e información general</div>'+
       '<div style="font-size:13px">Fecha: <b>'+E(d.fecha||'')+'</b> · N° presupuesto: <b>'+E(d.ppto||'—')+'</b></div><div style="font-size:13px">Paciente: <b>'+E((d.paciente||{}).nombre||'')+'</b></div><div style="font-size:13px">Cirugía: <b>'+E(d.cirugia||'')+'</b> · Anestesia: <b>'+E(d.anestesia||'—')+'</b></div>'+
       '<div style="font-size:12px;color:#7dd3fc;font-weight:800;margin:12px 0 2px">Chequeo preoperatorio</div>'+
@@ -30629,10 +30816,229 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     R('casos/'+ST.id+'/pausaP').set(v).then(function(){return evento(ST.id,'PAUSA_PACIENTE','');}).then(function(){aviso('Pausa guardada.');}).catch(function(e){aviso('No se pudo guardar: '+(e&&e.message||e),true);});
   };
 
+  /* ---------- controles de signos ---------- */
+  function vsFila(p,dm,v,conObs){
+    v=v||{};var x='width:100%;padding:9px;border-radius:8px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:14px;box-sizing:border-box';
+    var cel=function(id,lbl,val,mode){return '<div><div style="font-size:10px;color:#94a3b8;font-weight:700">'+lbl+'</div><input id="'+p+'_'+id+'" '+(mode==='t'?'type="time"':'inputmode="decimal"')+' style="'+x+'" value="'+E(val==null?'':val)+'" oninput="pabPam(\''+p+'\')"></div>';};
+    return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;align-items:end">'+cel('h','Hora',v.hora||hm(),'t')+cel('s','PA sistólica',v.s)+cel('d','PA diastólica',v.d)+
+      '<div><div style="font-size:10px;color:#94a3b8;font-weight:700">PAM</div><div id="'+p+'_pam" style="padding:9px;font-size:14px;color:#7dd3fc">'+E(v.pam||'—')+'</div></div>'+cel('fc','FC',v.fc)+cel('sp','Sat. O2 %',v.spo2)+(dm?cel('hg','HGT mg/dl',v.hgt):'')+'</div>'+
+      (conObs?'<input id="'+p+'_ob" placeholder="Observación o decisión del docente (opcional)" style="'+inp+';margin-top:6px" value="'+E(v.obs||'')+'">':'');
+  }
+  window.pabPam=function(p){var s=num(($(p+'_s')||{}).value),d=num(($(p+'_d')||{}).value),e=$(p+'_pam');if(e)e.textContent=pamCalc(s,d)||'—';};
+  function leerVS(p,dm,hgReq){
+    var g=function(id){var e=$(p+'_'+id);return e?e.value.trim():'';};
+    var s=num(g('s')),d=num(g('d')),fc=num(g('fc')),sp=num(g('sp')),hg=dm?num(g('hg')):null,hora=g('h');
+    if(!hora)throw new Error('Indique la hora del control.');
+    if(s==null||d==null)throw new Error('Falta la presión arterial (sistólica y diastólica).');
+    if(s<60||s>300||d<30||d>200||d>=s)throw new Error('Revise la presión arterial: los valores no parecen correctos.');
+    if(fc==null||fc<20||fc>250)throw new Error('Revise la frecuencia cardíaca.');
+    if(sp==null||sp<50||sp>100)throw new Error('Revise la saturación de oxígeno (50 a 100).');
+    if(dm){if(hgReq&&hg==null)throw new Error('Paciente diabético: falta el HGT.');if(hg!=null&&(hg<20||hg>700))throw new Error('Revise el HGT.');}
+    var v={hora:hora,ms:msDe(hora),s:s,d:d,pam:pamCalc(s,d),fc:fc,spo2:sp,por:yo(),en:TS()};
+    if(hg!=null)v.hgt=hg;var ob=g('ob');if(ob)v.obs=ob;return v;
+  }
+  function vsResumen(v,dm){return E(v.hora)+' · PA '+v.s+'/'+v.d+' (PAM '+v.pam+') · FC '+v.fc+' · Sat '+v.spo2+'%'+(v.hgt!=null?' · HGT '+v.hgt:'');}
+  function fueraDeCaso(msg){return '<div style="'+card+'">'+msg+'</div>';}
+  function cuenta(ms,txt){return '<span class="pabCd" data-ms="'+ms+'" data-t="'+E(txt)+'"></span>';}
+  setInterval(function(){document.querySelectorAll('.pabCd').forEach(function(e){var ms=+e.getAttribute('data-ms'),df=Math.round((ms-Date.now())/1000),a=Math.abs(df),t=pad2(Math.floor(a/60))+':'+pad2(a%60);e.textContent=df>0?'en '+t:'ya toca ('+t+' de atraso)';e.style.color=df>0?'#7dd3fc':'#fcd34d';});},1000);
+
+  /* ---------- ingreso ---------- */
+  var ENT_SN=[['hta','HTA'],['dm2','DM2'],['arr','Arritmias'],['cig','Cigarrillos'],['alc','Alcohol'],['epi','Epilepsia'],['cany','Complicación con anestesia dental'],['dro','Droga']];
+  var ENT_PRE=[['rx','Radiografía (RX)'],['pase','Pases médicos'],['bio','Biopsia'],['pro','Prótesis']];
+  function tabIng(c){
+    var d=c.datos||{},dm=d.dm==='SI',e=ingEstado(c),h=cardRiesgo(c);
+    h+='<div style="'+card+'"><div style="font-size:14px;font-weight:800">Control de ingreso</div><div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Al llegar el paciente: presión arterial, frecuencia cardíaca y saturación'+(dm?', y HGT por ser diabético':'')+'. Criterio del protocolo: PA hasta 140/90, saturación sobre 90%'+(dm?', HGT hasta 150':'')+'.</div>';
+    e.arr.forEach(function(a,i){h+='<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,.08)"><div style="font-size:13px"><b>Toma '+(i+1)+'</b> · '+vsResumen(a.v,dm)+'</div><div style="font-size:11px;color:#64748b">Registró '+E(a.v.por||'')+'</div>'+banners(a.h)+(a.h.length?'':'<div style="font-size:12px;color:#6ee7b7">Dentro de los criterios.</div>')+'</div>';});
+    var dec=e.decision;
+    if(e.apto)h+='<div style="background:rgba(52,211,153,.13);border-left:4px solid #6ee7b7;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px">Cumple los criterios de ingreso. Puede pasar a cirugía.<br><button style="'+btnP+';margin-top:6px" onclick="pabTab(\'cx\')">Ir a Cirugía</button></div>';
+    else if(e.n&&!e.noApto&&!(dec&&dec.tipo)){var ms=e.last.v.ms+CRIT.repMin*60000;h+='<div style="background:rgba(251,191,36,.13);border-left:4px solid #fcd34d;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px">Siguiente control a las <b>'+hm(ms)+'</b> ('+cuenta(ms,'')+'). Toma '+(e.n+1)+' de 3.'+(e.azul?'<br><button style="'+btn+';margin-top:6px;background:#7f1d1d" onclick="pabTab(\'repro\')">Suspender y reprogramar</button>':'')+'</div>';}
+    if(e.noApto&&!(dec&&dec.tipo))h+='<div style="background:rgba(251,113,133,.15);border-left:4px solid #fda4af;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px">Después de 3 tomas no se cumple el criterio de ingreso. El protocolo indica suspender la cirugía; puede reprogramarse.<div style="margin-top:6px"><button style="'+btn+';background:#7f1d1d" onclick="pabTab(\'repro\')">Suspender y reprogramar</button><button style="'+btn+'" onclick="pabAutoriza()">Continúa con autorización del docente</button></div></div>';
+    if(dec&&dec.tipo==='AUTORIZA')h+='<div style="font-size:13px;color:#fcd34d;margin:6px 0">Continúa con autorización de '+E(dec.docente)+' ('+fHora(dec.en)+').</div>';
+    if((!e.apto&&!(dec&&dec.tipo==='AUTORIZA'))||e.n===0||ST.otra){
+      h+='<div style="font-size:12px;font-weight:800;margin:10px 0 4px">'+(e.n?'Registrar toma '+(e.n+1):'Registrar el primer control')+'</div>'+vsFila('ing',dm,{},false)+'<div style="margin-top:8px"><button style="'+btnP+'" onclick="pabGuardarToma()">Guardar toma</button></div>';
+    } else h+='<div style="margin-top:6px"><button style="'+btn+'" onclick="pabOtraToma()">Registrar otra toma</button></div>';
+    h+='</div>';
+    h+=entrevista(c);
+    return h;
+  }
+  window.pabOtraToma=function(){ST.otra=true;pintarCaso();};
+  window.pabGuardarToma=function(){
+    var c=ST.caso,dm=(c.datos||{}).dm==='SI',e=ingEstado(c),v;
+    try{v=leerVS('ing',dm,true);}catch(er){return aviso(er.message,true);}
+    var k='t'+pad2(e.n+1);
+    R('casos/'+ST.id+'/ing/tomas/'+k).set(v).then(function(){return evento(ST.id,'INGRESO_TOMA',(e.n+1)+': '+v.s+'/'+v.d+' FC '+v.fc+' SAT '+v.spo2+(v.hgt!=null?' HGT '+v.hgt:''));}).then(function(){ST.draft={};ST.otra=false;aviso('Toma guardada.');pintarCaso(false);}).catch(function(er){aviso('No se pudo guardar: '+(er&&er.message||er),true);});
+  };
+  window.pabAutoriza=function(){
+    var n=prompt('Nombre del docente que autoriza continuar con la cirugía:');if(n==null)return;if(n.trim().length<4)return aviso('Escriba el nombre del docente.',true);
+    R('casos/'+ST.id+'/ing/decision').set({tipo:'AUTORIZA',docente:n.trim(),por:yo(),en:TS()}).then(function(){return evento(ST.id,'INGRESO_AUTORIZA',n.trim());}).then(function(){aviso('Autorización registrada.');pintarCaso(false);}).catch(function(er){aviso('No se pudo guardar: '+(er&&er.message||er),true);});
+  };
+  function entrevista(c){
+    var en=(c.ing&&c.ing.entrevista)||{},h='<div style="'+card+'"><div style="font-size:14px;font-weight:800">Entrevista de enfermería · cirugía menor</div><div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Antecedentes personales y chequeo preoperatorio</div>';
+    ENT_SN.forEach(function(q){h+='<div style="padding:5px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13px">'+E(q[1])+'<br>'+sn('in_'+q[0],en[q[0]])+'</div>';});
+    h+='<label style="'+lab+'">Alergias</label><input id="inAler" style="'+inp+'" value="'+E(en.alergias||'')+'"><label style="'+lab+'">Medicamentos de uso habitual</label><input id="inMed" style="'+inp+'" value="'+E(en.medic||'')+'">'+
+      '<label style="'+lab+'">Pieza o cuadrante a intervenir</label><input id="inPieza" style="'+inp+'" value="'+E(en.pieza||'')+'">';
+    ENT_PRE.forEach(function(q){h+='<div style="padding:5px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13px">'+E(q[1])+'<br>'+sn('inp_'+q[0],en['p_'+q[0]])+'</div>';});
+    h+='<div style="font-size:13px;margin-top:6px">Consentimiento informado: '+(c.ci&&c.ci.estado==='ACEPTA'?chip('firmado','g'):chip('pendiente','a'))+'</div>'+
+      (en.en?'<div style="font-size:11px;color:#94a3b8;margin-top:6px">Última vez guardada: '+fHora(en.en)+' · '+E(en.por||'')+'</div>':'')+
+      '<div style="margin-top:10px"><button style="'+btnP+'" onclick="pabGuardarEnt()">Guardar entrevista</button></div></div>';
+    return h;
+  }
+  window.pabGuardarEnt=function(){
+    var v={};ENT_SN.forEach(function(q){v[q[0]]=rv('in_'+q[0]);});ENT_PRE.forEach(function(q){v['p_'+q[0]]=rv('inp_'+q[0]);});
+    if(Object.keys(v).some(function(k){return !v[k];}))return aviso('Falta marcar Sí o No en algunos puntos.',true);
+    v.alergias=$('inAler').value.trim();v.medic=$('inMed').value.trim();v.pieza=$('inPieza').value.trim();v.por=yo();v.en=TS();
+    R('casos/'+ST.id+'/ing/entrevista').set(v).then(function(){return evento(ST.id,'ENTREVISTA','');}).then(function(){aviso('Entrevista guardada.');}).catch(function(er){aviso('No se pudo guardar: '+(er&&er.message||er),true);});
+  };
+
+  /* ---------- cirugía ---------- */
+  function puedeCx(c){var e=ingEstado(c);return e.apto||(e.decision&&e.decision.tipo==='AUTORIZA');}
+  function tabCx(c){
+    var d=c.datos||{},dm=d.dm==='SI',cx=c.cx||{},v=vigilancia(c),h=cardRiesgo(c);
+    if(!puedeCx(c))return h+fueraDeCaso('Primero se registra el control de ingreso, y debe cumplir los criterios del protocolo (pestaña Ingreso).');
+    if(!cx.inicio){
+      return h+'<div style="'+card+'"><div style="font-size:14px;font-weight:800">Iniciar cirugía</div><label style="'+lab+'">Hora de inicio</label><input id="cxIni" type="time" style="'+inp+'" value="'+hm()+'"><div style="margin-top:10px"><button style="'+btnP+'" onclick="pabIniciarCx()">Iniciar cirugía</button></div></div>';
+    }
+    var ctr=cx.controles||{},ks=Object.keys(ctr).sort(),sv=ks.length,filas=Math.max(3,sv)+(ST.cxExtra||0);
+    var ultimo=sv?ctr[ks[sv-1]].ms:cx.inicio,prox=ultimo+v.intervalo*60000;
+    h+='<div style="'+card+'"><div style="font-size:14px;font-weight:800">Durante la cirugía</div><div style="font-size:12px;color:#94a3b8">Inicio '+E(cx.inicioHora)+(cx.termino?' · término '+E(cx.terminoHora)+' · duración '+cx.durMin+' min':'')+'</div>'+
+      (cx.termino?'':'<div style="font-size:13px;margin:6px 0">Próximo control sugerido a las <b>'+hm(prox)+'</b> ('+cuenta(prox,'')+'), cada '+v.intervalo+' min según el nivel de vigilancia '+v.nivel+'.</div>');
+    for(var i=1;i<=filas;i++){
+      var k='c'+pad2(i),g=ctr[k];
+      if(g){var hh=hallazgos(g,dm,'cx');h+='<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,.08)"><div style="font-size:13px"><b>Control '+i+'</b> · '+vsResumen(g,dm)+'</div>'+(g.obs?'<div style="font-size:12px;color:#cbd5e1">'+E(g.obs)+'</div>':'')+'<div style="font-size:11px;color:#64748b">Registró '+E(g.por||'')+'</div>'+banners(hh)+'</div>';}
+      else if(!cx.termino)h+='<div style="padding:8px 0;border-top:1px solid rgba(255,255,255,.08)"><div style="font-size:12px;font-weight:800;margin-bottom:4px">Control '+i+'</div>'+vsFila('cx'+i,dm,{},true)+'<div style="margin-top:6px"><button style="'+btnP+'" onclick="pabGuardarCtl('+i+')">Guardar control '+i+'</button></div></div>';
+    }
+    if(!cx.termino)h+='<div style="margin-top:8px"><button style="'+btn+'" onclick="pabMasCtl()">+ Agregar control</button></div>';
+    h+='</div>';
+    if(!cx.termino)h+='<div style="'+card+'"><div style="font-size:14px;font-weight:800">Terminar cirugía</div><label style="'+lab+'">Hora de término</label><input id="cxFin" type="time" style="'+inp+'" value="'+hm()+'"><div style="margin-top:10px"><button style="'+btnP+'" onclick="pabTerminarCx()">Terminar cirugía</button></div></div>';
+    h+=notasCx(c);
+    return h;
+  }
+  window.pabIniciarCx=function(){
+    var hh=$('cxIni').value;if(!hh)return aviso('Indique la hora de inicio.',true);
+    R('casos/'+ST.id+'/cx').update({inicio:msDe(hh),inicioHora:hh,por:yo()}).then(function(){return evento(ST.id,'CX_INICIO',hh);}).then(function(){aviso('Cirugía iniciada.');pintarCaso(false);}).catch(function(er){aviso('No se pudo guardar: '+(er&&er.message||er),true);});
+  };
+  window.pabMasCtl=function(){ST.cxExtra=(ST.cxExtra||0)+1;pintarCaso();};
+  window.pabGuardarCtl=function(i){
+    var c=ST.caso,dm=(c.datos||{}).dm==='SI',v;
+    try{v=leerVS('cx'+i,dm,false);}catch(er){return aviso(er.message,true);}
+    R('casos/'+ST.id+'/cx/controles/c'+pad2(i)).set(v).then(function(){return evento(ST.id,'CX_CONTROL',i+': '+v.s+'/'+v.d+' FC '+v.fc+' SAT '+v.spo2+(v.hgt!=null?' HGT '+v.hgt:''));}).then(function(){Object.keys(ST.draft||{}).forEach(function(k){if(k.indexOf('cx'+i+'_')===0)delete ST.draft[k];});aviso('Control guardado.');pintarCaso(false);}).catch(function(er){aviso('No se pudo guardar: '+(er&&er.message||er),true);});
+  };
+  window.pabTerminarCx=function(){
+    var c=ST.caso,cx=c.cx||{},hh=$('cxFin').value;if(!hh)return aviso('Indique la hora de término.',true);
+    var ms=msDe(hh);if(ms<=cx.inicio)ms+=86400000;var dur=Math.round((ms-cx.inicio)/60000);
+    if(dur<1||dur>720)return aviso('La hora de término no es coherente con el inicio.',true);
+    if(!Object.keys(cx.controles||{}).length&&!confirm('No hay controles registrados durante la cirugía. ¿Terminar de todos modos?'))return;
+    R('casos/'+ST.id+'/cx').update({termino:ms,terminoHora:hh,durMin:dur}).then(function(){return evento(ST.id,'CX_TERMINO',hh+' · '+dur+' min');}).then(function(){aviso('Cirugía terminada ('+dur+' min).');pintarCaso(false);}).catch(function(er){aviso('No se pudo guardar: '+(er&&er.message||er),true);});
+  };
+  function notasCx(c){
+    var cx=c.cx||{},an=cx.anest||{},ks=Object.keys(an).sort();
+    var h='<div style="'+card+'"><div style="font-size:14px;font-weight:800">Anestesia, evolución y valoración</div>';
+    ks.forEach(function(k){var a=an[k];h+='<div style="font-size:13px;padding:4px 0;border-top:1px solid rgba(255,255,255,.08)">'+E(a.hora)+' · '+E(a.tipo)+' · '+E(a.tubos)+' tubo(s)</div>';});
+    h+='<div style="display:grid;grid-template-columns:90px 1fr 80px;gap:6px;margin-top:6px"><input id="an_h" type="time" style="'+inp+'" value="'+hm()+'"><input id="an_t" placeholder="Tipo de anestesia" style="'+inp+'"><input id="an_n" inputmode="numeric" placeholder="N° tubos" style="'+inp+'"></div><button style="'+btn+';margin-top:6px" onclick="pabAddAnest()">+ Agregar anestesia</button>'+
+      '<label style="'+lab+'">Evolución de enfermería</label><textarea id="an_ev" style="'+inp+';min-height:70px">'+E(cx.evol||'')+'</textarea><label style="'+lab+'">Valoración del usuario</label><textarea id="an_va" style="'+inp+';min-height:60px">'+E(cx.valor||'')+'</textarea>'+
+      '<div style="margin-top:10px"><button style="'+btnP+'" onclick="pabGuardarNotas()">Guardar notas</button></div></div>';
+    return h;
+  }
+  window.pabAddAnest=function(){
+    var t=$('an_t').value.trim(),n=$('an_n').value.trim(),hh=$('an_h').value;if(!t||!n)return aviso('Indique el tipo de anestesia y el número de tubos.',true);
+    var k='a'+pad2(Object.keys((ST.caso.cx&&ST.caso.cx.anest)||{}).length+1);
+    R('casos/'+ST.id+'/cx/anest/'+k).set({hora:hh,tipo:t,tubos:n,por:yo(),en:TS()}).then(function(){return evento(ST.id,'CX_ANESTESIA',t+' x'+n);}).then(function(){pintarCaso(false);}).catch(function(er){aviso('No se pudo guardar: '+(er&&er.message||er),true);});
+  };
+  window.pabGuardarNotas=function(){
+    R('casos/'+ST.id+'/cx').update({evol:$('an_ev').value.trim(),valor:$('an_va').value.trim()}).then(function(){return evento(ST.id,'CX_NOTAS','');}).then(function(){aviso('Notas guardadas.');}).catch(function(er){aviso('No se pudo guardar: '+(er&&er.message||er),true);});
+  };
+
+  /* ---------- alta inmediata ---------- */
+  function tabAlta(c){
+    var d=c.datos||{},dm=d.dm==='SI',cx=c.cx||{},al=c.alta,h='';
+    if(!cx.termino)return fueraDeCaso('El control de alta se registra cuando la cirugía ya terminó, con el paciente sentado y vestido, antes de retirarse. Termina la cirugía en la pestaña Cirugía.');
+    if(al){var hh=hallazgos(al,dm,'alta');
+      return '<div style="'+card+'"><div style="font-size:14px;font-weight:800">Control de alta registrado</div><div style="font-size:13px;margin-top:4px">'+vsResumen(al,dm)+'</div>'+banners(hh)+
+        (al.estadoPac?'<div style="font-size:13px;margin-top:6px">Estado del paciente: '+E(al.estadoPac)+'</div>':'')+(al.decision?'<div style="font-size:13px;margin-top:4px">Decisión: '+E(al.decision)+(al.docente?' · '+E(al.docente):'')+'</div>':'')+
+        '<div style="font-size:12px;color:#94a3b8;margin-top:6px">Despide: '+E(al.despide||'')+' · registró '+E(al.por||'')+' · '+fHora(al.en)+'</div></div>';}
+    h+='<div style="'+card+'"><div style="font-size:14px;font-weight:800">Control de alta inmediata</div><div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Paciente sentado y vestido, antes de retirarse'+(dm?'. Por ser diabético, incluye HGT.':'.')+'</div>'+vsFila('al',dm,{},false)+
+      '<label style="'+lab+'">Estado del paciente (dolor, sangrado, observaciones)</label><textarea id="al_est" style="'+inp+';min-height:60px"></textarea>'+
+      '<label style="'+lab+'">Quién despide al paciente</label><input id="al_des" style="'+inp+'" value="'+E(yo())+'">'+
+      '<label style="'+lab+'">Si algún valor quedó fuera de criterio: decisión</label>'+selH('al_dec',['Se mantiene en observación','Se deriva','Se da de alta con autorización del docente'],'','No aplica')+
+      '<label style="'+lab+'">Docente que autoriza (si corresponde)</label><input id="al_doc" style="'+inp+'">'+
+      '<div style="margin-top:10px"><button style="'+btnP+'" onclick="pabGuardarAlta()">Guardar control de alta</button></div></div>';
+    return h;
+  }
+  window.pabGuardarAlta=function(){
+    var c=ST.caso,dm=(c.datos||{}).dm==='SI',v;
+    try{v=leerVS('al',dm,true);}catch(er){return aviso(er.message,true);}
+    var hh=hallazgos(v,dm,'alta'),dec=$('al_dec').value,doc=$('al_doc').value.trim();
+    if(bloquea(hh)&&!dec)return aviso('Hay valores fuera de criterio: elija la decisión (observación, derivación o alta con autorización).',true);
+    if(dec==='Se da de alta con autorización del docente'&&doc.length<4)return aviso('Escriba el nombre del docente que autoriza.',true);
+    v.estadoPac=$('al_est').value.trim();v.despide=$('al_des').value.trim()||yo();if(dec)v.decision=dec;if(doc)v.docente=doc;
+    R('casos/'+ST.id+'/alta').set(v).then(function(){return evento(ST.id,'ALTA',v.s+'/'+v.d+' FC '+v.fc+' SAT '+v.spo2+(dec?' · '+dec:''));}).then(function(){ST.draft={};aviso('Control de alta guardado.');pintarCaso(false);}).catch(function(er){aviso('No se pudo guardar: '+(er&&er.message||er),true);});
+  };
+
+  /* ---------- reprogramación ---------- */
+  var MOTIVOS=['Presión arterial elevada persistente (3 tomas)','Glicemia (HGT) fuera de criterio','Saturación de oxígeno bajo el criterio','Exámenes vencidos o faltantes, o sin pase médico','El paciente no se presentó','El profesional o estudiante avisó que el paciente no vendrá','Presión arterial en rango de crisis (Clave Azul)','Otro motivo clínico u operativo'];
+  function tabRepro(c){
+    var rp=c.repro;
+    if(rp){
+      var h='<div style="'+card+'"><div style="font-size:14px;font-weight:800">Cirugía reprogramada</div><div style="font-size:13px;margin-top:6px">Motivo: <b>'+E(rp.motivo)+'</b></div><div style="font-size:13px;margin-top:4px">'+E(rp.detalle)+'</div>'+
+        '<div style="font-size:12px;color:#94a3b8;margin-top:6px">Registró '+E(rp.por||'')+' · '+fHora(rp.en)+(rp.nuevaFecha?' · nueva fecha '+E(dmy(rp.nuevaFecha)):'')+'</div>'+
+        '<div style="margin-top:8px"><button style="'+btnP+'" onclick="pabPDFRepro()">Descargar reporte (PDF)</button></div></div>';
+      if(rp.nuevoId)h+='<div style="'+card+'">Caso nuevo creado: <button style="'+btn+'" onclick="pabCaso(\''+E(rp.nuevoId)+'\')">Abrir '+E(rp.nuevoCodigo||'')+'</button></div>';
+      else h+='<div style="'+card+'"><div style="font-size:13px;font-weight:800">Crear caso nuevo con estos datos</div><label style="'+lab+'">Nueva fecha</label><input id="rp_nf" type="date" style="'+inp+'" value="'+E(rp.nuevaFecha||'')+'"><div style="font-size:11px;color:#94a3b8;margin-top:4px">No se copian el consentimiento ni los controles: se vuelven a hacer el día de la cirugía.</div><div style="margin-top:8px"><button style="'+btnP+'" onclick="pabClonar()">Crear caso nuevo</button></div></div>';
+      return h;
+    }
+    var e=ingEstado(c),pre=-1;if(e.last&&bloquea(e.last.h)){var ks=e.last.h.map(function(x){return x.k;});var azPa=e.last.h.some(function(x){return x.k==='pa'&&x.n==='azul';});pre=azPa?6:ks.indexOf('pa')>=0?0:ks.indexOf('hgt')>=0?1:ks.indexOf('spo2')>=0?2:-1;}
+    var ops=MOTIVOS.map(function(m,i){return '<label style="display:block;margin:7px 0;font-size:13px"><input type="radio" name="rpM" value="'+i+'" '+(i===pre?'checked':'')+'> '+E(m)+'</label>';}).join('');
+    return '<div style="'+card+'"><div style="font-size:14px;font-weight:800">Reprogramar cirugía</div><div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Se puede reprogramar en cualquier momento, también antes de que llegue el paciente. El caso queda guardado completo.</div>'+ops+
+      '<label style="'+lab+'">Detalle (obligatorio)</label><textarea id="rp_det" style="'+inp+';min-height:80px" placeholder="Qué ocurrió y qué se acordó con el paciente o el profesional"></textarea>'+
+      '<label style="'+lab+'">Nueva fecha tentativa (opcional)</label><input id="rp_nf" type="date" style="'+inp+'">'+
+      '<div style="margin-top:10px"><button style="'+btnP+'" onclick="pabReprogramar()">Reprogramar y generar reporte</button></div></div>';
+  }
+  window.pabReprogramar=function(){
+    var m=document.querySelector('input[name=rpM]:checked'),det=($('rp_det').value||'').trim(),nf=$('rp_nf').value;
+    if(!m)return aviso('Elija el motivo.',true);if(det.length<8)return aviso('Escriba el detalle (mínimo 8 letras).',true);
+    var rp={motivo:MOTIVOS[+m.value],detalle:det,por:yo(),en:TS()};if(nf)rp.nuevaFecha=nf;
+    R('casos/'+ST.id).update({estado:'REPROGRAMADA',repro:rp}).then(function(){return evento(ST.id,'REPROGRAMADA',rp.motivo);}).then(function(){aviso('Cirugía reprogramada.');pintarCaso(false);}).catch(function(er){aviso('No se pudo guardar: '+(er&&er.message||er),true);});
+  };
+  window.pabClonar=function(){
+    var c=ST.caso,nf=$('rp_nf').value;if(!nf)return aviso('Indique la nueva fecha.',true);
+    var d=JSON.parse(JSON.stringify(c.datos||{}));d.fecha=nf;var año=new Date().getFullYear(),antes=ST.id;
+    R('contador/'+año).transaction(function(n){return (n||0)+1;}).then(function(t){
+      var n=t.snapshot.val(),cod='P-'+año+'-'+('0000'+n).slice(-4),ref=R('casos').push(),id=ref.key;
+      return ref.set({codigo:cod,estado:'ABIERTO',creado:{por:yo(),en:TS()},datos:d,vinculo:{desde:antes,codigoDesde:c.codigo}}).then(function(){return R('casos/'+antes+'/repro').update({nuevoId:id,nuevoCodigo:cod,nuevaFecha:nf});}).then(function(){return evento(id,'CREADO',cod+' (reprogramación de '+c.codigo+')');}).then(function(){aviso('Caso '+cod+' creado.');pintarCaso(false);});
+    }).catch(function(er){aviso('No se pudo crear: '+(er&&er.message||er),true);});
+  };
+  window.pabPDFRepro=function(){
+    var c=ST.caso,rp=c&&c.repro;if(!rp)return;
+    var J=(window.jspdf&&window.jspdf.jsPDF)||window.jsPDF;if(!J){aviso('No se pudo cargar el generador de PDF.',true);return;}
+    var d=c.datos||{},p=d.paciente||{},doc=new J({unit:'pt',format:'letter'}),W=612,M=50,y=0,dm=d.dm==='SI';
+    var tx=function(s,x,yy,o){doc.text(String(s==null?'':s),x,yy,o);};
+    var par=function(t,sz){doc.setFontSize(sz||10);var l=doc.splitTextToSize(String(t||''),W-2*M);l.forEach(function(r){if(y>720){doc.addPage();y=60;}tx(r,M,y);y+=14;});};
+    doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(15,60,90);tx('Centro de Salud USS - Valdivia',M,44);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);tx('Pabellón de cirugía menor',W-M,44,{align:'right'});
+    doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(30,30,30);tx('REPORTE DE REPROGRAMACIÓN DE CIRUGÍA',W/2,80,{align:'center'});
+    doc.setFont('helvetica','normal');doc.setFontSize(10);y=108;
+    par('Caso: '+c.codigo+'   ·   Fecha programada: '+dmy(d.fecha)+'   ·   Pabellón N° '+(d.pabellon||'—'));
+    par('Paciente: '+(p.nombre||'')+'   ·   RUT: '+rutPuntos(p.rut));
+    par('Cirugía: '+(d.cirugia||'')+'   ·   Solicita: '+(d.solicita||'')+(d.solTipo?' ('+d.solTipo+')':''));
+    y+=6;doc.setFont('helvetica','bold');par('Motivo de la reprogramación');doc.setFont('helvetica','normal');par(rp.motivo);y+=2;par(rp.detalle);
+    if(rp.nuevaFecha){y+=4;par('Nueva fecha tentativa: '+dmy(rp.nuevaFecha));}
+    var e=ingEstado(c);
+    if(e.n){y+=8;doc.setFont('helvetica','bold');par('Controles de ingreso registrados');doc.setFont('helvetica','normal');
+      e.arr.forEach(function(a,i){par('Toma '+(i+1)+' · '+a.v.hora+' · PA '+a.v.s+'/'+a.v.d+' (PAM '+a.v.pam+') · FC '+a.v.fc+' · Sat '+a.v.spo2+'%'+(a.v.hgt!=null?' · HGT '+a.v.hgt:'')+' · registró '+(a.v.por||''),9.5);});}
+    y+=6;doc.setFontSize(9);doc.setTextColor(90,100,110);tx('Registrado por '+(rp.por||'')+' el '+fHora(rp.en)+'.',M,y);y+=40;if(y>640){doc.addPage();y=80;}
+    var cx=W/2;
+    try{if(typeof firmaJefe!=='undefined'&&firmaJefe&&firmaJefe.img)doc.addImage(firmaJefe.img,'PNG',cx-150,y,140,48);}catch(er){}
+    try{if(typeof LM_TIMBRE!=='undefined')doc.addImage(LM_TIMBRE,'PNG',cx+10,y-4,100,46);}catch(er){}
+    y+=54;doc.setDrawColor(30,30,30);doc.setLineWidth(0.6);doc.line(cx-110,y,cx+110,y);y+=14;
+    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(20,20,20);tx('Patricio Baeza Aguilar',cx,y,{align:'center'});y+=13;
+    doc.setFont('helvetica','normal');doc.setFontSize(10);tx('Director Técnico',cx,y,{align:'center'});y+=12;doc.setFontSize(9);doc.setTextColor(90,100,110);tx('Centro de Salud USS - Valdivia',cx,y,{align:'center'});
+    doc.save('Reprogramacion_'+c.codigo+'.pdf');evento(ST.id,'DESCARGA_PDF_REPRO','');
+  };
+
   /* ---------- puntos de entrada ---------- */
   function inyectar(){
     var m=$('masBody');
-    if(m&&!$('pabMasBtn')){var w=document.createElement('div');w.style.marginTop='8px';w.innerHTML='<button id="pabMasBtn" class="btn-add" onclick="pabAbrir()" style="background:linear-gradient(135deg,#0e7490,#22d3ee)">🏥 Pabellón (consentimiento y pausas)</button>';m.appendChild(w);}
+    if(m&&!$('pabMasBtn')){var w=document.createElement('div');w.style.marginTop='8px';w.innerHTML='<button id="pabMasBtn" class="btn-add" onclick="pabAbrir()" style="background:linear-gradient(135deg,#0e7490,#22d3ee)">🏥 Pabellón (casos, consentimiento y controles)</button>';m.appendChild(w);}
   }
   setInterval(inyectar,1500);
   window._pabTest={rutNorm:rutNorm,edadDe:edadDe,TEXTOS:TEXTOS,setDb:function(d){_db=d;}};
