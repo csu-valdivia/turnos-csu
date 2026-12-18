@@ -1161,6 +1161,10 @@ body.gx-light .tccf button.si{color:#fff!important}
             <span class="rol-emoji">🎓</span>
             <span class="rol-txt"><span class="rol-label">Docente</span><span class="rol-sub">Acceso libre</span></span>
           </button>
+          <button class="rol-btn" onclick="pabAbrir()">
+            <span class="rol-emoji">🏥</span>
+            <span class="rol-txt"><span class="rol-label">Pabellón</span><span class="rol-sub">Casos y controles</span></span>
+          </button>
           <button class="rol-btn" onclick="ingresarRol('gerencia')">
             <span class="rol-emoji">💼</span>
             <span class="rol-txt"><span class="rol-label">Gerencia</span><span class="rol-sub">Requiere PIN</span></span>
@@ -2221,7 +2225,7 @@ window.addEventListener('online',function(){
 setInterval(function(){if(W)renderRanking();},60000);
 
 // ── CONSTANTES ──
-var SEDES={'Valdivia':'2715','Patagonia':'1234','Bellavista':'5678','Los Leones':'9012','Concepción':'3456'};
+var SEDES={'Valdivia':'5038','Patagonia':'1234','Bellavista':'5678','Los Leones':'9012','Concepción':'3456'};
 var DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 var AREAS=['Esterilización','Rayos','Pabellón','Dispensario 1','Dispensario 2'];
 (function(){try{var dl=document.createElement('datalist');dl.id='dlServicios';dl.innerHTML=AREAS.map(function(a){return '<option value="'+a+'">';}).join('');document.body.appendChild(dl);}catch(e){}})();
@@ -2912,18 +2916,65 @@ function detectarSemanaActual(){
   return ant?ant[0]:null;
 }
 
+
+// ── PIN de administración: se puede cambiar desde Admin (queda guardada solo una huella, no el número) ──
+window.pinAdminOk=function(pin,sede){
+  sede=sede||(typeof S!=='undefined'&&S)||'Valdivia';pin=String(pin==null?'':pin);
+  var ck='gesthor_pinh_'+sede;
+  function huella(p){return crypto.subtle.digest('SHA-256',new TextEncoder().encode('gesthor|'+sede+'|'+p)).then(function(x){return Array.prototype.map.call(new Uint8Array(x),function(c){return ('0'+c.toString(16)).slice(-2);}).join('');});}
+  var leer=new Promise(function(res){
+    var t=setTimeout(function(){res({fallo:true});},5000);
+    try{db.ref('sedes/'+sede+'/adminPinHash').once('value').then(function(s){clearTimeout(t);res({v:s.val()});},function(){clearTimeout(t);res({fallo:true});});}catch(e){clearTimeout(t);res({fallo:true});}
+  });
+  return leer.then(function(r){
+    var hash;
+    if(r.fallo){try{hash=localStorage.getItem(ck);}catch(e){hash=null;}}
+    else{hash=r.v;try{if(hash)localStorage.setItem(ck,hash);else localStorage.removeItem(ck);}catch(e){}}
+    if(hash)return huella(pin).then(function(h){return h===hash;});
+    return pin===String(SEDES[sede]||'');
+  });
+};
+window.pinCambiar=function(){
+  var sede=(typeof S!=='undefined'&&S)||'Valdivia';
+  var m=mkOverlay();var box=document.createElement('div');box.className='obox';box.style.textAlign='center';
+  box.innerHTML='<h3>🔑 Cambiar PIN de Admin</h3><div style="font-size:12px;color:rgba(255,255,255,.65);margin-bottom:8px">Cambia el PIN de Admin y el de Enfermero Jefe. El de Bodega / Mantención es el mismo PIN más la letra B.</div>';
+  var mk=function(ph){var i=document.createElement('input');i.type='password';i.inputMode='numeric';i.maxLength=4;i.placeholder=ph;i.className='pin-in';i.style.marginTop='8px';return i;};
+  var a=mk('PIN actual'),n1=mk('PIN nuevo (4 números)'),n2=mk('Repite el PIN nuevo');
+  var err=document.createElement('div');err.style.cssText='color:#fca5a5;font-size:12px;margin-top:8px;min-height:16px';
+  var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:12px';
+  row.appendChild(oBtn('Cancelar',function(){m.remove();}));
+  row.appendChild(pBtn('Guardar',function(){
+    err.textContent='';
+    if(!/^\d{4}$/.test(n1.value)){err.textContent='El PIN nuevo debe tener 4 números.';return;}
+    if(n1.value!==n2.value){err.textContent='Los dos PIN nuevos no coinciden.';return;}
+    if(n1.value===a.value){err.textContent='El PIN nuevo es igual al actual.';return;}
+    pinAdminOk(a.value,sede).then(function(ok){
+      if(!ok){err.textContent='El PIN actual no es correcto.';a.value='';return;}
+      return crypto.subtle.digest('SHA-256',new TextEncoder().encode('gesthor|'+sede+'|'+n1.value)).then(function(x){
+        var h=Array.prototype.map.call(new Uint8Array(x),function(c){return ('0'+c.toString(16)).slice(-2);}).join('');
+        return db.ref('sedes/'+sede+'/adminPinHash').set(h).then(function(){try{localStorage.setItem('gesthor_pinh_'+sede,h);}catch(e){}m.remove();alert('Listo: el PIN de Admin cambió. Avisa solo a quien deba tenerlo.');});
+      });
+    }).catch(function(e){err.textContent='No se pudo guardar: '+(e&&e.message||e);});
+  }));
+  box.appendChild(a);box.appendChild(n1);box.appendChild(n2);box.appendChild(err);box.appendChild(row);m.appendChild(box);document.body.appendChild(m);
+  setTimeout(function(){a.focus();},100);
+};
 // Ingreso por rol: Colaborador (libre), Enfermero Jefe (PIN admin), Operaciones (PIN bodega → solo Bodega)
 window.ingresarRol=function(rol){
-  var pinSede=String(SEDES['Valdivia']||'2715'); // PIN admin de la sede
+  var pinSede=String(SEDES['Valdivia']||'5038'); // PIN admin de la sede
   if(rol==='colaborador'){
     setSede('Valdivia');
     // Flujo normal del colaborador (elige su nombre en la app)
     return;
   }
   if(rol==='jefe'){
-    var pin=prompt('PIN de Enfermero Jefe:');
-    if(pin===null)return;
-    if(pin!==pinSede){alert('PIN incorrecto.');return;}
+    if(window._pinPasa!=='jefe'){
+      var pin=prompt('PIN de Enfermero Jefe:');
+      if(pin===null)return;
+      pinAdminOk(pin,'Valdivia').then(function(ok){if(!ok){alert('PIN incorrecto.');return;}window._pinPasa='jefe';ingresarRol('jefe');});
+      return;
+    }
+    window._pinPasa='';
     setSede('Valdivia');
     // Desbloquear el panel de administración automáticamente
     setTimeout(function(){
@@ -2954,9 +3005,13 @@ window.ingresarRol=function(rol){
     return;
   }
   if(rol==='operaciones'){
-    var pinB=prompt('PIN de Bodega / Mantención:');
-    if(pinB===null)return;
-    if(pinB!==(pinSede+'B')){alert('PIN incorrecto.');return;}
+    if(window._pinPasa!=='operaciones'){
+      var pinB=prompt('PIN de Bodega / Mantención:');
+      if(pinB===null)return;
+      (pinB.slice(-1)==='B'?pinAdminOk(pinB.slice(0,-1),'Valdivia'):Promise.resolve(false)).then(function(ok){if(!ok){alert('PIN incorrecto.');return;}window._pinPasa='operaciones';ingresarRol('operaciones');});
+      return;
+    }
+    window._pinPasa='';
     setSede('Valdivia');
     modoOperaciones=true;
     // Etapa 3: selector Bodega/Mantención. Por ahora entra a Bodega (comportamiento actual).
@@ -3000,7 +3055,7 @@ window.ingresarRol=function(rol){
 };
 var modoOperaciones=false;
 var modoRol=''; // '' | 'administrativo' | 'jefaOperaciones' | 'docente' | 'gerencia'
-// PIN de Jefa de Operaciones (distinto de Enfermero Jefe 2715 y Bodega 2715B)
+// PIN de Jefa de Operaciones (distinto del PIN de Enfermero Jefe y del de Bodega)
 var PIN_JEFA_OPERACIONES='1234c';
 // PIN de Gerencia (distinto de los demás roles). Puedes cambiarlo después si quieres.
 var PIN_GERENCIA='9910g';
@@ -12316,7 +12371,8 @@ document.getElementById('adminBtn').addEventListener('click',function(){
   var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:12px';
   row.appendChild(oBtn('Cancelar',function(){m.remove();}));
   var ok=pBtn('Entrar',function(){
-    if(pinIn.value===PIN){m.remove();p.classList.add('open');adminUnlocked=true;supervisorActivo='';supervisorAreas=[];renderPendientes();renderPendList();renderCambiosAdmin();renderAusenciasAdmin();renderLlList();renderEncList();renderCobList();renderClaveActual();renderCumpAdmin();renderHeatMap();updateQkSelects();initSupervisionAdmin();renderAnunciosAdmin();initHoraAvisoSelect();initPesosRanking();if(typeof renderClasifPersonal==='function')renderClasifPersonal();if(typeof renderPlanEstudio==='function')renderPlanEstudio();renderInduccionList();var _bpPin=document.getElementById('abrirBorradoresBtn');if(_bpPin)_bpPin.onclick=abrirPanelBorradores;var _db=document.getElementById('abrirDashboardBtn');if(_db)_db.onclick=abrirDashboardGestion;initKpiAdmin();var _di=document.getElementById('abrirDashInvBtn');if(_di)_di.onclick=abrirDashboardInventario;var _dt=document.getElementById('abrirDashTecBtn');if(_dt)_dt.onclick=abrirDashboardTecnico;var _dc=document.getElementById('abrirCumplimientoBtn');if(_dc)_dc.onclick=abrirControlCumplimiento;var _sa=document.getElementById('abrirSinAsignarBtn');if(_sa)_sa.onclick=abrirSinAsignar;var _ct=document.getElementById('abrirCargaTrabajoBtn');if(_ct)_ct.onclick=abrirCargaTrabajo;var _rd=document.getElementById('abrirRendimientoBtn');if(_rd)_rd.onclick=abrirRendimiento;var _dm=document.getElementById('abrirDashMaestroBtn');if(_dm)_dm.onclick=abrirDashMaestro;
+    if(!pinIn._ok){pinAdminOk(pinIn.value,S).then(function(r){if(r){pinIn._ok=true;ok.click();}else{err.style.display='block';pinIn.value='';}});return;}
+    if(pinIn._ok){m.remove();p.classList.add('open');adminUnlocked=true;supervisorActivo='';supervisorAreas=[];renderPendientes();renderPendList();renderCambiosAdmin();renderAusenciasAdmin();renderLlList();renderEncList();renderCobList();renderClaveActual();renderCumpAdmin();renderHeatMap();updateQkSelects();initSupervisionAdmin();renderAnunciosAdmin();initHoraAvisoSelect();initPesosRanking();if(typeof renderClasifPersonal==='function')renderClasifPersonal();if(typeof renderPlanEstudio==='function')renderPlanEstudio();renderInduccionList();var _bpPin=document.getElementById('abrirBorradoresBtn');if(_bpPin)_bpPin.onclick=abrirPanelBorradores;var _db=document.getElementById('abrirDashboardBtn');if(_db)_db.onclick=abrirDashboardGestion;initKpiAdmin();var _di=document.getElementById('abrirDashInvBtn');if(_di)_di.onclick=abrirDashboardInventario;var _dt=document.getElementById('abrirDashTecBtn');if(_dt)_dt.onclick=abrirDashboardTecnico;var _dc=document.getElementById('abrirCumplimientoBtn');if(_dc)_dc.onclick=abrirControlCumplimiento;var _sa=document.getElementById('abrirSinAsignarBtn');if(_sa)_sa.onclick=abrirSinAsignar;var _ct=document.getElementById('abrirCargaTrabajoBtn');if(_ct)_ct.onclick=abrirCargaTrabajo;var _rd=document.getElementById('abrirRendimientoBtn');if(_rd)_rd.onclick=abrirRendimiento;var _dm=document.getElementById('abrirDashMaestroBtn');if(_dm)_dm.onclick=abrirDashMaestro;
       renderSupEstadoHoy();
       updateInternoNombreSelect();
       renderInternosList();
@@ -14292,7 +14348,7 @@ function admOrganizar(){
   hub.innerHTML='<div class="admSrch"><span>🔍</span><input id="admQ" type="search" placeholder="Buscar una función… (ej: ausencias, correo, tablero)" oninput="admBuscar(this.value)" autocomplete="off"></div>'+
     '<div id="admAten"></div><div id="admFavBox"></div>'+
     '<p class="admLbl">Acciones rápidas</p><div class="admQuick">'+
-    [['📅','Avance de hoy',"apvAbrir()"],['♻️','Auditoría REAS',"audInforme()"],['📊','Avances del equipo',"aveAbrir()"],['🏥','Pabellón',"pabAbrir()"],['🗓','Turnos de hoy',"goTab('panorama');window.scrollTo(0,0)"],['📢','Aviso general',"admIr('Aviso general')"],['📊','Cumplimiento',"abrirTableroCumpl(false)"],['🗓','Ausencias',"admIr('Ausencias (licencia')"],['📒','Directorio',"admDirectorio()"],['🌱','Liderazgo',"abrirLiderazgoAdmin()"],['🧩','Fichas y preguntas',"abrirProtocolosPreguntas()"],['👥','Asignaciones',"avAbrir()"],['🤝','Compromisos',"compPanel('clinico')"],['🏖','Turnos de receso',"var p=tgAbrir();if(p&&p.then)p.then(function(){recAbrir();})"]].map(function(q){return '<button onclick="'+q[2]+'"><b>'+q[0]+'</b>'+q[1]+'</button>';}).join('')+'</div>'+
+    [['📅','Avance de hoy',"apvAbrir()"],['♻️','Auditoría REAS',"audInforme()"],['📊','Avances del equipo',"aveAbrir()"],['🏥','Pabellón',"pabAbrir()"],['🔑','Cambiar PIN',"pinCambiar()"],['🗓','Turnos de hoy',"goTab('panorama');window.scrollTo(0,0)"],['📢','Aviso general',"admIr('Aviso general')"],['📊','Cumplimiento',"abrirTableroCumpl(false)"],['🗓','Ausencias',"admIr('Ausencias (licencia')"],['📒','Directorio',"admDirectorio()"],['🌱','Liderazgo',"abrirLiderazgoAdmin()"],['🧩','Fichas y preguntas',"abrirProtocolosPreguntas()"],['👥','Asignaciones',"avAbrir()"],['🤝','Compromisos',"compPanel('clinico')"],['🏖','Turnos de receso',"var p=tgAbrir();if(p&&p.then)p.then(function(){recAbrir();})"]].map(function(q){return '<button onclick="'+q[2]+'"><b>'+q[0]+'</b>'+q[1]+'</button>';}).join('')+'</div>'+
     '<p class="admLbl">Todo, ordenado</p><div id="admGrupos"></div><div id="admVacio" style="display:none;text-align:center;color:rgba(255,255,255,.5);font-size:13px;padding:18px">Sin resultados</div>';
   P.insertBefore(hub,P.firstChild);
   var cont=hub.querySelector('#admGrupos');
@@ -14384,7 +14440,8 @@ var GX_IC={
  cal:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
  cog:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
- chev:'<path d="m9 6 6 6-6 6"/>'
+ chev:'<path d="m9 6 6 6-6 6"/>',
+ pab:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>'
 };
 function gxIc(k,s){return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+GX_IC[k]+'</svg>';}
 var GX_ITEMS=[['inicio','Inicio','home'],['turnos','Turnos','cal'],['reportes','Reportes','chart'],['config','Configuración','cog']];
@@ -14462,7 +14519,7 @@ function gxInit(){
    +'<div class="gx-tag">Gestión, calidad y eficiencia para una salud <span>más humana.</span></div><div class="gx-sub">Procesos eficientes, personas saludables</div>';
   document.body.appendChild(rail);document.body.appendChild(pan);document.body.appendChild(bar);
   // Íconos de línea en los perfiles (reemplazan los emojis)
-  var ik=['user','users','box','file','clip','grad','brief'];
+  var ik=['user','users','box','file','clip','grad','pab','brief'];
   Array.prototype.forEach.call(document.querySelectorAll('#sedeView .rol-btn'),function(b,i){
     var e=b.querySelector('.rol-emoji');if(e)e.innerHTML=gxIc(ik[i]||'user',22);
     var c=document.createElement('span');c.className='gx-ch';c.innerHTML=gxIc('chev',18);b.appendChild(c);
@@ -19008,8 +19065,8 @@ function abrirBodega(yaAuth){
   document.body.appendChild(m);
   document.getElementById('pinBodegaCancel').onclick=function(){m.remove();};
   document.getElementById('pinBodegaOk').onclick=function(){
-    if(document.getElementById('pinBodegaIn').value===pinBodega()){m.remove();abrirPanelBodega();}
-    else alert('PIN incorrecto.');
+    var _v=document.getElementById('pinBodegaIn').value;
+    (_v.slice(-1)==='B'?pinAdminOk(_v.slice(0,-1),S):Promise.resolve(false)).then(function(ok){if(ok){m.remove();abrirPanelBodega();}else alert('PIN incorrecto.');});
   };
   document.getElementById('pinBodegaIn').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('pinBodegaOk').click();});
 }
@@ -26053,7 +26110,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.87 · 18-dic 15:40';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.88 · 18-dic 17:20';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -27246,7 +27303,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     }
     // agrupar: acceso libre primero, luego los de PIN
     var por={};Array.prototype.forEach.call(grid.querySelectorAll('.rol-btn'),function(x){var l=x.querySelector('.rol-label');if(l)por[l.textContent.trim()]=x;});
-    var libres=['Colaborador','Administrativo','Docente'],pins=['Enfermero Jefe','Bodega / Mantención','Jefa de Operaciones','Gerencia'];
+    var libres=['Colaborador','Administrativo','Docente','Pabellón'],pins=['Enfermero Jefe','Bodega / Mantención','Jefa de Operaciones','Gerencia'];
     function sec(t){var d=document.createElement('div');d.className='ux-sec';d.textContent=t;grid.appendChild(d);}
     sec('ACCESO LIBRE');libres.forEach(function(n){if(por[n])grid.appendChild(por[n]);});
     sec('CON PIN');pins.forEach(function(n){var x=por[n];if(!x)return;grid.appendChild(x);var l=x.querySelector('.rol-label');if(l&&!l.querySelector('.ux-pin')){var s=document.createElement('span');s.className='ux-pin';s.textContent='PIN';l.appendChild(s);}});
@@ -30283,7 +30340,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function fLarga(ms){return new Date(ms).toLocaleDateString('es-CL',{timeZone:'America/Santiago',day:'numeric',month:'long',year:'numeric'});}
   function hoyIso(){return new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiago'});}
   function TS(){return (window.firebase&&firebase.database&&firebase.database.ServerValue&&firebase.database.ServerValue.TIMESTAMP)||{'.sv':'timestamp'};}
-  function yo(){try{return (typeof curNombre!=='undefined'&&curNombre)||'Equipo de pabellón';}catch(e){return 'Equipo de pabellón';}}
+  function yo(){try{return (typeof curNombre!=='undefined'&&curNombre)||ST.quien||'Equipo de pabellón';}catch(e){return ST.quien||'Equipo de pabellón';}}
   function loadJs(u,chk){return new Promise(function(res,rej){if(chk&&chk())return res();var s=document.createElement('script');s.src=u;s.onload=function(){res();};s.onerror=function(){rej(new Error('No se pudo cargar una librería. Revisa tu conexión.'));};document.head.appendChild(s);});}
 
   /* ---------- base de datos (proyecto gesthor-firmas, con inicio de sesión) ---------- */
@@ -30455,6 +30512,8 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
 
   /* ---------- lista de casos ---------- */
   window.pabAbrir=function(){
+    var nom=''; try{nom=(typeof curNombre!=='undefined'&&curNombre)||'';}catch(e){}
+    if(!nom&&!ST.quien&&!window.__PAB_DB){var q=prompt('Tu nombre y apellido (queda registrado en cada control que hagas):');if(q==null)return;if(q.trim().length<4){aviso('Escribe tu nombre y apellido.',true);return;}ST.quien=q.trim();}
     var o=ov();o.innerHTML=cab('🏥 Pabellón')+'<div style="'+card+'">Conectando…</div>';
     conectar().then(function(){
       ST.view='lista';
