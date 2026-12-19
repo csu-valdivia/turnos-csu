@@ -32,6 +32,26 @@ textarea{min-height:70px}
 .s{font-size:13px;color:#94a3b8}
 a{color:#7dd3fc}
 .top{display:flex;align-items:center;gap:10px;color:#94a3b8;font-size:12px;margin-bottom:4px}
+.wk{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
+.wk .btn{padding:8px 16px;margin:0}
+.days{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.dch{padding:8px 0;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e5e7eb;font-family:inherit;font-size:13px;cursor:pointer}
+.dch.s{background:#0891b2;border-color:#0891b2;color:#fff}
+.dch.x{opacity:.3;cursor:default}
+.gr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.bk{padding:12px 0;border-radius:10px;border:1px solid transparent;font-family:inherit;font-size:15px;cursor:pointer;background:rgba(52,211,153,.16);color:#6ee7b7}
+.bk.oc,.bk.ce{background:rgba(148,163,184,.1);color:#64748b;text-decoration:line-through;cursor:default}
+.bk.in{background:rgba(8,145,178,.5);color:#fff;border-color:#22d3ee}
+.dur{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.dur button{padding:9px 14px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e5e7eb;font-family:inherit;cursor:pointer}
+.dur button.s{background:#0891b2;border-color:#0891b2;color:#fff}
+.gt{font-size:11px;font-weight:800;color:#7dd3fc;text-transform:uppercase;letter-spacing:.05em;margin:14px 0 4px}
+label.ar{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #243049;border-radius:10px;margin:5px 0;cursor:pointer;color:#e5e7eb;font-size:14px;font-weight:400}
+label.ar input{width:20px;height:20px;flex:none;margin:0;padding:0}
+label.ar.on{background:rgba(248,113,113,.14);border-color:#7f1d1d}
+label.ar.pa.on,label.ar.al.on{background:rgba(251,191,36,.14);border-color:#78350f}
+.lg1,.lg2{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:rgba(52,211,153,.5)}
+.lg2{background:rgba(148,163,184,.3)}
 .dot{width:10px;height:10px;border-radius:50%;background:#22d3ee}
 </style>
 </head>
@@ -72,28 +92,77 @@ function misSol(){try{return JSON.parse(localStorage.getItem('pabSol')||'[]');}c
 function guardarSol(t,f){var l=misSol().filter(function(x){return x.t!==t;});l.unshift({t:t,f:f});try{localStorage.setItem('pabSol',JSON.stringify(l.slice(0,15)));}catch(e){}}
 function top(){return '<div class="top"><span class="dot"></span>Centro de Salud USS - Valdivia · Pabellón de cirugía menor</div>';}
 
-/* ---------- formulario ---------- */
-function opsFecha(){
-  var hoy=hoyIso(),max=EXC?90:7,h='';
-  for(var i=1;i<=max;i++){var iso=addDias(hoy,i);if(ventana(TIPO,iso))h+='<option value="'+iso+'">'+fLab(iso)+'</option>';}
-  return h||'<option value="">No hay días disponibles</option>';
+/* ---------- disponibilidad ---------- */
+var PABS=['1','2'],CFGC={inrSin:1.2,inrTaco:3,hba1c:8,examDias:14},OC={},CI={},SEL={f:'',h:-1,d:60},SEMI=0,H48=48*3600*1000;
+var ANT=[
+ ['Cirugía',[['sed','La cirugía requiere sedación sistémica','b'],['est','Es una cirugía estética','b'],['noprog','No está descrita en el programa de pregrado o postgrado','b']]],
+ ['Coagulación',[['taco','Toma anticoagulantes (TACO) y no está controlado','b'],['inr','Tiene un INR alterado','b']]],
+ ['Requiere pase médico',[['hemo','Está en hemodiálisis (anticoagulación no suspendida o sin pase médico)','p'],['onco','Está en tratamiento oncológico sin autorización médica','p'],['arr','Tiene arritmias sin pase médico','p'],['asma','Tiene asma u otra alteración respiratoria sin pase médico','p']]],
+ ['Aviso para todo el equipo',[['alerg','Tiene alergia a fármacos o insumos','a']]]
+];
+function antInfo(o){var r={bloq:[],pase:[],alerg:false};o=o||{};ANT.forEach(function(g){g[1].forEach(function(q){if(!o[q[0]])return;if(q[2]==='b')r.bloq.push(q[1]);else if(q[2]==='p')r.pase.push(q[1]);else r.alerg=true;});});return r;}
+function cargaDisp(){
+  return Promise.all(['ocup','cierre','cfg'].map(function(k){return db().ref('pab/'+k).once('value').then(function(s){return s.val()||{};}).catch(function(){return {};});})).then(function(r){
+    OC=r[0];CI=r[1];var c=r[2];['inrSin','inrTaco','hba1c','examDias'].forEach(function(k){if(c[k]!=null&&!isNaN(+c[k]))CFGC[k]=+c[k];});
+  });
 }
-function opsHora(){
-  var f=$('fFecha')&&$('fFecha').value,v=f&&ventana(TIPO,f);if(!v)return '<option value="">—</option>';
-  var dur=+($('fDur')&&$('fDur').value)||60,h='';
-  for(var m=v[0];m+dur<=v[1];m+=30)h+='<option value="'+hh(m)+'">'+hh(m)+'</option>';
-  return h||'<option value="">No cabe en el horario</option>';
+function activo(o,now){if(!o||!o.f)return false;if(o.e==='A')return true;if(o.e==='P'){if(o.nd||o.a)return true;return (now-(+o.c||0))<=H48;}return false;}
+function cerrado(f,m,p){
+  var k,c;for(k in CI){c=CI[k];if(!c||!c.f)continue;if(f<c.f||f>(c.f2||c.f))continue;if(m<(+c.h1||0)||m>=(c.h2==null?1440:+c.h2))continue;if(!c.p||String(c.p)===p)return true;}
+  return false;
 }
-function opsDur(){
-  var f=$('fFecha')&&$('fFecha').value,v=f&&ventana(TIPO,f),max=v?Math.min(240,v[1]-v[0]):240,h='',cur=+($('fDur')&&$('fDur').value)||60;
-  for(var m=30;m<=max;m+=30)h+='<option value="'+m+'"'+(m===cur?' selected':'')+'>'+durTxt(m)+'</option>';
-  return h;
+function estSlot(f,m){
+  var ab=PABS.filter(function(p){return !cerrado(f,m,p);});if(!ab.length)return 'ce';
+  var n=0,now=Date.now(),k,o,a,b;
+  for(k in OC){o=OC[k];if(!o||o.f!==f||!activo(o,now))continue;a=+o.h;b=a+(+o.d||60);if(a<m+30&&b>m)n++;}
+  return n>=ab.length?'oc':'lib';
 }
-function refrescarFH(){
-  var cur=$('fFecha').value;$('fFecha').innerHTML=opsFecha();if(cur&&$('fFecha').querySelector('option[value="'+cur+'"]'))$('fFecha').value=cur;
-  $('fDur').innerHTML=opsDur();$('fHora').innerHTML=opsHora();
-  $('vtxt').textContent=VENT_TXT[TIPO]+(EXC?' Con su código de excepción puede elegir fechas más adelante.':' Se puede solicitar con hasta 7 días de anticipación.');
-  $('bDoc').style.display=TIPO==='Privado'?'none':'';
+function libreRango(f,m,d){var v=ventana(TIPO,f);if(!v||m<v[0]||m+d>v[1])return false;for(var x=m;x<m+d;x+=30){if(estSlot(f,x)!=='lib')return false;}return true;}
+function elegibles(){var hoy=hoyIso(),max=EXC?90:7,l=[];for(var i=1;i<=max;i++){var iso=addDias(hoy,i);if(ventana(TIPO,iso))l.push(iso);}return l;}
+function lunesDe(iso){var w=dow(iso);return addDias(iso,w===0?-6:1-w);}
+function semanas(){var s=[];elegibles().forEach(function(d){var m=lunesDe(d);if(s.indexOf(m)<0)s.push(m);});return s;}
+function pintaBloques(){
+  var box=$('bq');if(!box)return;
+  var el=elegibles(),ws=semanas();
+  if(!el.length){box.innerHTML='<div class="msg err">No hay días disponibles para este tipo de solicitud.</div>';return;}
+  if(SEMI>=ws.length)SEMI=0;
+  var mon=ws[SEMI],h='<div class="wk"><button class="btn" id="wP"'+(SEMI?'':' disabled')+'>‹</button><b>Semana del '+dm(mon)+'</b><button class="btn" id="wN"'+(SEMI<ws.length-1?'':' disabled')+'>›</button></div><div class="days">';
+  for(var i=0;i<6;i++){var iso=addDias(mon,i),ok=el.indexOf(iso)>=0;h+='<button class="dch'+(iso===SEL.f?' s':'')+(ok?'':' x')+'" data-f="'+iso+'"'+(ok?'':' disabled')+'>'+DIAS[dow(iso)]+'<br>'+iso.slice(8,10)+'</button>';}
+  h+='</div>';
+  if(!SEL.f||addDias(lunesDe(SEL.f),0)!==mon){h+='<div class="s" style="margin-top:10px">Toque un día para ver las horas libres.</div>';}
+  else{
+    var v=ventana(TIPO,SEL.f);h+='<div class="gr">';
+    for(var m=v[0];m<v[1];m+=30){var st=estSlot(SEL.f,m),sel=SEL.h>=0&&m>=SEL.h&&m<SEL.h+SEL.d;h+='<button class="bk '+(sel?'in':st)+'" data-m="'+m+'"'+(st==='lib'?'':' disabled')+'>'+hh(m)+'</button>';}
+    h+='</div><div class="s" style="margin-top:8px"><span class="lg1"></span>Libre &nbsp; <span class="lg2"></span>No disponible</div>';
+    if(SEL.h>=0){
+      h+='<label>Duración estimada</label><div class="dur">';
+      for(var d=30;d<=240;d+=30){if(libreRango(SEL.f,SEL.h,d))h+='<button data-d="'+d+'"'+(d===SEL.d?' class="s"':'')+'>'+durTxt(d)+'</button>';}
+      h+='</div><div class="msg inf" style="margin-top:10px"><b>'+E(fLab(SEL.f))+' · '+hh(SEL.h)+' a '+hh(SEL.h+SEL.d)+'</b></div>';
+    }
+  }
+  box.innerHTML=h;
+  var q=function(sel,fn){[].forEach.call(box.querySelectorAll(sel),function(b){b.onclick=function(e){e.preventDefault();fn(b);};});};
+  q('#wP',function(){SEMI--;SEL={f:'',h:-1,d:60};pintaBloques();});
+  q('#wN',function(){SEMI++;SEL={f:'',h:-1,d:60};pintaBloques();});
+  q('[data-f]',function(b){SEL={f:b.dataset.f,h:-1,d:60};pintaBloques();});
+  q('[data-m]',function(b){var m=+b.dataset.m,d=SEL.d;while(d>30&&!libreRango(SEL.f,m,d))d-=30;SEL.h=m;SEL.d=d;pintaBloques();});
+  q('[data-d]',function(b){SEL.d=+b.dataset.d;pintaBloques();});
+}
+function textoVent(){return VENT_TXT[TIPO]+(EXC?' Con su código de excepción puede elegir fechas más adelante.':' Se puede solicitar con hasta 7 días de anticipación.');}
+function cambiaTipo(){SEL={f:'',h:-1,d:60};SEMI=0;if($('vtxt'))$('vtxt').textContent=textoVent();if($('bDoc'))$('bDoc').style.display=TIPO==='Privado'?'none':'';pintaBloques();}
+/* ---------- antecedentes ---------- */
+function antHtml(){
+  return '<div class="card"><h2>Antes de continuar, indique si su paciente presenta alguno de estos antecedentes</h2><div class="s">Marque solo los que correspondan. Si ninguno corresponde, siga adelante.</div>'+
+  ANT.map(function(g){return '<div class="gt">'+E(g[0])+'</div>'+g[1].map(function(q){return '<label class="ar'+(q[2]==='a'?' al':q[2]==='p'?' pa':'')+'"><input type="checkbox" data-a="'+q[0]+'"><span>'+E(q[1])+'</span></label>';}).join('');}).join('')+'<div id="antM"></div></div>';
+}
+function antSel(){var o={};[].forEach.call(document.querySelectorAll('[data-a]'),function(e){if(e.checked)o[e.dataset.a]=true;});return o;}
+function antMsg(){
+  var o=antSel(),i=antInfo(o),m=$('antM');if(!m)return;
+  [].forEach.call(document.querySelectorAll('[data-a]'),function(e){e.parentNode.classList.toggle('on',e.checked);});
+  if(i.bloq.length)m.innerHTML='<div class="msg err">Por protocolo, su paciente no puede operarse en este pabellón mientras esté en esta situación:<ul style="margin:6px 0 0 18px;padding:0">'+i.bloq.map(function(x){return '<li>'+E(x)+'</li>';}).join('')+'</ul><div style="margin-top:6px">Si cree que hay un error o la situación cambia, converse con su docente o escriba al equipo de pabellón. Estamos para ayudarle.</div></div>';
+  else if(i.pase.length)m.innerHTML='<div class="msg inf">Estos casos necesitan un pase médico. Puede enviar la solicitud: quedará pendiente hasta que se adjunte el pase.</div>';
+  else if(i.alerg)m.innerHTML='<div class="msg inf">Avisaremos de la alergia a todo el equipo.</div>';
+  else m.innerHTML='';
 }
 function previas(){
   var l=misSol();if(!l.length)return '';
@@ -101,32 +170,30 @@ function previas(){
 }
 function estChip(s){var e=s&&s.estado,c={PENDIENTE:['En revisión','cb'],APROBADA:['Aprobada','cg'],RECHAZADA:['No aprobada','cr'],EJECUTADA:['Realizada','cn'],REPROGRAMADA:['Reprogramada','ca'],ANULADA:['Anulada','cr']}[e];return c?'<span class="chip '+c[1]+'">'+c[0]+'</span>':'';}
 function home(){
-  TIPO='Pregrado';EXC=null;
-  app.innerHTML=top()+'<h1>Solicitar pabellón</h1><p class="sub">Complete sus datos. El equipo revisará su solicitud y le responderá por correo o WhatsApp.</p>'+
-  '<div class="card"><h2>Sus datos</h2>'+
+  TIPO='Pregrado';EXC=null;SEL={f:'',h:-1,d:60};SEMI=0;
+  app.innerHTML=top()+'<h1>Solicitar pabellón</h1><p class="sub">Elija su bloque y complete sus datos. El equipo revisará su solicitud y le responderá por correo o WhatsApp.</p>'+
+  '<div class="card"><h2>1. Elija su bloque</h2><label style="margin-top:4px">Tipo de solicitud</label><select id="fTipo"><option>Pregrado</option><option>Postgrado</option><option>Privado</option></select>'+
+  '<div class="s" id="vtxt" style="margin-top:6px"></div><div id="bq" style="margin-top:8px"><div class="s">Cargando horarios…</div></div>'+
+  '<div style="margin-top:12px"><a href="#" id="lExc" class="s">Tengo un código de excepción</a></div>'+
+  '<div id="bExc" style="display:none"><label>Código de excepción</label><input id="fExc" autocapitalize="characters" style="text-transform:uppercase"><button class="btn" id="bValExc" style="margin-top:8px">Validar código</button><div id="mExc"></div></div></div>'+
+  '<div class="card"><h2>2. Sus datos</h2>'+
   '<label>Nombre y apellido</label><input id="fNom" autocomplete="name">'+
   '<label>Teléfono</label><input id="fTel" type="tel" inputmode="tel" placeholder="+56 9 1234 5678" autocomplete="tel">'+
   '<label>Correo</label><input id="fCor" type="email" inputmode="email" autocomplete="email">'+
-  '<label>Tipo de solicitud</label><select id="fTipo"><option>Pregrado</option><option>Postgrado</option><option>Privado</option></select>'+
-  '<div id="bDoc"><label>Docente que autoriza · nombre</label><input id="fDocN"><label>Docente que autoriza · correo</label><input id="fDocC" type="email" inputmode="email"></div>'+
-  '</div><div class="card"><h2>Pabellón</h2><div class="s" id="vtxt"></div>'+
-  '<label>Día</label><select id="fFecha"></select>'+
-  '<label>Duración estimada</label><select id="fDur"></select>'+
-  '<label>Hora de inicio</label><select id="fHora"></select>'+
-  '<label>Tipo de cirugía</label><select id="fCx">'+CX.map(function(c){return '<option value="'+c[0]+'">'+E(c[1])+'</option>';}).join('')+'</select>'+
+  '<div id="bDoc"><label>Docente que autoriza · nombre</label><input id="fDocN"><label>Docente que autoriza · correo</label><input id="fDocC" type="email" inputmode="email"></div></div>'+
+  '<div class="card"><h2>3. La cirugía</h2><label style="margin-top:4px">Tipo de cirugía</label><select id="fCx">'+CX.map(function(c){return '<option value="'+c[0]+'">'+E(c[1])+'</option>';}).join('')+'</select>'+
   '<label>Detalle (por ejemplo: 2 implantes con injerto)</label><input id="fDet">'+
-  '<label>Instrumental que usará</label><textarea id="fInst" placeholder="Texto libre"></textarea>'+
-  '<div style="margin-top:12px"><a href="#" id="lExc" class="s">Tengo un código de excepción</a></div>'+
-  '<div id="bExc" style="display:none"><label>Código de excepción</label><input id="fExc" autocapitalize="characters" style="text-transform:uppercase"><button class="btn" id="bValExc" style="margin-top:8px">Validar código</button><div id="mExc"></div></div>'+
-  '</div><div id="mErr"></div><button class="btn p w" id="bEnv">Enviar solicitud</button>'+
-  '<p class="s" style="margin-top:12px">Su solicitud queda pendiente hasta que el equipo cree el bloque en la agenda del centro y la apruebe. Después podrá ver aquí lo que falta.</p>'+previas();
-  $('fFecha').innerHTML=opsFecha();$('fDur').innerHTML=opsDur();$('fHora').innerHTML=opsHora();refrescarFH();
-  $('fTipo').onchange=function(){TIPO=this.value;refrescarFH();};
-  $('fFecha').onchange=function(){$('fDur').innerHTML=opsDur();$('fHora').innerHTML=opsHora();};
-  $('fDur').onchange=function(){$('fHora').innerHTML=opsHora();};
+  '<label>Instrumental que usará</label><textarea id="fInst" placeholder="Texto libre"></textarea></div>'+
+  antHtml()+
+  '<div id="mErr"></div><button class="btn p w" id="bEnv">Enviar solicitud</button>'+
+  '<p class="s" style="margin-top:12px">Su solicitud queda pendiente hasta que el equipo cree el bloque en la agenda del centro y la apruebe. Después podrá completar aquí los datos de su paciente y ver lo que falta.</p>'+previas();
+  $('vtxt').textContent=textoVent();
+  $('fTipo').onchange=function(){TIPO=this.value;cambiaTipo();};
   $('lExc').onclick=function(e){e.preventDefault();$('bExc').style.display='';};
   $('bValExc').onclick=validarExc;
   $('bEnv').onclick=enviar;
+  [].forEach.call(document.querySelectorAll('[data-a]'),function(e){e.onchange=antMsg;});
+  cargaDisp().then(pintaBloques);
   misSol().slice(0,6).forEach(function(x){db().ref('pab/sol/'+x.t).once('value').then(function(s){var e=$('pv_'+x.t),v=s.val();if(e)e.innerHTML=v?estChip(v):'';}).catch(function(){});});
 }
 function validarExc(){
@@ -137,29 +204,37 @@ function validarExc(){
     if(!v){EXC=null;m.innerHTML='<div class="msg err">No encontramos ese código. Revíselo o consulte con el equipo.</div>';}
     else if(v.usado){EXC=null;m.innerHTML='<div class="msg err">Ese código ya fue usado.</div>';}
     else{EXC={code:c};m.innerHTML='<div class="msg okm">Código válido. Ya puede elegir fechas más adelante.</div>';}
-    refrescarFH();
+    cambiaTipo();
   }).catch(function(){m.innerHTML='<div class="msg err">No pudimos revisar el código. Intente de nuevo.</div>';});
 }
 function enviar(){
   var g=function(i){return String($(i).value||'').trim();},er=$('mErr');
-  var nom=g('fNom'),tel=g('fTel'),cor=g('fCor'),fecha=g('fFecha'),hora=g('fHora'),dur=+g('fDur'),cx=g('fCx');
+  var nom=g('fNom'),tel=g('fTel'),cor=g('fCor'),cx=g('fCx');
   var falla=function(t){er.innerHTML='<div class="msg err">'+E(t)+'</div>';er.scrollIntoView({block:'center'});};
+  var fecha=SEL.f,hora=SEL.h>=0?hh(SEL.h):'',dur=SEL.d;
+  if(!fecha||SEL.h<0){$('bq').scrollIntoView({block:'center'});return falla('Elija el día y la hora de su bloque.');}
   if(nom.length<5)return falla('Escriba su nombre y apellido.');
   if(tel.replace(/\D/g,'').length<8)return falla('Revise su teléfono.');
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cor))return falla('Revise su correo.');
   var docN=g('fDocN'),docC=g('fDocC');
   if(TIPO!=='Privado'){if(docN.length<5)return falla('Escriba el nombre del docente que autoriza.');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(docC))return falla('Revise el correo del docente.');}
-  if(!fecha||!hora)return falla('Elija el día y la hora.');
-  var v=ventana(TIPO,fecha);if(!v||hmin(hora)<v[0]||hmin(hora)+dur>v[1])return falla('Esa hora no está dentro del horario de su tipo de solicitud.');
+  var ant=antSel(),ai=antInfo(ant);
+  if(ai.bloq.length){antMsg();$('antM').scrollIntoView({block:'center'});return falla('Revise los antecedentes de su paciente: hay una situación que impide agendar por ahora.');}
+  var v=ventana(TIPO,fecha);if(!v||SEL.h<v[0]||SEL.h+dur>v[1])return falla('Esa hora no está dentro del horario de su tipo de solicitud.');
   var maxF=addDias(hoyIso(),EXC?90:7);if(fecha<=hoyIso()||fecha>maxF)return falla('La fecha está fuera del plazo. Si es muy necesario, pida un código de excepción al equipo.');
-  var tok=token(),rec={creado:TS(),estado:'PENDIENTE',nombre:nom,tel:tel,correo:cor,tipo:TIPO,fecha:fecha,hora:hora,durMin:dur,cx:{tipo:cx,txt:g('fDet')},instrumental:g('fInst')};
-  if(TIPO!=='Privado')rec.docente={nombre:docN,correo:docC};
-  if(EXC)rec.excepcion=EXC.code;
   var b=$('bEnv');b.disabled=true;b.textContent='Enviando…';
-  var p=db().ref('pab/sol/'+tok).set(rec);
-  if(EXC)p=p.then(function(){return db().ref('pab/exc/'+EXC.code+'/usado').set({tok:tok,en:TS()});});
-  p.then(function(){guardarSol(tok,fLab(fecha)+' · '+hora+' · '+cxNom(cx).split(',')[0]);location.href='?s='+tok;})
-   .catch(function(e){b.disabled=false;b.textContent='Enviar solicitud';falla('No pudimos enviar su solicitud. Revise su conexión e intente de nuevo.');});
+  var libera=function(){b.disabled=false;b.textContent='Enviar solicitud';};
+  cargaDisp().then(function(){
+    if(!libreRango(fecha,SEL.h,dur)){libera();pintaBloques();return falla('Ese bloque acaba de ser tomado por otra persona. Elija otro horario, por favor.');}
+    var tok=token(),rec={v:2,creado:TS(),estado:'PENDIENTE',nombre:nom,tel:tel,correo:cor,tipo:TIPO,fecha:fecha,hora:hora,durMin:dur,cx:{tipo:cx,txt:g('fDet')},instrumental:g('fInst')};
+    var an={};Object.keys(ant).forEach(function(k){an[k]=true;});if(Object.keys(an).length)rec.antec=an;
+    if(TIPO!=='Privado')rec.docente={nombre:docN,correo:docC};
+    if(EXC)rec.excepcion=EXC.code;
+    var oc={f:fecha,h:SEL.h,d:dur,e:'P',p:'',c:Date.now()};if(TIPO==='Privado')oc.nd=1;
+    var p=db().ref('pab/sol/'+tok).set(rec).then(function(){return db().ref('pab/ocup/'+tok).set(oc).catch(function(){});});
+    if(EXC)p=p.then(function(){return db().ref('pab/exc/'+EXC.code+'/usado').set({tok:tok,en:TS()});});
+    return p.then(function(){guardarSol(tok,fLab(fecha)+' · '+hora+' · '+cxNom(cx).split(',')[0]);location.href='?s='+tok;});
+  }).catch(function(e){libera();falla('No pudimos enviar su solicitud. Revise su conexión e intente de nuevo.');});
 }
 
 /* ---------- seguimiento ---------- */
@@ -167,21 +242,96 @@ function ck(estado,tit,det,extra){
   var ic={ok:'✓',no:'!',na:'–',wa:'…'}[estado];
   return '<div class="ck"><div class="ic '+estado+'">'+ic+'</div><div style="flex:1"><div>'+tit+'</div>'+(det?'<div class="s">'+det+'</div>':'')+(extra||'')+'</div></div>';
 }
-function listoDocs(s){var c=s.chk||{};return !!c.consent&&!!c.examenes&&(c.pase===true||c.pase==='na');}
+function paseReq(s){return s.v>=2?antInfo(s.antec).pase.length>0:true;}
+function paseOk(s){var c=s.chk||{};return paseReq(s)?(c.pase===true||c.pase==='na'):true;}
+function fichaOk(s){return s.v>=2?(!!s.ficha&&!(s.ficha.bloq&&Object.keys(s.ficha.bloq).length)):true;}
+function listoDocs(s){var c=s.chk||{};return !!c.consent&&!!c.examenes&&paseOk(s)&&fichaOk(s);}
+var FD=null,LASTSEG=null,PENDSEG=null;
+function kv(k){return FD&&FD[k]!=null?FD[k]:'';}
+function opt(v,cur,t){return '<option value="'+v+'"'+(cur===v?' selected':'')+'>'+t+'</option>';}
+function yn(id,cur){return '<select id="'+id+'">'+opt('',cur,'Elegir…')+opt('NO',cur,'No')+opt('SI',cur,'Sí')+'</select>';}
+function rutOk(r){var t=String(r||'').toUpperCase().replace(/[^0-9K]/g,'');if(t.length<7||t.length>9)return null;var c=t.slice(0,-1),d=t.slice(-1);if(!/^\d+$/.test(c))return null;var su=0,m=2;for(var i=c.length-1;i>=0;i--){su+=(+c[i])*m;m=m===7?2:m+1;}var r2=11-(su%11),dv=r2===11?'0':r2===10?'K':String(r2);return dv===d?c+'-'+d:null;}
+function numD(x){var n=parseFloat(String(x==null?'':x).replace(',','.'));return isNaN(n)?null:n;}
+function difDias(a,b){return Math.round((new Date(b+'T12:00:00Z')-new Date(a+'T12:00:00Z'))/86400000);}
+function edadA(fn,ref){var a=new Date(fn+'T12:00:00Z'),b=new Date(ref+'T12:00:00Z'),e=b.getUTCFullYear()-a.getUTCFullYear();if(b.getUTCMonth()<a.getUTCMonth()||(b.getUTCMonth()===a.getUTCMonth()&&b.getUTCDate()<a.getUTCDate()))e--;return e;}
+function validaFicha(f,s){
+  var errs=[],bloq=[],hoy=hoyIso(),imp=s.cx&&s.cx.tipo==='imp';
+  if(String(f.nom||'').trim().length<5)errs.push('Escriba el nombre completo del paciente.');
+  if(!rutOk(f.rut))errs.push('Revise el RUT del paciente.');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(f.fn||'')||f.fn>=hoy)errs.push('Revise la fecha de nacimiento.');
+  if(String(f.tel||'').replace(/\D/g,'').length<8)errs.push('Revise el teléfono del paciente.');
+  if(!f.dm)errs.push('Indique si el paciente es diabético.');
+  var hb=numD(f.hb);if(f.dm==='SI'&&(hb==null||hb<3||hb>20))errs.push('Escriba la HbA1c del paciente diabético.');
+  if(!f.hta)errs.push('Indique si es hipertenso.');
+  if(!f.taco)errs.push('Indique si toma anticoagulantes (TACO).');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(f.exf||'')||f.exf>hoy)errs.push('Revise la fecha de los exámenes.');
+  else if(f.exf>s.fecha)errs.push('La fecha de los exámenes no puede ser posterior a la cirugía.');
+  var inr=numD(f.inr);if(inr==null||inr<0.5||inr>10)errs.push('Escriba el INR del examen de coagulación.');
+  var ni=parseInt(f.nimp,10);if(imp){if(!(ni>=1&&ni<=20))errs.push('Indique cuántos implantes.');if(!f.inj)errs.push('Indique si lleva injerto o reconstrucción.');}
+  if(errs.length)return {errs:errs,bloq:[],hb:hb,inr:inr,ni:ni};
+  var dias=difDias(f.exf,s.fecha);
+  if(dias>CFGC.examDias)bloq.push('Los exámenes tendrán '+dias+' días de antigüedad el día de la cirugía, y el protocolo pide como máximo '+CFGC.examDias+'. Se necesitan exámenes más recientes.');
+  var tope=f.taco==='SI'?CFGC.inrTaco:CFGC.inrSin;
+  if(inr>tope)bloq.push('El INR ('+inr+') supera el máximo permitido ('+tope+') para pacientes '+(f.taco==='SI'?'con anticoagulante controlado':'sin anticoagulante')+'. La cirugía no puede realizarse hasta compensarlo: converse con el médico tratante y registre un control nuevo.');
+  if(f.dm==='SI'&&hb>=CFGC.hba1c)bloq.push('La HbA1c ('+hb+'%) debe ser menor a '+CFGC.hba1c+'% según el protocolo. Se necesita compensar al paciente antes de agendar.');
+  if(edadA(f.fn,s.fecha)<12)bloq.push('El protocolo no incluye a menores de 12 años en este pabellón.');
+  return {errs:[],bloq:bloq,hb:hb,inr:inr,ni:ni};
+}
+function fichaHtml(s){
+  var imp=s.cx&&s.cx.tipo==='imp',fi=s.ficha,bq=fi&&fi.bloq?Object.keys(fi.bloq).map(function(k){return fi.bloq[k];}):[];
+  var h='<div class="card" id="fichaBox"><h2>Datos de su paciente</h2><div class="s">Complételos para que el equipo pueda dejar todo listo. Se usan solo para esta cirugía y se borran cuando se realiza.</div>'+
+  '<label>Nombre completo del paciente</label><input id="k_nom" value="'+E(kv('nom'))+'">'+
+  '<label>RUT</label><input id="k_rut" placeholder="12.345.678-5" value="'+E(kv('rut'))+'">'+
+  '<label>Fecha de nacimiento</label><input id="k_fn" type="date" value="'+E(kv('fn'))+'">'+
+  '<label>Teléfono del paciente</label><input id="k_tel" type="tel" inputmode="tel" value="'+E(kv('tel'))+'">'+
+  '<label>¿Es diabético?</label>'+yn('k_dm',kv('dm'))+
+  '<label>HbA1c (%) · solo si es diabético</label><input id="k_hb" inputmode="decimal" value="'+E(kv('hb'))+'">'+
+  '<label>¿Es hipertenso?</label>'+yn('k_hta',kv('hta'))+
+  '<label>¿Toma anticoagulantes (TACO)?</label>'+yn('k_taco',kv('taco'))+
+  '<label>Fecha de los exámenes preoperatorios</label><input id="k_exf" type="date" value="'+E(kv('exf'))+'">'+
+  '<label>INR del examen de coagulación</label><input id="k_inr" inputmode="decimal" placeholder="Ej.: 1,0" value="'+E(kv('inr'))+'">'+
+  (imp?'<label>N° de implantes</label><input id="k_nimp" inputmode="numeric" value="'+E(kv('nimp'))+'"><label>¿Con injerto óseo o reconstrucción?</label>'+yn('k_inj',kv('inj')):'')+
+  '<label>N° de presupuesto (si tiene)</label><input id="k_ppto" value="'+E(kv('ppto'))+'">'+
+  '<div id="kM">'+(bq.length?'<div class="msg err"><b>Hay que resolver esto antes de la cirugía:</b><ul style="margin:6px 0 0 18px;padding:0">'+bq.map(function(x){return '<li>'+E(x)+'</li>';}).join('')+'</ul><div style="margin-top:6px">Cuando tenga un examen nuevo, corrija los valores y guarde otra vez. El equipo revisará el documento.</div></div>':(fi?'<div class="msg okm">Datos guardados. Si algo cambia, corríjalo y guarde de nuevo.</div>':''))+'</div>'+
+  '<button class="btn p w" id="bFicha" style="margin-top:10px">Guardar datos del paciente</button></div>';
+  return h;
+}
+function guardaFicha(tok,s){
+  var f={};['nom','rut','fn','tel','dm','hb','hta','taco','exf','inr','nimp','inj','ppto'].forEach(function(k){var e=$('k_'+k);f[k]=e?String(e.value||'').trim():(FD&&FD[k])||'';});
+  FD=f;var v=validaFicha(f,s),m=$('kM');
+  if(v.errs.length){m.innerHTML='<div class="msg err">'+v.errs.map(E).join('<br>')+'</div>';return;}
+  var fi={paciente:{nombre:f.nom,rut:rutOk(f.rut),fnac:f.fn,tel:f.tel},dm:f.dm,hta:f.hta,taco:f.taco,exF:f.exf,inr:v.inr,en:TS()};
+  if(f.dm==='SI')fi.hba1c=v.hb;if(s.cx&&s.cx.tipo==='imp'){fi.nImp=String(v.ni);fi.injerto=f.inj;}if(f.ppto)fi.ppto=f.ppto;if(v.bloq.length)fi.bloq=v.bloq;
+  var b=$('bFicha');b.disabled=true;
+  db().ref('pab/sol/'+tok+'/ficha').set(fi).then(function(){b.disabled=false;}).catch(function(){b.disabled=false;m.innerHTML='<div class="msg err">No pudimos guardar. Revise su conexión e intente de nuevo.</div>';});
+}
 function seguimiento(tok){
   app.innerHTML=top()+'<div class="card">Cargando su solicitud…</div>';
+  FD=null;LASTSEG=null;PENDSEG=null;
+  app.oninput=app.onchange=function(e){var id=e.target&&e.target.id;if(id&&id.indexOf('k_')===0&&FD)FD[id.slice(2)]=e.target.value;};
+  app.onfocusout=function(){if(PENDSEG)setTimeout(function(){if(PENDSEG&&!(document.activeElement&&/^k_/.test(document.activeElement.id))){var p=PENDSEG;PENDSEG=null;pintaSeg(p.tok,p.s);}},250);};
+  cargaDisp().catch(function(){}).then(function(){
   db().ref('pab/sol/'+tok).on('value',function(snap){
     var s=snap.val();
     if(!s){app.innerHTML=top()+'<h1>Solicitud no encontrada</h1><p class="sub">Revise que el enlace esté completo. Si necesita ayuda, escriba al equipo de pabellón.</p><a class="btn p" href="'+E(base())+'">Hacer una solicitud nueva</a>';return;}
+    var hs=JSON.stringify(s);if(hs===LASTSEG)return;LASTSEG=hs;
+    if(document.activeElement&&/^k_/.test(document.activeElement.id)){PENDSEG={tok:tok,s:s};return;}
+    pintaSeg(tok,s);
+  },function(){app.innerHTML=top()+'<div class="msg err">No pudimos abrir su solicitud. Revise su conexión.</div>';});
+  });
+}
+function pintaSeg(tok,s){
+    if(FD===null){FD={};var fi=s.ficha;if(fi){var p=fi.paciente||{};FD={nom:p.nombre||'',rut:p.rut||'',fn:p.fnac||'',tel:p.tel||'',dm:fi.dm||'',hb:fi.hba1c!=null?String(fi.hba1c):'',hta:fi.hta||'',taco:fi.taco||'',exf:fi.exF||'',inr:fi.inr!=null?String(fi.inr):'',nimp:fi.nImp||'',inj:fi.injerto||'',ppto:fi.ppto||''};}}
     var link=base()+'?s='+tok,dlink=base()+'?d='+tok,sinDoc=s.tipo==='Privado',doc=s.docente||{},da=s.docAut,apr=s.estado==='APROBADA'||s.estado==='EJECUTADA';
-    var chk=s.chk||{},h=top()+'<h1>Su solicitud de pabellón</h1><p class="sub">Guarde este enlace: aquí verá cómo avanza todo.</p>';
+    var chk=s.chk||{},ai=antInfo(s.antec),h=top()+'<h1>Su solicitud de pabellón</h1><p class="sub">Guarde este enlace: aquí verá cómo avanza todo.</p>';
     var cab='';
     if(s.estado==='RECHAZADA')cab='<div class="msg err"><b>Esta solicitud no pudo aprobarse.</b> Revise los mensajes del equipo más abajo.</div>';
-    else if(s.estado==='ANULADA')cab='<div class="msg err">Esta solicitud fue anulada.</div>';
+    else if(s.estado==='ANULADA')cab='<div class="msg err">Esta solicitud fue cerrada. Revise los mensajes del equipo más abajo.</div>';
     else if(s.estado==='REPROGRAMADA')cab='<div class="msg inf"><b>Pabellón reprogramado.</b>'+(s.motivoRepro?' Motivo: '+E(s.motivoRepro):'')+'</div>';
     else if(s.estado==='EJECUTADA')cab='<div class="msg inf">Este pabellón ya se realizó. Gracias.</div>';
     else if(apr&&listoDocs(s))cab='<div class="msg okm"><b>Todo listo.</b> Su pabellón está confirmado.</div>';
     else if(apr)cab='<div class="msg err"><b>Aprobada, pero aún falta algo.</b> Complete lo que aparece pendiente abajo.</div>';
+    else if(s.docente&&!(da&&da.ok)&&!sinDoc)cab='<div class="msg inf"><b>En revisión.</b> Para sostener su bloque, necesitamos la autorización de su docente dentro de 48 horas.</div>';
     else cab='<div class="msg inf"><b>En revisión.</b> El equipo está revisando su solicitud.</div>';
     h+=cab+'<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>'+E(fLab(s.fecha))+' · '+E(s.hora)+'</b><div class="s">'+E(durTxt(s.durMin))+' · '+E(s.tipo)+(s.asig&&s.asig.pabellon?' · Pabellón N° '+E(s.asig.pabellon):'')+'</div></div>'+estChip(s)+'</div><div style="margin-top:6px">'+E(cxNom(s.cx&&s.cx.tipo))+(s.cx&&s.cx.txt?' · '+E(s.cx.txt):'')+'</div></div>';
     h+='<div class="card"><h2>Lo que falta</h2>';
@@ -195,11 +345,15 @@ function seguimiento(tok){
       h+=ck('wa','Autorización del docente','Falta que '+E(doc.nombre||'su docente')+' la autorice. Envíele este enlace:','<div style="margin-top:6px"><a class="btn" target="_blank" rel="noopener" href="'+E(wa)+'">WhatsApp</a><a class="btn" href="'+E(ml)+'">Correo</a><button class="btn" id="bCopD">Copiar enlace</button></div>');
     }
     h+=ck(s.smile&&s.smile.ok?'ok':'wa','Bloque creado en la agenda del centro',s.smile&&s.smile.ok?'Listo':'Lo crea el equipo de pabellón');
-    h+=ck(apr?'ok':(s.estado==='RECHAZADA'?'no':'wa'),'Aprobación del equipo de pabellón',apr?'Aprobada':(s.estado==='RECHAZADA'?'No aprobada':'En revisión'));
+    h+=ck(apr?'ok':(s.estado==='RECHAZADA'||s.estado==='ANULADA'?'no':'wa'),'Aprobación del equipo de pabellón',apr?'Aprobada':(s.estado==='RECHAZADA'?'No aprobada':s.estado==='ANULADA'?'Cerrada':'En revisión'));
+    var nv2=s.v>=2,fi=s.ficha,bq=fi&&fi.bloq?Object.keys(fi.bloq).map(function(k){return fi.bloq[k];}):[];
+    if(nv2&&apr)h+=ck(fi?(bq.length?'no':'ok'):'wa','Datos de su paciente',fi?(bq.length?'Hay algo que resolver (más abajo)':'Recibidos'):'Complételos en el formulario de más abajo');
     h+=ck(chk.consent?'ok':'wa','Consentimiento informado de su paciente',chk.consent?'Listo':'Pendiente. El equipo le indicará cómo completarlo.');
-    h+=ck(chk.examenes?'ok':'wa','Exámenes previos',chk.examenes?'Listos y revisados':'Pendientes');
-    h+=ck(chk.pase==='na'?'na':(chk.pase===true?'ok':'wa'),'Pase médico (si corresponde)',chk.pase==='na'?'No corresponde':(chk.pase===true?'Listo':'Pendiente'));
+    h+=ck(chk.examenes&&!bq.length?'ok':(bq.length?'no':'wa'),'Exámenes previos',chk.examenes&&!bq.length?'Listos y revisados':(bq.length?'Fuera de rango o vencidos: ver más abajo':(fi?'Recibidos: el equipo los está revisando':'Pendientes')));
+    if(nv2&&!paseReq(s))h+=ck('na','Pase médico','No corresponde');
+    else h+=ck(chk.pase==='na'?'na':(chk.pase===true?'ok':'wa'),'Pase médico'+(nv2?'':' (si corresponde)'),chk.pase==='na'?'No corresponde':(chk.pase===true?'Listo':'Pendiente. Debe traerlo su paciente.'));
     h+='</div>';
+    if(nv2&&s.estado==='APROBADA')h+=fichaHtml(s);
     var ms=s.resp?Object.keys(s.resp).sort().map(function(k){return s.resp[k];}):[];
     if(ms.length)h+='<div class="card"><h2>Mensajes del equipo</h2>'+ms.map(function(m){return '<div class="ck"><div style="flex:1">'+E(m.texto)+'<div class="s">'+E(m.de||'Equipo de pabellón')+'</div></div></div>';}).join('')+'</div>';
     var mlSelf='mailto:'+encodeURIComponent(s.correo||'')+'?subject='+encodeURIComponent('Mi solicitud de pabellón')+'&body='+encodeURIComponent('Mi enlace de seguimiento:\n'+link);
@@ -209,8 +363,8 @@ function seguimiento(tok){
     app.innerHTML=h;
     var cp=function(id,t){var b=$(id);if(b)b.onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='Copiado';}).catch(function(){prompt('Copie el enlace:',t);});};};
     cp('bCopS',link);cp('bCopD',dlink);
+    if($('bFicha'))$('bFicha').onclick=function(){guardaFicha(tok,s);};
     guardarSol(tok,fLab(s.fecha)+' · '+s.hora+' · '+cxNom(s.cx&&s.cx.tipo).split(',')[0]);
-  },function(){app.innerHTML=top()+'<div class="msg err">No pudimos abrir su solicitud. Revise su conexión.</div>';});
 }
 
 /* ---------- docente ---------- */
@@ -220,7 +374,7 @@ function docente(tok){
     var s=snap.val();
     if(!s){app.innerHTML=top()+'<h1>Solicitud no encontrada</h1><p class="sub">El enlace está incompleto. Pida al estudiante que se lo envíe de nuevo.</p>';return;}
     var doc=s.docente||{},da=s.docAut;
-    var h=top()+'<h1>Autorización de pabellón</h1><p class="sub">Centro de Salud USS - Valdivia</p><div class="card"><b>'+E(s.nombre)+'</b> · '+E(s.tipo)+'<div style="margin-top:6px">'+E(fLab(s.fecha))+' a las '+E(s.hora)+' · '+E(durTxt(s.durMin))+'</div><div>'+E(cxNom(s.cx&&s.cx.tipo))+(s.cx&&s.cx.txt?' · '+E(s.cx.txt):'')+'</div>'+(s.instrumental?'<div class="s" style="margin-top:6px">Instrumental: '+E(s.instrumental)+'</div>':'')+'</div>';
+    var h=top()+'<h1>Autorización de pabellón</h1><p class="sub">Centro de Salud USS - Valdivia</p><div class="card"><b>'+E(s.nombre)+'</b> · '+E(s.tipo)+'<div style="margin-top:6px">'+E(fLab(s.fecha))+' a las '+E(s.hora)+' · '+E(durTxt(s.durMin))+'</div><div>'+E(cxNom(s.cx&&s.cx.tipo))+(s.cx&&s.cx.txt?' · '+E(s.cx.txt):'')+'</div>'+(s.instrumental?'<div class="s" style="margin-top:6px">Instrumental: '+E(s.instrumental)+'</div>':'')+(s.antec?'<div class="s" style="margin-top:6px">Antecedentes indicados por el estudiante: '+ANT.reduce(function(a,g){return a.concat(g[1].filter(function(q){return s.antec[q[0]];}).map(function(q){return E(q[1]);}));},[]).join('; ')+'</div>':'')+'</div>';
     if(da){
       h+='<div class="msg '+(da.ok?'okm':'inf')+'">'+(da.ok?'Esta solicitud ya fue autorizada por <b>'+E(da.nombre||'')+'</b>.':'Esta solicitud quedó para revisión con el estudiante.')+'</div>';
       app.innerHTML=h;return;
@@ -232,7 +386,7 @@ function docente(tok){
       if(n.length<5){$('dE').innerHTML='<div class="msg err">Escriba su nombre.</div>';return;}
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)){$('dE').innerHTML='<div class="msg err">Revise su correo.</div>';return;}
       var rec={ok:ok,nombre:n,correo:c,comentario:$('dK').value.trim(),en:TS(),coincide:c.toLowerCase()===String(doc.correo||'').toLowerCase()};
-      db().ref('pab/sol/'+tok+'/docAut').set(rec).then(function(){app.innerHTML=top()+'<h1>Gracias</h1><div class="msg okm">'+(ok?'Su autorización quedó registrada.':'Quedó registrado que prefiere revisarla con el estudiante.')+'</div>';}).catch(function(){$('dE').innerHTML='<div class="msg err">No pudimos guardar. Puede que ya esté registrada. Revise su conexión e intente de nuevo.</div>';});
+      db().ref('pab/sol/'+tok+'/docAut').set(rec).then(function(){return ok?db().ref('pab/ocup/'+tok).once('value').then(function(o){return o.exists()?db().ref('pab/ocup/'+tok+'/a').set(1).catch(function(){}):null;}):null;}).then(function(){app.innerHTML=top()+'<h1>Gracias</h1><div class="msg okm">'+(ok?'Su autorización quedó registrada.':'Quedó registrado que prefiere revisarla con el estudiante.')+'</div>';}).catch(function(){$('dE').innerHTML='<div class="msg err">No pudimos guardar. Puede que ya esté registrada. Revise su conexión e intente de nuevo.</div>';});
     };
     $('dOk').onclick=function(){go(true);};$('dNo').onclick=function(){go(false);};
   }).catch(function(){app.innerHTML=top()+'<div class="msg err">No pudimos abrir la solicitud. Revise su conexión.</div>';});
@@ -247,7 +401,7 @@ function ruta(){
     else home();
   }catch(e){app.innerHTML='<div class="card"><div class="msg err">No se pudo abrir la página. Recárguela. ('+E(e.message)+')</div></div>';}
 }
-window._pablic={ventana:ventana,ruta:ruta,fLab:fLab};
+window._pablic={ventana:ventana,ruta:ruta,fLab:fLab,validaFicha:validaFicha,estSlot:estSlot};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ruta);else ruta();
 })();
 </script>

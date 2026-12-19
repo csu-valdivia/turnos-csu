@@ -26110,7 +26110,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.91 · 19-dic 09:55';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.92 · 19-dic 11:20';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -30308,7 +30308,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   var CFG={apiKey:"AIzaSyAMo0h0YQbtiWuFIb0CWRj0WfNBwRFSl5I",authDomain:"gesthor-firmas.firebaseapp.com",databaseURL:"https://gesthor-firmas-default-rtdb.firebaseio.com",projectId:"gesthor-firmas",storageBucket:"gesthor-firmas.firebasestorage.app",messagingSenderId:"1032830195329",appId:"1:1032830195329:web:d99fbf796b2d82cf8ddf80"};
   var AUTH_LIB='https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js';
   var VIG_MS=365*24*3600*1000;
-  var ST={view:'lista',id:null,tab:'datos',casos:{},caso:null,firmas:{},offList:null,offCaso:null,verAnulados:false,filtro:'hoy',draft:{},otra:false,cxExtra:0};
+  var ST={view:'lista',id:null,tab:'datos',casos:{},caso:null,firmas:{},offList:null,offCaso:null,cierre:{},cfg:{},synced:false,verAnulados:false,filtro:'hoy',draft:{},otra:false,cxExtra:0};
   var _fapp=null,_db=null;
 
   /* ---------- texto legal (versión inmutable) ---------- */
@@ -30561,9 +30561,9 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     if(ed!=null&&ed>80)r.push('Mayor de 80 años: el protocolo recomienda pase médico.');
     if(d.asa==='IV')r.push('ASA IV: el protocolo indica no tratar en este pabellón.');
     if(!d.asa)r.push('Falta registrar la clasificación ASA.');
-    if(d.exFecha){var dd=diasEntre(d.exFecha,d.fecha||hoyIso());if(dd!=null&&dd>CRIT.examDias)r.push('Exámenes con '+dd+' días de antigüedad: el protocolo exige máximo 2 semanas.');}
+    if(d.exFecha){var dd=diasEntre(d.exFecha,d.fecha||hoyIso());if(dd!=null&&dd>CRIT.examDias)r.push('Exámenes con '+dd+' días de antigüedad: el protocolo exige máximo '+CRIT.examDias+' días.');}
     else r.push('Falta la fecha de los exámenes preoperatorios (vigencia máxima 2 semanas).');
-    if(d.dm==='SI'){var hb=num(d.hba1c);if(hb==null)r.push('Paciente diabético: falta la HbA1c (debe ser menor a 8%).');else if(hb>=CRIT.hba1c)r.push('HbA1c '+hb+'%: el protocolo pide menos de 8%.');}
+    if(d.dm==='SI'){var hb=num(d.hba1c);if(hb==null)r.push('Paciente diabético: falta la HbA1c (debe ser menor a '+CRIT.hba1c+'%).');else if(hb>=CRIT.hba1c)r.push('HbA1c '+hb+'%: el protocolo pide menos de '+CRIT.hba1c+'%.');}
     EXCL.forEach(function(q){if(d.excl&&d.excl[q[0]])r.push(q[1]+'.');});
     return r;
   }
@@ -30592,7 +30592,10 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
         var fn=function(s){ST.casos=s.val()||{};if(ST.view==='lista')pintarLista();};
         ref.on('value',fn);ST.offList=function(){ref.off('value',fn);};
         var rs=R('sol'),fs=function(s){ST.sol=s.val()||{};if(ST.view==='lista')pintarLista();else if(ST.view==='solDet')pintarSolDet();};
-        rs.on('value',fs);ST.offSol=function(){rs.off('value',fs);};
+        var fs2=function(s){ST.sol=s.val()||{};if(ST.view==='lista')pintarLista();else if(ST.view==='solDet')pintarSolDet();if(!ST.synced){ST.synced=true;setTimeout(sincTodo,500);}};
+        ST.synced=false;rs.on('value',fs2);var rc=R('cierre'),fc=function(x){ST.cierre=x.val()||{};},rf=R('cfg'),ff=function(x){ST.cfg=x.val()||{};aplicaCfg();};
+        rc.on('value',fc);rf.on('value',ff);
+        ST.offSol=function(){rs.off('value',fs2);rc.off('value',fc);rf.off('value',ff);};
         pintarLista();
       }).catch(function(e){var o2=ov();o2.innerHTML=cab('🏥 Pabellón')+'<div style="'+card+'">'+(e&&e.message==='cancelado'?'Acceso cancelado.':'No se pudo conectar: '+E(e&&e.message||e))+'</div>';});
     }).catch(function(){});
@@ -31183,6 +31186,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function lunesDe(iso){var w=dowI(iso);return addD(iso,w===0?-6:1-w);}
   function minDe(h){var a=String(h||'').split(':');return (+a[0])*60+(+a[1]||0);}
   function hhmm(m){return pad2(Math.floor(m/60))+':'+pad2(m%60);}
+  function semDef(){var h=hoyIso();return dowI(h)===0?addD(lunesDe(h),7):lunesDe(h);}
   function etiq(iso){return DIASC[dowI(iso)]+' '+dmy(iso);}
   function durT(m){m=+m||0;var h=Math.floor(m/60),r=m%60;return (h?h+' h':'')+(h&&r?' ':'')+(r?r+' min':'');}
   function waNum(t){var d=String(t||'').replace(/\D/g,'');if(d.length===9&&d[0]==='9')d='56'+d;if(d.length===10&&d[0]==='0')d='56'+d.slice(1);return d;}
@@ -31190,7 +31194,46 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function solUrl(id){return pubBase()+'pabellon.html?s='+id;}
   function solLista(){var S0=ST.sol||{};return Object.keys(S0).map(function(k){var s=S0[k];if(s&&typeof s==='object'){s._id=k;return s;}return null;}).filter(Boolean);}
   function docOk(s){return s.tipo==='Privado'||!!(s.docAut&&s.docAut.ok);}
-  function faltan(s){var f=[],c=s.chk||{};if(!docOk(s))f.push('autorización docente');if(!(s.smile&&s.smile.ok))f.push('bloque en SMILE');if(!c.consent)f.push('consentimiento');if(!c.examenes)f.push('exámenes');if(!(c.pase===true||c.pase==='na'))f.push('pase médico');return f;}
+  var CFGD={inrSin:1.2,inrTaco:3,hba1c:8,examDias:14};
+  function cfgV(k){var v=ST.cfg&&ST.cfg[k];return (v!=null&&!isNaN(+v))?+v:CFGD[k];}
+  function aplicaCfg(){CRIT.hba1c=cfgV('hba1c');CRIT.examDias=cfgV('examDias');}
+  var ANTL={sed:'Requiere sedación sistémica',est:'Cirugía estética',noprog:'No descrita en el programa',taco:'TACO sin control',inr:'INR alterado',hemo:'Hemodiálisis sin pase / anticoagulación no suspendida',onco:'Tratamiento oncológico sin autorización',arr:'Arritmias sin pase médico',asma:'Asma / alteración respiratoria sin pase',alerg:'Alergia a fármacos o insumos'};
+  var ANTP=['hemo','onco','arr','asma'],ANTB=['sed','est','noprog','taco','inr'];
+  function nv2(s){return s.v>=2;}
+  function paseReq(s){return nv2(s)?ANTP.some(function(k){return s.antec&&s.antec[k];}):true;}
+  function alerg(s){return !!(s.antec&&s.antec.alerg);}
+  function fichaBloq(s){var b=s.ficha&&s.ficha.bloq;return b?Object.keys(b).map(function(k){return b[k];}):[];}
+  function faltan(s){var f=[],c=s.chk||{};if(!docOk(s))f.push('autorización docente');if(!(s.smile&&s.smile.ok))f.push('bloque en SMILE');
+    if(nv2(s)&&!s.ficha)f.push('datos del paciente');if(fichaBloq(s).length)f.push('examen fuera de rango');
+    if(!c.consent)f.push('consentimiento');if(!c.examenes)f.push('exámenes');
+    if(paseReq(s)){if(nv2(s)?c.pase!==true:!(c.pase===true||c.pase==='na'))f.push('pase médico');}
+    return f;}
+  /* espejo público de ocupación (sin datos personales) y vencimiento de 48 h */
+  function ocupDe(s){var o={f:s.fecha,h:minDe(s.hora),d:+s.durMin||60,e:s.estado==='APROBADA'?'A':'P',p:(s.asig&&s.asig.pabellon)||'',c:(typeof s.creado==='number'?s.creado:Date.now())};if(s.tipo==='Privado')o.nd=1;if(s.tipo==='Privado'||(s.docAut&&s.docAut.ok))o.a=1;return o;}
+  function setOcup(id,s){return R('ocup/'+id).set(ocupDe(s)).catch(function(){});}
+  function quitaOcup(id){return R('ocup/'+id).remove().catch(function(){});}
+  function sincTodo(){
+    var L=solLista(),hoy=hoyIso(),now=Date.now();
+    R('ocup').once('value').then(function(sn){
+      var oc=sn.val()||{},ops=[];
+      L.forEach(function(s){
+        var id=s._id;
+        if(s.estado==='PENDIENTE'&&s.tipo!=='Privado'&&!(s.docAut&&s.docAut.ok)&&typeof s.creado==='number'&&now-s.creado>48*3600*1000){
+          ops.push(R('sol/'+id).update({estado:'ANULADA',motivoRech:'Venció el plazo de 48 horas sin autorización del docente',anulaAuto:true}).then(function(){return R('sol/'+id+'/resp').push({texto:'Su solicitud se cerró porque no recibimos la autorización de su docente dentro de 48 horas. Cuando la tenga, puede enviar una nueva solicitud. Estamos para ayudarle.',de:'Equipo de pabellón',en:TS()});}));
+          if(oc[id])ops.push(quitaOcup(id));delete oc[id];return;
+        }
+        var act=(s.estado==='PENDIENTE'||s.estado==='APROBADA')&&s.fecha>=hoy;
+        if(act){var w=ocupDe(s),cu=oc[id];if(!cu||cu.e!==w.e||String(cu.p||'')!==String(w.p||'')||cu.f!==w.f||cu.h!==w.h||cu.d!==w.d||(w.a&&!cu.a))ops.push(setOcup(id,s));}
+        else if(oc[id])ops.push(quitaOcup(id));
+        delete oc[id];
+      });
+      Object.keys(oc).forEach(function(id){if(!(ST.sol&&ST.sol[id]))ops.push(quitaOcup(id));});
+      return Promise.all(ops);
+    }).catch(function(){});
+  }
+  function cierreEn(fecha,ini,fin,pab){
+    var r=null;Object.keys(ST.cierre||{}).forEach(function(k){var c=ST.cierre[k];if(!c||!c.f||r)return;if(fecha<c.f||fecha>(c.f2||c.f))return;var h1=+c.h1||0,h2=c.h2==null?1440:+c.h2;if(ini>=h2||fin<=h1)return;if(!c.p||String(c.p)===String(pab))r=c;});
+    return r;}
   function estSol(s){
     var e=s.estado;
     if(e==='PENDIENTE')return {t:'Por aprobar',c:'b',k:'b'};
@@ -31210,14 +31253,14 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   window.pabVista=function(v){ST.vista=v;pintarLista();};
   function vistaExtra(){var v=ST.vista;return v==='agenda'?vistaAgenda():v==='tabla'?vistaTabla():vistaSol();}
   function navSem(){
-    var ini=ST.sem||lunesDe(hoyIso()),fin=addD(ini,5);
+    var ini=ST.sem||semDef(),fin=addD(ini,5);
     return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0"><button style="'+btn+'" onclick="pabSem(-1)">←</button><b style="font-size:14px">'+etiq(ini)+' al '+etiq(fin)+'</b><button style="'+btn+'" onclick="pabSem(1)">→</button><button style="'+btn+'" onclick="pabSem(0)">Esta semana</button></div>';
   }
-  window.pabSem=function(d){ST.sem=d===0?lunesDe(hoyIso()):addD(ST.sem||lunesDe(hoyIso()),7*d);pintarLista();};
+  window.pabSem=function(d){ST.sem=d===0?semDef():addD(ST.sem||semDef(),7*d);pintarLista();};
   window.pabPabF=function(f){ST.pabF=f;pintarLista();};
   function filtroPab(){var f=ST.pabF||'all';return '<div style="margin:4px 0 8px">'+[['all','Ambos pabellones'],['1','Pabellón N° 1'],['2','Pabellón N° 2']].map(function(t){return '<button style="'+bX(f===t[0]?'#0891b2':'')+'" onclick="pabPabF(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>';}
   function semItems(){
-    var ini=ST.sem||lunesDe(hoyIso()),fin=addD(ini,5),pf=ST.pabF||'all';
+    var ini=ST.sem||semDef(),fin=addD(ini,5),pf=ST.pabF||'all';
     return solLista().filter(function(s){var pb=s.asig&&s.asig.pabellon;return s.fecha>=ini&&s.fecha<=fin&&s.estado!=='RECHAZADA'&&s.estado!=='ANULADA'&&(pf==='all'||!pb||pb===pf);});
   }
   function lanes(items){
@@ -31236,7 +31279,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     return '<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:#94a3b8;margin:8px 0">'+L.map(function(t){var k=KC[t[0]];return '<span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px;background:'+k[0]+';border:1px '+k[3]+' '+k[1]+'"></i>'+t[1]+'</span>';}).join('')+'</div>';
   }
   function vistaAgenda(){
-    var ini=ST.sem||lunesDe(hoyIso()),hoy=hoyIso(),items=semItems(),H=NSL*SH;
+    var ini=ST.sem||semDef(),hoy=hoyIso(),items=semItems(),H=NSL*SH;
     var h=navSem()+filtroPab();
     var hrs='';for(var i=0;i<NSL;i++)hrs+='<div style="height:'+SH+'px;line-height:'+SH+'px;font-size:10px;color:#64748b;text-align:right;padding-right:4px">'+hhmm(SLOT0+30*i)+'</div>';
     h+='<div style="display:flex;gap:2px"><div style="width:38px;flex:none"><div style="height:22px"></div>'+hrs+'</div>';
@@ -31246,9 +31289,10 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
         '<div style="position:relative;height:'+H+'px;border-radius:6px;overflow:hidden;background-color:#101a2e;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent '+(SH-1)+'px,rgba(255,255,255,.07) '+(SH-1)+'px,rgba(255,255,255,.07) '+SH+'px)">'+
         '<div style="position:absolute;left:0;right:0;top:0;height:'+((av[0]-SLOT0)/30*SH)+'px;background:rgba(0,0,0,.4)"></div>'+
         '<div style="position:absolute;left:0;right:0;top:'+((av[1]-SLOT0)/30*SH)+'px;bottom:0;background:rgba(0,0,0,.4)"></div>';
+      Object.keys(ST.cierre||{}).forEach(function(k){var c=ST.cierre[k];if(!c||iso<c.f||iso>(c.f2||c.f))return;var a1=Math.max(SLOT0,+c.h1||0),a2=Math.min(SLOT0+NSL*30,c.h2==null?1440:+c.h2);if(a2<=a1)return;h+='<div title="'+E('Cerrado'+(c.p?' P'+c.p:'')+': '+(c.m||''))+'" style="position:absolute;left:0;right:0;top:'+((a1-SLOT0)/30*SH)+'px;height:'+((a2-a1)/30*SH)+'px;background:repeating-linear-gradient(45deg,rgba(248,113,113,.22) 0,rgba(248,113,113,.22) 4px,rgba(0,0,0,.35) 4px,rgba(0,0,0,.35) 8px);font-size:9px;color:#fca5a5;padding:2px;overflow:hidden">Cerrado'+(c.p?' P'+E(c.p):'')+'</div>';});
       dia.forEach(function(s){
         var st=Math.max(SLOT0,minDe(s.hora)),du=+s.durMin||60,k=KC[estSol(s).k]||KC.b,top=(st-SLOT0)/30*SH,ht=Math.max(SH,du/30*SH)-2,n=s._n||1,pb=s.asig&&s.asig.pabellon;
-        h+='<div onclick="pabSol(\''+s._id+'\')" title="'+E(s.nombre+' · '+s.hora+' · '+durT(du))+'" style="position:absolute;top:'+top+'px;height:'+ht+'px;left:calc('+(s._l/n*100)+'% + 1px);width:calc('+(100/n)+'% - 2px);box-sizing:border-box;overflow:hidden;cursor:pointer;border-radius:5px;padding:2px 4px;font-size:10px;line-height:1.25;background:'+k[0]+';border:1px '+k[3]+' '+k[1]+';color:'+k[2]+'"><b>P'+(pb||'?')+' · '+E(CXC[s.cx&&s.cx.tipo]||'Cirugía')+'</b>'+(ht>=2*SH-4?'<br>'+E(s.nombre):'')+'</div>';
+        h+='<div onclick="pabSol(\''+s._id+'\')" title="'+E(s.nombre+' · '+s.hora+' · '+durT(du))+'" style="position:absolute;top:'+top+'px;height:'+ht+'px;left:calc('+(s._l/n*100)+'% + 1px);width:calc('+(100/n)+'% - 2px);box-sizing:border-box;overflow:hidden;cursor:pointer;border-radius:5px;padding:2px 4px;font-size:10px;line-height:1.25;background:'+k[0]+';border:1px '+k[3]+' '+k[1]+';color:'+k[2]+'"><b>'+(alerg(s)?'⚠ ':'')+'P'+(pb||'?')+' · '+E(CXC[s.cx&&s.cx.tipo]||'Cirugía')+'</b>'+(ht>=2*SH-4?'<br>'+E(s.nombre):'')+'</div>';
       });
       h+='</div></div>';
     }
@@ -31263,7 +31307,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     h+='<div style="overflow-x:auto;'+card.replace('margin:10px 0','margin:6px 0')+';padding:4px 6px"><table style="border-collapse:collapse;min-width:760px;width:100%"><tr>'+['Fecha y hora','Paciente','Cirugía e instrumental','Solicita y docente','Pabellonero y arsenalero','ASA','Estado'].map(function(t){return '<th style="'+th+'">'+t+'</th>';}).join('')+'</tr>';
     items.forEach(function(s){
       var c=s.casoId&&ST.casos[s.casoId],cd=c&&c.datos||{},a=s.asig||{},es=estSol(s),f=s.estado==='APROBADA'?faltan(s):[],pb=a.pabellon;
-      var pac=cd.paciente&&cd.paciente.nombre?E(cd.paciente.nombre)+((cd.excl&&cd.excl.alerg)?'<br>'+chip('ALERGIA','r'):''):'<span style="color:#64748b">al abrir el caso</span>';
+      var pac=cd.paciente&&cd.paciente.nombre?E(cd.paciente.nombre)+((alerg(s)||(cd.excl&&cd.excl.alerg))?'<br>'+chip('ALERGIA','r'):''):(s.ficha&&s.ficha.paciente?E(s.ficha.paciente.nombre)+(alerg(s)?'<br>'+chip('ALERGIA','r'):''):'<span style="color:#64748b">al ingresar los datos</span>');
       h+='<tr onclick="pabSol(\''+s._id+'\')" style="cursor:pointer"><td style="'+td+'"><b>'+etiq(s.fecha)+'</b><br>'+E(s.hora)+' a '+hhmm(minDe(s.hora)+(+s.durMin||60))+'<br><span style="color:#94a3b8">'+(pb?'Pabellón '+E(pb):'Sin pabellón')+'</span></td>'+
         '<td style="'+td+'">'+pac+'</td>'+
         '<td style="'+td+'">'+E(CXN[s.cx&&s.cx.tipo]||'')+(s.cx&&s.cx.txt?' · '+E(s.cx.txt):'')+(s.instrumental?'<br><span style="color:#94a3b8">'+E(s.instrumental)+'</span>':'')+'</td>'+
@@ -31277,13 +31321,13 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function vistaSol(){
     var L=solLista(),f=ST.solF||'pend';
     var G={pend:L.filter(function(s){return s.estado==='PENDIENTE';}),apro:L.filter(function(s){return s.estado==='APROBADA';}),cer:L.filter(function(s){return ['PENDIENTE','APROBADA'].indexOf(s.estado)<0;})};
-    var h='<div style="margin:6px 0"><button style="'+bX('#334155')+'" onclick="pabExcPanel()">Códigos de excepción</button><button style="'+bX('#334155')+'" onclick="pabQR()">QR para pegar en el pabellón</button></div>';
+    var h='<div style="margin:6px 0"><button style="'+bX('#334155')+'" onclick="pabExcPanel()">Códigos de excepción</button><button style="'+bX('#334155')+'" onclick="pabQR()">QR para pegar en el pabellón</button><button style="'+btn+';background:#334155" onclick="pabCierres()">Cerrar días o pabellones</button><button style="'+btn+';background:#334155" onclick="pabParams()">Parámetros clínicos</button></div>';
     h+='<div style="margin:6px 0">'+[['pend','Por aprobar'],['apro','Aprobadas'],['cer','Cerradas']].map(function(t){return '<button style="'+bX(f===t[0]?'#0891b2':'')+'" onclick="pabSolF(\''+t[0]+'\')">'+t[1]+' · '+G[t[0]].length+'</button>';}).join('')+'</div>';
     var lista=G[f].sort(function(a,b){var x=a.fecha+a.hora,y=b.fecha+b.hora;return f==='cer'?(x<y?1:-1):(x<y?-1:1);});
     if(!lista.length)h+='<div style="'+card+';color:#94a3b8">'+(f==='pend'?'No hay solicitudes por aprobar.':f==='apro'?'No hay solicitudes aprobadas.':'No hay solicitudes cerradas.')+'</div>';
     lista.forEach(function(s){
       var es=estSol(s),da=s.docAut,dch=s.tipo==='Privado'?chip('Sin docente','n'):(da&&da.ok?chip('Docente autorizó'+(da.verificada?' (verificado)':(da.coincide===false?' · correo no coincide':'')),da.coincide===false&&!da.verificada?'a':'g'):da&&da.ok===false?chip('Docente no autoriza','r'):chip('Docente: pendiente','a'));
-      h+='<div style="'+card+';cursor:pointer" onclick="pabSol(\''+s._id+'\')"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+E(s.nombre)+' · '+E(s.tipo)+'</b><span style="color:#94a3b8;font-size:12px">'+E(etiq(s.fecha))+' '+E(s.hora)+'</span></div><div style="font-size:13px">'+E(CXN[s.cx&&s.cx.tipo]||'')+(s.cx&&s.cx.txt?' · '+E(s.cx.txt):'')+' · '+durT(s.durMin)+'</div><div style="margin-top:4px">'+chip(es.t,es.c)+dch+chip(s.smile&&s.smile.ok?'Bloque en SMILE ✓':'Bloque en SMILE: pendiente',s.smile&&s.smile.ok?'g':'a')+(s.excepcion?chip('Código de excepción','a'):'')+'</div></div>';
+      h+='<div style="'+card+';cursor:pointer" onclick="pabSol(\''+s._id+'\')"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+E(s.nombre)+' · '+E(s.tipo)+'</b><span style="color:#94a3b8;font-size:12px">'+E(etiq(s.fecha))+' '+E(s.hora)+'</span></div><div style="font-size:13px">'+E(CXN[s.cx&&s.cx.tipo]||'')+(s.cx&&s.cx.txt?' · '+E(s.cx.txt):'')+' · '+durT(s.durMin)+'</div><div style="margin-top:4px">'+chip(es.t,es.c)+dch+chip(s.smile&&s.smile.ok?'Bloque en SMILE ✓':'Bloque en SMILE: pendiente',s.smile&&s.smile.ok?'g':'a')+(s.excepcion?chip('Código de excepción','a'):'')+(alerg(s)?chip('ALERGIA','r'):'')+(s.v>=2&&s.estado==='APROBADA'?(s.ficha?(fichaBloq(s).length?chip('Examen fuera de rango','r'):chip('Datos del paciente ✓','g')):chip('Faltan datos del paciente','a')):'')+'</div></div>';
     });
     return h;
   }
@@ -31298,6 +31342,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     if(!s){o.innerHTML=cab('Solicitud','pabVolverSol()')+'<div style="'+card+'">No se encontró la solicitud.</div>';return;}
     var id=ST.solId,es=estSol(s),c=s.chk||{},a=s.asig||{},da=s.docAut,ap=s.estado==='APROBADA',pe=s.estado==='PENDIENTE',sm=s.smile&&s.smile.ok;
     var h=cab('Solicitud de pabellón','pabVolverSol()');
+    if(alerg(s))h+='<div style="background:#7f1d1d;color:#fee2e2;padding:10px 12px;border-radius:10px;margin:8px 0;font-weight:800">⚠ ALERGIA a fármacos o insumos: informar a todo el equipo antes de la cirugía.</div>';
     h+='<div style="'+card+'"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">'+E(s.nombre)+'</b> · '+E(s.tipo)+'<div style="font-size:12px;color:#94a3b8">'+E(s.tel)+' · '+E(s.correo)+'</div></div><div>'+chip(es.t,es.c)+'</div></div>'+
       '<div style="margin-top:8px"><b>'+E(etiq(s.fecha))+' · '+E(s.hora)+' a '+hhmm(minDe(s.hora)+(+s.durMin||60))+'</b> ('+durT(s.durMin)+')'+(a.pabellon?' · Pabellón N° '+E(a.pabellon):'')+'</div>'+
       '<div>'+E(CXN[s.cx&&s.cx.tipo]||'')+(s.cx&&s.cx.txt?' · '+E(s.cx.txt):'')+'</div>'+(s.instrumental?'<div style="font-size:12px;color:#94a3b8">Instrumental: '+E(s.instrumental)+'</div>':'')+
@@ -31310,7 +31355,9 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     else if(da&&da.ok)dreq=lineaReq(true,'Autorización del docente','Autorizó '+E(da.nombre||'')+(da.verificada?' · verificada por '+E(da.por||'el equipo'):'')+(da.coincide===false&&!da.verificada?' · <span style="color:#fcd34d">el correo que escribió no coincide con el que indicó el estudiante ('+E(doc.correo||'')+'). Verifique.</span>':''));
     else dreq=lineaReq(false,'Autorización del docente',(da&&da.ok===false?'El docente no autorizó por ahora'+(da.comentario?': '+E(da.comentario):'')+'. ':'')+'Docente indicado: '+E(doc.nombre||'')+' · '+E(doc.correo||''),'<button style="'+btn+'" onclick="pabDocOk(\''+id+'\')">Ya la verifiqué por otro medio</button>');
     h+='<div style="'+card+'"><div style="font-size:12px;font-weight:800;color:#7dd3fc;margin-bottom:2px">Requisitos para aprobar</div>'+dreq+
-      lineaReq(sm?true:false,'Bloque creado en SMILE',sm?'Marcado por '+E(s.smile.por||'')+' el '+fHora(s.smile.en):'Lo marca el administrador, con su PIN','<button style="'+btn+'" onclick="pabSmile(\''+id+'\','+(sm?'false':'true')+')">'+(sm?'Quitar la marca':'Marcar bloque creado en SMILE')+'</button>')+'</div>';
+      lineaReq(sm?true:false,'Bloque creado en SMILE',sm?'Marcado por '+E(s.smile.por||'')+' el '+fHora(s.smile.en):'Lo marca el encargado de pabellón o el administrador','<button style="'+btn+'" onclick="pabSmile(\''+id+'\','+(sm?'false':'true')+')">'+(sm?'Quitar la marca':'Marcar bloque creado en SMILE')+'</button>')+'</div>';
+    if(s.antec&&Object.keys(s.antec).length)h+='<div style="'+card+'"><div style="font-size:12px;font-weight:800;color:#7dd3fc;margin-bottom:4px">Antecedentes indicados por quien solicita</div>'+Object.keys(s.antec).filter(function(k){return s.antec[k];}).map(function(k){return chip(ANTL[k]||k,k==='alerg'?'r':ANTP.indexOf(k)>=0?'a':'r');}).join('')+(paseReq(s)&&nv2(s)?'<div style="font-size:11px;color:#94a3b8;margin-top:4px">Requiere pase médico: el caso queda en rojo hasta recibirlo.</div>':'')+'</div>';
+    if(s.ficha){var fi=s.ficha,pc=fi.paciente||{},bq=fichaBloq(s);h+='<div style="'+card+'"><div style="font-size:12px;font-weight:800;color:#7dd3fc;margin-bottom:4px">Datos del paciente (ingresados por el estudiante)</div><div><b>'+E(pc.nombre||'')+'</b> · RUT '+E(pc.rut||'')+' · Nac. '+E(pc.fnac?dmy(pc.fnac):'')+' · '+E(pc.tel||'')+'</div><div style="font-size:12px;color:#94a3b8;margin-top:4px">Diabético: '+E(fi.dm||'')+(fi.hba1c!=null?' · HbA1c '+E(fi.hba1c)+'%':'')+' · Hipertenso: '+E(fi.hta||'')+' · TACO: '+E(fi.taco||'')+' · Exámenes del '+E(fi.exF?dmy(fi.exF):'')+' · INR '+E(fi.inr)+(fi.nImp?' · Implantes: '+E(fi.nImp)+(fi.injerto?' · injerto: '+E(fi.injerto):''):'')+'</div>'+(bq.length?'<div style="margin-top:6px;color:#fca5a5">'+bq.map(function(x){return '• '+E(x);}).join('<br>')+'</div>':'<div style="margin-top:6px;font-size:11px;color:#94a3b8">Estos valores los escribió el estudiante: confírmelos contra el documento físico antes de marcar los exámenes como revisados.</div>')+'</div>';}
     /* acciones por estado */
     if(pe){
       h+='<div style="'+card+'"><div style="font-size:12px;font-weight:800;color:#7dd3fc">Aprobación</div><label style="'+lab+'">Pabellón asignado</label>'+selH('sPab',[['1','Pabellón N° 1'],['2','Pabellón N° 2']],a.pabellon,'Elegir…')+
@@ -31319,7 +31366,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       h+='<div style="'+card+'"><div style="font-size:12px;font-weight:800;color:#7dd3fc">Lo que falta para dejarlo en verde</div>'+
         '<label style="display:block;margin:8px 0"><input type="checkbox" '+(c.consent?'checked':'')+' onchange="pabChk(\''+id+'\',\'consent\',this.checked)"> Consentimiento informado firmado</label>'+
         '<label style="display:block;margin:8px 0"><input type="checkbox" '+(c.examenes?'checked':'')+' onchange="pabChk(\''+id+'\',\'examenes\',this.checked)"> Exámenes previos revisados y en rango</label>'+
-        '<label style="'+lab+'">Pase médico</label><select style="'+inp+'" onchange="pabChk(\''+id+'\',\'pase\',this.value===\'ok\'?true:this.value===\'na\'?\'na\':false)"><option value="no"'+(c.pase!==true&&c.pase!=='na'?' selected':'')+'>Pendiente</option><option value="ok"'+(c.pase===true?' selected':'')+'>Recibido</option><option value="na"'+(c.pase==='na'?' selected':'')+'>No corresponde</option></select></div>'+
+        (nv2(s)&&!paseReq(s)?'<div style="margin:8px 0;font-size:13px;color:#94a3b8">Pase médico: no corresponde (no se declaró ninguna condición que lo requiera).</div><div style="display:none">':'<div>')+'<label style="'+lab+'">Pase médico</label><select style="'+inp+'" onchange="pabChk(\''+id+'\',\'pase\',this.value===\'ok\'?true:this.value===\'na\'?\'na\':false)"><option value="no"'+(c.pase!==true&&c.pase!=='na'?' selected':'')+'>Pendiente</option><option value="ok"'+(c.pase===true?' selected':'')+'>Recibido</option><option value="na"'+(c.pase==='na'?' selected':'')+'>No corresponde</option></select></div></div>'+
         '<div style="'+card+'"><div style="font-size:12px;font-weight:800;color:#7dd3fc">Equipo del día</div>'+
         '<label style="'+lab+'">Pabellón</label>'+selH('aPab',[['1','Pabellón N° 1'],['2','Pabellón N° 2']],a.pabellon,'Elegir…').replace('<select ','<select onchange="pabAsig(\''+id+'\',\'pabellon\',this.value)" ')+
         '<label style="'+lab+'">Pabellonero</label><input style="'+inp+'" value="'+E(a.pabellonero||'')+'" onchange="pabAsig(\''+id+'\',\'pabellonero\',this.value)">'+
@@ -31355,14 +31402,13 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     });
   }
   window.pabSmile=function(id,on){
-    pedirPinAdmin().then(function(ok){if(!ok)return;
-      var p=on?R('sol/'+id+'/smile').set({ok:true,por:yo(),en:TS()}):R('sol/'+id+'/smile').remove();
-      return p.then(function(){aviso(on?'Bloque marcado como creado en SMILE.':'Marca quitada.');});}).catch(falla);
+    var p=on?R('sol/'+id+'/smile').set({ok:true,por:yo(),en:TS()}):R('sol/'+id+'/smile').remove();
+    p.then(function(){aviso(on?'Bloque marcado como creado en SMILE.':'Marca quitada.');}).catch(falla);
   };
   window.pabDocOk=function(id){
     var s=ST.sol[id],d=s.docente||{};
     if(!confirm('¿Confirma que verificó la autorización de '+(d.nombre||'el docente')+' por otro medio (correo, mensaje o en persona)?'))return;
-    R('sol/'+id+'/docAut').set({ok:true,nombre:d.nombre||'',correo:d.correo||'',verificada:true,por:yo(),en:TS()}).then(function(){aviso('Autorización docente registrada.');}).catch(falla);
+    R('sol/'+id+'/docAut').set({ok:true,nombre:d.nombre||'',correo:d.correo||'',verificada:true,por:yo(),en:TS()}).then(function(){return R('ocup/'+id+'/a').set(1).catch(function(){});}).then(function(){aviso('Autorización docente registrada.');}).catch(falla);
   };
   function cruce(s,pab){
     var ini=minDe(s.hora),fin=ini+(+s.durMin||60);
@@ -31374,29 +31420,44 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     if(!(s.smile&&s.smile.ok)){aviso('Falta que el administrador marque el bloque creado en SMILE.',true);return;}
     if(!pab){aviso('Elija el pabellón.',true);return;}
     var x=cruce(s,pab);if(x.length){aviso('Ese pabellón ya está ocupado a esa hora ('+x[0].nombre+', '+x[0].hora+'). Cambie el pabellón.',true);return;}
-    R('sol/'+id).update({estado:'APROBADA','asig/pabellon':pab,aprob:{por:yo(),en:TS()}}).then(function(){aviso('Solicitud aprobada.');}).catch(falla);
+    var ci=cierreEn(s.fecha,minDe(s.hora),minDe(s.hora)+(+s.durMin||60),pab);if(ci){aviso('El pabellón N° '+pab+' está cerrado en ese horario ('+(ci.m||'sin motivo')+'). Elija otro.',true);return;}
+    R('sol/'+id).update({estado:'APROBADA','asig/pabellon':pab,aprob:{por:yo(),en:TS()}}).then(function(){return setOcup(id,Object.assign({},s,{estado:'APROBADA',asig:Object.assign({},s.asig||{},{pabellon:pab})}));}).then(function(){aviso('Solicitud aprobada.');}).catch(falla);
   };
   window.pabRechazar=function(id){
     var m=prompt('Motivo por el que no se aprueba (lo verá quien solicitó, redáctelo con tono amable):');
     if(m==null)return;if(m.trim().length<4){aviso('Escriba el motivo.',true);return;}
-    R('sol/'+id).update({estado:'RECHAZADA',motivoRech:m.trim()}).then(function(){return R('sol/'+id+'/resp').push({texto:'Por ahora no pudimos aprobar su solicitud. '+m.trim()+' Puede enviar una nueva solicitud cuando lo necesite.',de:yo(),en:TS()});}).then(function(){aviso('Solicitud no aprobada.');pabVolverSol();}).catch(falla);
+    R('sol/'+id).update({estado:'RECHAZADA',motivoRech:m.trim()}).then(function(){return quitaOcup(id);}).then(function(){return R('sol/'+id+'/resp').push({texto:'Por ahora no pudimos aprobar su solicitud. '+m.trim()+' Puede enviar una nueva solicitud cuando lo necesite.',de:yo(),en:TS()});}).then(function(){aviso('Solicitud no aprobada.');pabVolverSol();}).catch(falla);
   };
-  window.pabChk=function(id,k,v){R('sol/'+id+'/chk/'+k).set(v).catch(falla);};
+  window.pabChk=function(id,k,v){
+    var s=ST.sol[id];
+    if(k==='examenes'&&v&&s&&fichaBloq(s).length){aviso('No se puede dar por bueno: '+fichaBloq(s)[0],true);pintarSolDet();return;}
+    if(k==='examenes'&&v&&s&&nv2(s)&&!s.ficha){aviso('El estudiante aún no ingresa los datos del paciente.',true);pintarSolDet();return;}
+    if(k==='pase'&&v==='na'&&s&&nv2(s)&&paseReq(s)){aviso('Este caso declara una condición que requiere pase médico: márquelo como recibido cuando llegue.',true);pintarSolDet();return;}
+    R('sol/'+id+'/chk/'+k).set(v).catch(falla);};
   window.pabAsig=function(id,k,v){
     v=String(v||'').trim();
-    if(k==='pabellon'&&v){var x=cruce(ST.sol[id],v);if(x.length){aviso('Ese pabellón ya está ocupado a esa hora ('+x[0].nombre+').',true);pintarSolDet();return;}}
-    (v?R('sol/'+id+'/asig/'+k).set(v):R('sol/'+id+'/asig/'+k).remove()).catch(falla);
+    if(k==='pabellon'&&v){var x=cruce(ST.sol[id],v);if(x.length){aviso('Ese pabellón ya está ocupado a esa hora ('+x[0].nombre+').',true);pintarSolDet();return;}
+      var s0=ST.sol[id],ci=cierreEn(s0.fecha,minDe(s0.hora),minDe(s0.hora)+(+s0.durMin||60),v);if(ci){aviso('El pabellón N° '+v+' está cerrado en ese horario ('+(ci.m||'sin motivo')+').',true);pintarSolDet();return;}}
+    (v?R('sol/'+id+'/asig/'+k).set(v):R('sol/'+id+'/asig/'+k).remove()).then(function(){if(k==='pabellon'&&ST.sol[id]&&ST.sol[id].estado==='APROBADA')return R('ocup/'+id+'/p').set(v||'').catch(function(){});}).catch(falla);
   };
-  window.pabEjecutada=function(id){if(!confirm('¿Marcar este pabellón como ejecutado?'))return;R('sol/'+id).update({estado:'EJECUTADA',ejec:{por:yo(),en:TS()}}).then(function(){aviso('Marcada como ejecutada.');}).catch(falla);};
+  window.pabEjecutada=function(id){
+    var s=ST.sol[id],f=s.ficha,msg='¿Marcar este pabellón como ejecutado?';
+    if(f)msg+=' Se borrarán los datos personales del paciente que ingresó el estudiante y quedarán solo datos estadísticos.'+(s.casoId?'':' Atención: aún no abrió el caso, así que esos datos no quedarán guardados en otra parte.');
+    if(!confirm(msg))return;
+    var up={estado:'EJECUTADA',ejec:{por:yo(),en:TS()}};
+    if(f){var ed=null;try{ed=f.paciente&&f.paciente.fnac?(new Date(s.fecha+'T12:00:00Z').getUTCFullYear()-new Date(f.paciente.fnac+'T12:00:00Z').getUTCFullYear()):null;}catch(e){}
+      up.ficha=null;up.est={edad:ed,dm:f.dm||'',hta:f.hta||'',taco:f.taco||'',nImp:f.nImp||'',injerto:f.injerto||'',inr:f.inr==null?'':f.inr,hba1c:f.hba1c==null?'':f.hba1c};}
+    R('sol/'+id).update(up).then(function(){return quitaOcup(id);}).then(function(){aviso('Marcada como ejecutada.'+(f?' Se borraron los datos personales del paciente.':''));}).catch(falla);
+  };
   window.pabReprog=function(id){
     var m=prompt('Motivo de la reprogramación (por ejemplo: el paciente avisó que no asistirá, o el control de ingreso no fue favorable):');
     if(m==null)return;if(m.trim().length<4){aviso('Escriba el motivo.',true);return;}
     var nf=prompt('Nueva fecha, si ya la hay (AAAA-MM-DD). Déjelo vacío si aún no se define:')||'';
     nf=nf.trim();if(nf&&!/^\d{4}-\d{2}-\d{2}$/.test(nf)){aviso('La fecha debe tener el formato AAAA-MM-DD.',true);return;}
     var up={estado:'REPROGRAMADA',motivoRepro:m.trim(),repro:{por:yo(),en:TS()}};if(nf)up.nuevaFecha=nf;
-    R('sol/'+id).update(up).then(function(){return R('sol/'+id+'/resp').push({texto:'Su pabellón fue reprogramado. Motivo: '+m.trim()+'.'+(nf?' Nueva fecha: '+dmy(nf)+'.':' Le avisaremos la nueva fecha o puede hacer una nueva solicitud.'),de:yo(),en:TS()});}).then(function(){aviso('Reprogramada.');}).catch(falla);
+    R('sol/'+id).update(up).then(function(){return quitaOcup(id);}).then(function(){return R('sol/'+id+'/resp').push({texto:'Su pabellón fue reprogramado. Motivo: '+m.trim()+'.'+(nf?' Nueva fecha: '+dmy(nf)+'.':' Le avisaremos la nueva fecha o puede hacer una nueva solicitud.'),de:yo(),en:TS()});}).then(function(){aviso('Reprogramada.');}).catch(falla);
   };
-  window.pabAnularSol=function(id){var m=prompt('Motivo de la anulación:');if(m==null)return;if(m.trim().length<4){aviso('Escriba el motivo.',true);return;}R('sol/'+id).update({estado:'ANULADA',motivoRech:m.trim()}).then(function(){aviso('Solicitud anulada.');pabVolverSol();}).catch(falla);};
+  window.pabAnularSol=function(id){var m=prompt('Motivo de la anulación:');if(m==null)return;if(m.trim().length<4){aviso('Escriba el motivo.',true);return;}R('sol/'+id).update({estado:'ANULADA',motivoRech:m.trim()}).then(function(){return quitaOcup(id);}).then(function(){aviso('Solicitud anulada.');pabVolverSol();}).catch(falla);};
   window.pabMsg=function(id){var t=($('mTxt')||{}).value;t=String(t||'').trim();if(t.length<3){aviso('Escriba el mensaje.',true);return;}R('sol/'+id+'/resp').push({texto:t,de:yo(),en:TS()}).then(function(){$('mTxt').value='';aviso('Mensaje enviado. Quien solicita lo verá en su enlace.');}).catch(falla);};
   window.pabAvisar=function(id,via){
     var s=ST.sol[id],e=estSol(s);
@@ -31408,8 +31469,57 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   window.pabAbrirCaso=function(id){
     var s=ST.sol[id],a=s.asig||{};
     var d={fecha:s.fecha,pabellon:a.pabellon||'',solicita:s.nombre,solTipo:s.tipo,instrumental:s.instrumental||'',cirugia:(CXN[s.cx&&s.cx.tipo]||'')+(s.cx&&s.cx.txt?' · '+s.cx.txt:''),tipoCx:(s.cx&&s.cx.tipo)||'',durEst:String(s.durMin||''),asa:a.asa||''};
+    var fi=s.ficha;if(fi){var pc=fi.paciente||{};d.paciente={nombre:pc.nombre||'',rut:pc.rut||'',fnac:pc.fnac||''};d.dm=fi.dm||'';d.hta=fi.hta||'';d.hba1c=fi.hba1c!=null?String(fi.hba1c):'';d.exFecha=fi.exF||'';if(fi.nImp)d.nImp=String(fi.nImp);if(fi.injerto)d.injerto=fi.injerto;if(fi.ppto)d.ppto=fi.ppto;}
+    if(s.antec){d.excl={};Object.keys(s.antec).forEach(function(k){if(s.antec[k])d.excl[k]=true;});}
     ST.desdeSol=id;ST.view='nuevoSol';
     var o=ov();o.innerHTML=cab('Nuevo caso desde la solicitud','pabSol(\''+id+'\')')+'<div style="'+card+';font-size:12px;color:#94a3b8">Se completaron los datos de la solicitud. Falta agregar los datos del paciente.</div>'+formDatos(d,false);
+  };
+
+  /* ---------- cierres de días, horas o pabellones ---------- */
+  window.pabCierres=function(){
+    var hoy=hoyIso(),C=ST.cierre||{},ks=Object.keys(C).filter(function(k){return (C[k].f2||C[k].f)>=hoy;}).sort(function(a,b){return C[a].f<C[b].f?-1:1;});
+    var hs='';for(var m=480;m<=960;m+=30)hs+='<option value="'+hhmm(m)+'">'+hhmm(m)+'</option>';
+    modal('<div style="font-weight:800;margin-bottom:6px">Cerrar días, horas o pabellones</div><div style="font-size:12px;color:#94a3b8;margin-bottom:8px">Lo cerrado aparece como no disponible para quienes solicitan, y no se puede aprobar ahí. Sirve para feriados, vacaciones o un pabellón en reparación.</div>'+
+      (ks.length?ks.map(function(k){var c=C[k];return '<div style="padding:6px 0;border-top:1px solid rgba(255,255,255,.1);display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><b>'+E(dmy(c.f))+(c.f2?' al '+E(dmy(c.f2)):'')+'</b> · '+(c.p?'Pabellón N° '+E(c.p):'Ambos pabellones')+' · '+((+c.h1||0)===0&&(c.h2==null||+c.h2>=1440)?'todo el día':hhmm(+c.h1)+' a '+hhmm(+c.h2))+'<div style="font-size:11px;color:#94a3b8">'+E(c.m||'')+' · '+E(c.por||'')+'</div></div><button style="'+btn+';background:#7f1d1d" onclick="pabCierreBorrar(\''+k+'\')">Quitar</button></div>';}).join(''):'<div style="color:#94a3b8;padding:4px 0">No hay cierres vigentes.</div>')+
+      '<div style="font-weight:700;margin:12px 0 2px">Nuevo cierre</div>'+
+      '<label style="'+lab+'">Desde</label><input id="cF1" type="date" style="'+inp+'" value="'+hoy+'">'+
+      '<label style="'+lab+'">Hasta (déjelo igual si es un solo día)</label><input id="cF2" type="date" style="'+inp+'" value="'+hoy+'">'+
+      '<label style="'+lab+'">Pabellón</label><select id="cP" style="'+inp+'"><option value="">Ambos pabellones</option><option value="1">Pabellón N° 1</option><option value="2">Pabellón N° 2</option></select>'+
+      '<label style="'+lab+'">Horario</label><select id="cT" style="'+inp+'" onchange="document.getElementById(\'cHH\').style.display=this.value===\'h\'?\'\':\'none\'"><option value="d">Todo el día</option><option value="h">Solo algunas horas</option></select>'+
+      '<div id="cHH" style="display:none"><label style="'+lab+'">De</label><select id="cH1" style="'+inp+'">'+hs+'</select><label style="'+lab+'">A</label><select id="cH2" style="'+inp+'">'+hs+'</select></div>'+
+      '<label style="'+lab+'">Motivo</label><input id="cM" style="'+inp+'" placeholder="Ej.: Feriado, o Pabellón 2 en reparación">'+
+      '<div style="margin-top:10px"><button style="'+btnP+'" onclick="pabCierreNuevo()">Crear cierre</button><button style="'+btn+'" onclick="pabCierraModal()">Cerrar</button></div>');
+  };
+  window.pabCierreNuevo=function(){
+    var f1=$('cF1').value,f2=$('cF2').value||f1,m=$('cM').value.trim(),t=$('cT').value;
+    if(!f1){aviso('Elija la fecha.',true);return;}
+    if(f2<f1){aviso('La fecha final no puede ser anterior a la inicial.',true);return;}
+    if(m.length<3){aviso('Escriba el motivo.',true);return;}
+    var o={f:f1,h1:0,h2:1440,p:$('cP').value,m:m,por:yo(),en:TS()};
+    if(f2!==f1)o.f2=f2;
+    if(t==='h'){var a=minDe($('cH1').value),b=minDe($('cH2').value);if(b<=a){aviso('La hora final debe ser posterior a la inicial.',true);return;}o.h1=a;o.h2=b;}
+    R('cierre').push(o).then(function(){aviso('Cierre creado.');cierraModal();setTimeout(window.pabCierres,150);}).catch(falla);
+  };
+  window.pabCierreBorrar=function(k){if(!confirm('¿Quitar este cierre? Volverá a estar disponible.'))return;R('cierre/'+k).remove().then(function(){aviso('Cierre quitado.');cierraModal();setTimeout(window.pabCierres,150);}).catch(falla);};
+  /* ---------- parámetros clínicos ---------- */
+  window.pabParams=function(){
+    pedirPinAdmin().then(function(ok){if(!ok)return;
+      modal('<div style="font-weight:800;margin-bottom:6px">Parámetros clínicos</div><div style="font-size:12px;color:#94a3b8;margin-bottom:8px">Con estos valores se revisan los exámenes que ingresa quien solicita. Se aplican de inmediato.</div>'+
+        '<label style="'+lab+'">INR máximo · paciente sin anticoagulante</label><input id="pcI1" inputmode="decimal" style="'+inp+'" value="'+cfgV('inrSin')+'">'+
+        '<label style="'+lab+'">INR máximo · paciente con TACO controlado</label><input id="pcI2" inputmode="decimal" style="'+inp+'" value="'+cfgV('inrTaco')+'">'+
+        '<label style="'+lab+'">HbA1c: debe ser menor a (%)</label><input id="pcH" inputmode="decimal" style="'+inp+'" value="'+cfgV('hba1c')+'">'+
+        '<label style="'+lab+'">Vigencia máxima de los exámenes (días)</label><input id="pcD" inputmode="numeric" style="'+inp+'" value="'+cfgV('examDias')+'">'+
+        '<div style="margin-top:10px"><button style="'+btnP+'" onclick="pabParamsGuardar()">Guardar</button><button style="'+btn+'" onclick="pabCierraModal()">Cancelar</button></div>');
+    });
+  };
+  window.pabParamsGuardar=function(){
+    var n=function(i){var v=parseFloat(String($(i).value||'').replace(',','.'));return isNaN(v)?null:v;};
+    var a=n('pcI1'),b=n('pcI2'),c=n('pcH'),d=n('pcD');
+    if(a==null||a<0.5||a>5||b==null||b<0.5||b>6){aviso('Revise los valores de INR.',true);return;}
+    if(b<a){aviso('El INR con TACO no puede ser menor que el de pacientes sin anticoagulante.',true);return;}
+    if(c==null||c<4||c>15){aviso('Revise la HbA1c.',true);return;}
+    if(d==null||d<1||d>60){aviso('Revise la vigencia en días.',true);return;}
+    R('cfg').set({inrSin:a,inrTaco:b,hba1c:c,examDias:Math.round(d),por:yo(),en:TS()}).then(function(){aviso('Parámetros guardados.');cierraModal();}).catch(falla);
   };
 
   /* ---------- códigos de excepción ---------- */
