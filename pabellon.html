@@ -333,7 +333,10 @@ function pintaSeg(tok,s){
     else if(apr)cab='<div class="msg err"><b>Aprobada, pero aún falta algo.</b> Complete lo que aparece pendiente abajo.</div>';
     else if(s.docente&&!(da&&da.ok)&&!sinDoc)cab='<div class="msg inf"><b>En revisión.</b> Para sostener su bloque, necesitamos la autorización de su docente dentro de 48 horas.</div>';
     else cab='<div class="msg inf"><b>En revisión.</b> El equipo está revisando su solicitud.</div>';
-    h+=cab+'<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>'+E(fLab(s.fecha))+' · '+E(s.hora)+'</b><div class="s">'+E(durTxt(s.durMin))+' · '+E(s.tipo)+(s.asig&&s.asig.pabellon?' · Pabellón N° '+E(s.asig.pabellon):'')+'</div></div>'+estChip(s)+'</div><div style="margin-top:6px">'+E(cxNom(s.cx&&s.cx.tipo))+(s.cx&&s.cx.txt?' · '+E(s.cx.txt):'')+'</div></div>';
+    var ms=s.resp?Object.keys(s.resp).sort().reverse().map(function(k){return s.resp[k];}):[];
+    var msH='';
+    if(ms.length)msH='<div class="card" style="border:2px solid #22d3ee;background:#0c2433"><h2 style="color:#67e8f9;font-size:15px">Mensaje del equipo de pabellón</h2>'+ms.map(function(m,i){return '<div style="'+(i?'margin-top:12px;padding-top:12px;border-top:1px solid #1e3a4c;opacity:.85;':'')+'"><div style="font-size:'+(i?'15':'18')+'px;line-height:1.5;color:#f8fafc;font-weight:'+(i?'400':'600')+'">'+E(m.texto)+'</div><div class="s" style="margin-top:4px">'+E(m.de||'Equipo de pabellón')+(m.en?' · '+E(new Date(+m.en).toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit'})):'')+'</div></div>';}).join('')+'</div>';
+    h+=cab+msH+'<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>'+E(fLab(s.fecha))+' · '+E(s.hora)+'</b><div class="s">'+E(durTxt(s.durMin))+' · '+E(s.tipo)+(s.asig&&s.asig.pabellon?' · Pabellón N° '+E(s.asig.pabellon):'')+'</div></div>'+estChip(s)+'</div><div style="margin-top:6px">'+E(cxNom(s.cx&&s.cx.tipo))+(s.cx&&s.cx.txt?' · '+E(s.cx.txt):'')+'</div></div>';
     h+='<div class="card"><h2>Lo que falta</h2>';
     h+=ck('ok','Solicitud recibida','Enviada por '+E(s.nombre));
     if(sinDoc)h+=ck('na','Autorización del docente','No corresponde en pabellón privado');
@@ -354,8 +357,6 @@ function pintaSeg(tok,s){
     else h+=ck(chk.pase==='na'?'na':(chk.pase===true?'ok':'wa'),'Pase médico'+(nv2?'':' (si corresponde)'),chk.pase==='na'?'No corresponde':(chk.pase===true?'Listo':'Pendiente. Debe traerlo su paciente.'));
     h+='</div>';
     if(nv2&&s.estado==='APROBADA')h+=fichaHtml(s);
-    var ms=s.resp?Object.keys(s.resp).sort().map(function(k){return s.resp[k];}):[];
-    if(ms.length)h+='<div class="card"><h2>Mensajes del equipo</h2>'+ms.map(function(m){return '<div class="ck"><div style="flex:1">'+E(m.texto)+'<div class="s">'+E(m.de||'Equipo de pabellón')+'</div></div></div>';}).join('')+'</div>';
     var mlSelf='mailto:'+encodeURIComponent(s.correo||'')+'?subject='+encodeURIComponent('Mi solicitud de pabellón')+'&body='+encodeURIComponent('Mi enlace de seguimiento:\n'+link);
     h+='<div class="card"><h2>Guarde su enlace</h2><div class="s">Con este enlace vuelve a ver su solicitud. No lo comparta con otras personas.</div><div style="margin-top:8px"><button class="btn" id="bCopS">Copiar mi enlace</button><a class="btn" href="'+E(mlSelf)+'">Enviármelo por correo</a></div>'+
       '<div class="s" style="margin-top:8px">Para tenerlo como una app: en iPhone toque Compartir y «Agregar a inicio»; en Android abra el menú del navegador y elija «Instalar app» o «Agregar a la pantalla de inicio».</div></div>';
