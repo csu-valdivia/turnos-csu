@@ -26110,7 +26110,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.93 · 19-dic 11:35';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.94 · 19-dic 14:30';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -30308,7 +30308,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   var CFG={apiKey:"AIzaSyAMo0h0YQbtiWuFIb0CWRj0WfNBwRFSl5I",authDomain:"gesthor-firmas.firebaseapp.com",databaseURL:"https://gesthor-firmas-default-rtdb.firebaseio.com",projectId:"gesthor-firmas",storageBucket:"gesthor-firmas.firebasestorage.app",messagingSenderId:"1032830195329",appId:"1:1032830195329:web:d99fbf796b2d82cf8ddf80"};
   var AUTH_LIB='https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js';
   var VIG_MS=365*24*3600*1000;
-  var ST={view:'lista',id:null,tab:'datos',casos:{},caso:null,firmas:{},offList:null,offCaso:null,cierre:{},cfg:{},synced:false,verAnulados:false,filtro:'hoy',draft:{},otra:false,cxExtra:0};
+  var ST={view:'lista',id:null,tab:'datos',casos:{},caso:null,firmas:{},offList:null,offCaso:null,cierre:{},cfg:{},cons:{},synced:false,verAnulados:false,filtro:'hoy',draft:{},otra:false,cxExtra:0};
   var _fapp=null,_db=null;
 
   /* ---------- texto legal (versión inmutable) ---------- */
@@ -30595,7 +30595,8 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
         var fs2=function(s){ST.sol=s.val()||{};if(ST.view==='lista')pintarLista();else if(ST.view==='solDet')pintarSolDet();if(!ST.synced){ST.synced=true;setTimeout(sincTodo,500);}setTimeout(sincConsent,400);};
         ST.synced=false;rs.on('value',fs2);var rc=R('cierre'),fc=function(x){ST.cierre=x.val()||{};},rf=R('cfg'),ff=function(x){ST.cfg=x.val()||{};aplicaCfg();};
         rc.on('value',fc);rf.on('value',ff);
-        ST.offSol=function(){rs.off('value',fs2);rc.off('value',fc);rf.off('value',ff);};
+        var rcn=R('cons'),fcn=function(x){ST.cons=x.val()||{};if(ST.view==='solDet')pintarSolDet();setTimeout(sincConsent,300);};rcn.on('value',fcn);
+        ST.offSol=function(){rs.off('value',fs2);rc.off('value',fc);rf.off('value',ff);rcn.off('value',fcn);};
         pintarLista();
       }).catch(function(e){var o2=ov();o2.innerHTML=cab('🏥 Pabellón')+'<div style="'+card+'">'+(e&&e.message==='cancelado'?'Acceso cancelado.':'No se pudo conectar: '+E(e&&e.message||e))+'</div>';});
     }).catch(function(){});
@@ -31202,9 +31203,13 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function nv2(s){return s.v>=2;}
   function paseReq(s){return nv2(s)?ANTP.some(function(k){return s.antec&&s.antec[k];}):true;}
   function alerg(s){return !!(s.antec&&s.antec.alerg);}
+  function exmEstados(s){return s.exm?Object.keys(s.exm).map(function(k){return s.exm[k].estado;}):[];}
+  function consFirma(c){var v=ST.cons&&c&&ST.cons[c];return v&&v.firma?v.firma:null;}
+  function consRemoto(s){if(!s.cons)return null;var a=consFirma(s.cons.pac),d=consFirma(s.cons.doc);return {pac:a,doc:d,ok:!!(a&&d&&a.dec==='ACEPTA'&&d.dec==='ACEPTA'),neg:!!((a&&a.dec==='NO_ACEPTA')||(d&&d.dec==='NO_ACEPTA'))};}
   function fichaBloq(s){var b=s.ficha&&s.ficha.bloq;return b?Object.keys(b).map(function(k){return b[k];}):[];}
   function faltan(s){var f=[],c=s.chk||{};if(!docOk(s))f.push('autorización docente');if(!(s.smile&&s.smile.ok))f.push('bloque en SMILE');
     if(nv2(s)&&!s.ficha)f.push('datos del paciente');if(fichaBloq(s).length)f.push('examen fuera de rango');
+    if(nv2(s)&&s.ficha&&!s.exm)f.push('archivo de exámenes');if(exmEstados(s).indexOf('REVISAR')>=0)f.push('examen devuelto al estudiante');
     if(!c.consent)f.push('consentimiento');if(!c.examenes)f.push('exámenes');
     if(paseReq(s)){if(nv2(s)?c.pase!==true:!(c.pase===true||c.pase==='na'))f.push('pase médico');}
     return f;}
@@ -31236,12 +31241,21 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function sincConsent(){
     if(!ST.sol||!ST.casos)return;
     solLista().forEach(function(s){
+      var cr=s.estado==='APROBADA'?consRemoto(s):null;
+      if(cr){var cu=!!(s.chk&&s.chk.consent);if(cr.ok&&!cu)R('sol/'+s._id+'/chk/consent').set(true).catch(function(){});else if(cr.neg&&cu)R('sol/'+s._id+'/chk/consent').set(false).catch(function(){});}
       if(!s.casoId||s.estado!=='APROBADA')return;
       var c=ST.casos[s.casoId];if(!c)return;
       var ok=consOk(c),cur=!!(s.chk&&s.chk.consent),ci=c.ci,neg=!!(ci&&(ci.estado==='REVOCADO'||ci.estado==='NO_ACEPTA'));
       if(ok&&!cur)R('sol/'+s._id+'/chk/consent').set(true).catch(function(){});
       else if(neg&&cur)R('sol/'+s._id+'/chk/consent').set(false).catch(function(){});
     });
+  }
+  function loadStg(){if(typeof firebase.storage==='function')return Promise.resolve();return new Promise(function(res,rej){var sc=document.createElement('script');sc.src='https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
+  function purgaArchivos(paths,cts){
+    return Promise.all((cts||[]).map(function(c){return R('cons/'+c).remove().catch(function(){});})).then(function(){
+      if(!paths.length)return null;
+      return loadStg().then(function(){return Promise.all(paths.map(function(p){return fapp().storage().ref(p).delete().catch(function(){});}));});
+    }).catch(function(){});
   }
   function cierreEn(fecha,ini,fin,pab){
     var r=null;Object.keys(ST.cierre||{}).forEach(function(k){var c=ST.cierre[k];if(!c||!c.f||r)return;if(fecha<c.f||fecha>(c.f2||c.f))return;var h1=+c.h1||0,h2=c.h2==null?1440:+c.h2;if(ini>=h2||fin<=h1)return;if(!c.p||String(c.p)===String(pab))r=c;});
@@ -31370,6 +31384,9 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       lineaReq(sm?true:false,'Bloque creado en SMILE',sm?'Marcado por '+E(s.smile.por||'')+' el '+fHora(s.smile.en):'Lo marca el encargado de pabellón o el administrador','<button style="'+btn+'" onclick="pabSmile(\''+id+'\','+(sm?'false':'true')+')">'+(sm?'Quitar la marca':'Marcar bloque creado en SMILE')+'</button>')+'</div>';
     if(s.antec&&Object.keys(s.antec).length)h+='<div style="'+card+'"><div style="font-size:12px;font-weight:800;color:#7dd3fc;margin-bottom:4px">Antecedentes indicados por quien solicita</div>'+Object.keys(s.antec).filter(function(k){return s.antec[k];}).map(function(k){return chip(ANTL[k]||k,k==='alerg'?'r':ANTP.indexOf(k)>=0?'a':'r');}).join('')+(paseReq(s)&&nv2(s)?'<div style="font-size:11px;color:#94a3b8;margin-top:4px">Requiere pase médico: el caso queda en rojo hasta recibirlo.</div>':'')+'</div>';
     if(s.ficha){var fi=s.ficha,pc=fi.paciente||{},bq=fichaBloq(s);h+='<div style="'+card+'"><div style="font-size:12px;font-weight:800;color:#7dd3fc;margin-bottom:4px">Datos del paciente (ingresados por el estudiante)</div><div><b>'+E(pc.nombre||'')+'</b> · RUT '+E(pc.rut||'')+' · Nac. '+E(pc.fnac?dmy(pc.fnac):'')+' · '+E(pc.tel||'')+'</div><div style="font-size:12px;color:#94a3b8;margin-top:4px">Diabético: '+E(fi.dm||'')+(fi.hba1c!=null?' · HbA1c '+E(fi.hba1c)+'%':'')+' · Hipertenso: '+E(fi.hta||'')+' · TACO: '+E(fi.taco||'')+' · Exámenes del '+E(fi.exF?dmy(fi.exF):'')+' · INR '+E(fi.inr)+(fi.nImp?' · Implantes: '+E(fi.nImp)+(fi.injerto?' · injerto: '+E(fi.injerto):''):'')+'</div>'+(bq.length?'<div style="margin-top:6px;color:#fca5a5">'+bq.map(function(x){return '• '+E(x);}).join('<br>')+'</div>':'<div style="margin-top:6px;font-size:11px;color:#94a3b8">Estos valores los escribió el estudiante: confírmelos contra el documento físico antes de marcar los exámenes como revisados.</div>')+'</div>';}
+    if(nv2(s)&&(s.estado==='APROBADA'||s.exm)){var exk=s.exm?Object.keys(s.exm).sort():[];
+      h+='<div style="'+card+'"><div style="font-size:12px;font-weight:800;color:#7dd3fc;margin-bottom:4px">Exámenes subidos por el estudiante</div>'+(exk.length?exk.map(function(k){var e=s.exm[k];return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid rgba(255,255,255,.08)"><div style="flex:1;min-width:140px;font-size:13px">'+E(e.n)+'<div style="font-size:11px;color:#94a3b8">'+(e.sz?Math.round(e.sz/1024)+' KB · ':'')+E(e.estado==='OK'?'Revisado':e.estado==='REVISAR'?'Devuelto: '+(e.nota||''):'Por revisar')+'</div></div><button style="'+btn+'" onclick="pabExmAbrir(\''+id+'\',\''+k+'\')">Abrir</button><button style="'+btn+';background:#065f46" onclick="pabExmOk(\''+id+'\',\''+k+'\')">Revisado</button><button style="'+btn+';background:#92400e" onclick="pabExmDev(\''+id+'\',\''+k+'\')">Devolver</button></div>';}).join(''):'<div style="font-size:12px;color:#94a3b8">Aún no sube archivos.</div>')+'<div style="font-size:11px;color:#94a3b8;margin-top:6px">Compare con los valores escritos en la ficha. Al marcar «ejecutada» los archivos se borran.</div></div>';}
+    if(s.cons){var cr=consRemoto(s);h+='<div style="'+card+'"><div style="font-size:12px;font-weight:800;color:#7dd3fc;margin-bottom:4px">Consentimiento firmado a distancia</div>'+[['Paciente',cr.pac],['Docente',cr.doc]].map(function(x){return '<div style="display:flex;gap:8px;align-items:center;padding:4px 0"><div style="flex:1;font-size:13px">'+x[0]+'</div>'+(x[1]?chip(x[1].dec==='ACEPTA'?'Firmó':'No acepta',x[1].dec==='ACEPTA'?'g':'r')+'<img alt="firma" src="'+E(x[1].img)+'" style="height:34px;background:#f8fafc;border-radius:6px">':chip('Pendiente','a'))+'</div>';}).join('')+'<div style="font-size:11px;color:#94a3b8;margin-top:4px">'+(cr.ok?'Ambos firmaron: la casilla de consentimiento queda marcada. Confirme la identidad del paciente al ingreso.':'Cuando ambos firmen, la casilla se marca sola.')+'</div></div>';}
     /* acciones por estado */
     if(pe){
       h+='<div style="'+card+'"><div style="font-size:12px;font-weight:800;color:#7dd3fc">Aprobación</div><label style="'+lab+'">Pabellón asignado</label>'+selH('sPab',[['1','Pabellón N° 1'],['2','Pabellón N° 2']],a.pabellon,'Elegir…')+
@@ -31440,10 +31457,18 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     if(m==null)return;if(m.trim().length<4){aviso('Escriba el motivo.',true);return;}
     R('sol/'+id).update({estado:'RECHAZADA',motivoRech:m.trim()}).then(function(){return quitaOcup(id);}).then(function(){return R('sol/'+id+'/resp').push({texto:'Por ahora no pudimos aprobar su solicitud. '+m.trim()+' Puede enviar una nueva solicitud cuando lo necesite.',de:yo(),en:TS()});}).then(function(){aviso('Solicitud no aprobada.');pabVolverSol();}).catch(falla);
   };
+  window.pabExmAbrir=function(id,k){var e=ST.sol[id]&&ST.sol[id].exm&&ST.sol[id].exm[k];if(e&&e.url)window.open(e.url,'_blank');};
+  window.pabExmOk=function(id,k){R('sol/'+id+'/exm/'+k+'/estado').set('OK').then(function(){R('sol/'+id+'/exm/'+k+'/nota').remove();aviso('Examen marcado como revisado.');}).catch(falla);};
+  window.pabExmDev=function(id,k){
+    var e=ST.sol[id].exm[k],m=prompt('¿Qué debe corregir el estudiante? Escriba un mensaje amable.','');if(!m||m.trim().length<4)return;
+    R('sol/'+id+'/exm/'+k).update({estado:'REVISAR',nota:m.trim()}).then(function(){return R('sol/'+id+'/chk/examenes').set(false);}).then(function(){return R('sol/'+id+'/resp').push({texto:'Sobre el examen «'+e.n+'»: '+m.trim()+'. Cuando lo tenga, súbalo de nuevo desde su enlace. Gracias por su ayuda.',de:yo(),en:TS()});}).then(function(){aviso('Devuelto al estudiante con tu mensaje.');}).catch(falla);
+  };
   window.pabChk=function(id,k,v){
     var s=ST.sol[id];
     if(k==='examenes'&&v&&s&&fichaBloq(s).length){aviso('No se puede dar por bueno: '+fichaBloq(s)[0],true);pintarSolDet();return;}
     if(k==='examenes'&&v&&s&&nv2(s)&&!s.ficha){aviso('El estudiante aún no ingresa los datos del paciente.',true);pintarSolDet();return;}
+    if(k==='examenes'&&v&&s&&nv2(s)&&!s.exm){aviso('El estudiante aún no sube el archivo de los exámenes.',true);pintarSolDet();return;}
+    if(k==='examenes'&&v&&s&&exmEstados(s).indexOf('REVISAR')>=0){aviso('Hay un examen devuelto al estudiante: espere el archivo corregido.',true);pintarSolDet();return;}
     if(k==='pase'&&v==='na'&&s&&nv2(s)&&paseReq(s)){aviso('Este caso declara una condición que requiere pase médico: márquelo como recibido cuando llegue.',true);pintarSolDet();return;}
     R('sol/'+id+'/chk/'+k).set(v).catch(falla);};
   window.pabAsig=function(id,k,v){
@@ -31454,12 +31479,13 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   };
   window.pabEjecutada=function(id){
     var s=ST.sol[id],f=s.ficha,msg='¿Marcar este pabellón como ejecutado?';
-    if(f)msg+=' Se borrarán los datos personales del paciente que ingresó el estudiante y quedarán solo datos estadísticos.'+(s.casoId?'':' Atención: aún no abrió el caso, así que esos datos no quedarán guardados en otra parte.');
+    if(f||s.exm||s.cons)msg+=' Se borrarán los datos personales del paciente, los archivos de exámenes y las firmas a distancia, y quedarán solo datos estadísticos.'+(s.casoId?'':' Atención: aún no abrió el caso, así que esos datos no quedarán guardados en otra parte.');
     if(!confirm(msg))return;
-    var up={estado:'EJECUTADA',ejec:{por:yo(),en:TS()}};
+    var up={estado:'EJECUTADA',ejec:{por:yo(),en:TS()}},paths=Object.keys(s.exm||{}).map(function(k){return s.exm[k].path;}).filter(Boolean),cts=s.cons?[s.cons.pac,s.cons.doc].filter(Boolean):[];
+    if(s.exm)up.exm=null;if(s.cons)up.cons=null;
     if(f){var ed=null;try{ed=f.paciente&&f.paciente.fnac?(new Date(s.fecha+'T12:00:00Z').getUTCFullYear()-new Date(f.paciente.fnac+'T12:00:00Z').getUTCFullYear()):null;}catch(e){}
       up.ficha=null;up.est={edad:ed,dm:f.dm||'',hta:f.hta||'',taco:f.taco||'',nImp:f.nImp||'',injerto:f.injerto||'',inr:f.inr==null?'':f.inr,hba1c:f.hba1c==null?'':f.hba1c};}
-    R('sol/'+id).update(up).then(function(){return quitaOcup(id);}).then(function(){aviso('Marcada como ejecutada.'+(f?' Se borraron los datos personales del paciente.':''));}).catch(falla);
+    R('sol/'+id).update(up).then(function(){return quitaOcup(id);}).then(function(){return purgaArchivos(paths,cts);}).then(function(){aviso('Marcada como ejecutada.'+(f?' Se borraron los datos personales del paciente, los exámenes y las firmas a distancia.':''));}).catch(falla);
   };
   window.pabReprog=function(id){
     var m=prompt('Motivo de la reprogramación (por ejemplo: el paciente avisó que no asistirá, o el control de ingreso no fue favorable):');
