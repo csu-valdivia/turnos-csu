@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pabellón">
+<title>Solicitar pabellón · Centro de Salud USS - Valdivia</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#e5e7eb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.45}
+#app{max-width:520px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:20px;margin:6px 0 2px}
+h2{font-size:15px;margin:0 0 6px}
+.sub{color:#94a3b8;font-size:13px;margin:0 0 12px}
+.card{background:#16233d;border-radius:14px;padding:14px;margin:12px 0}
+label{display:block;font-size:12px;color:#94a3b8;font-weight:700;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-family:inherit;font-size:16px}
+textarea{min-height:70px}
+.btn{display:inline-block;padding:13px 16px;border-radius:10px;border:none;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;color:#fff;background:rgba(255,255,255,.14);margin:4px 6px 4px 0;text-decoration:none}
+.btn.p{background:#0891b2}
+.btn.w{width:100%;margin-right:0}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;margin:2px 4px 2px 0}
+.cg{background:rgba(52,211,153,.18);color:#6ee7b7}.ca{background:rgba(251,191,36,.18);color:#fcd34d}.cr{background:rgba(248,113,113,.2);color:#fca5a5}.cn{background:rgba(148,163,184,.2);color:#cbd5e1}.cb{background:rgba(96,165,250,.2);color:#93c5fd}
+.ck{display:flex;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.08);align-items:flex-start}
+.ck:first-of-type{border-top:none}
+.ic{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;margin-top:1px}
+.ic.ok{background:#065f46;color:#d1fae5}.ic.no{background:#7f1d1d;color:#fee2e2}.ic.na{background:#334155;color:#cbd5e1}.ic.wa{background:#78350f;color:#fde68a}
+.msg{padding:10px 12px;border-radius:10px;margin:8px 0;font-size:14px}
+.err{background:#7f1d1d;color:#fee2e2}.okm{background:#065f46;color:#d1fae5}.inf{background:#1e3a5f;color:#bfdbfe}
+.s{font-size:13px;color:#94a3b8}
+a{color:#7dd3fc}
+.top{display:flex;align-items:center;gap:10px;color:#94a3b8;font-size:12px;margin-bottom:4px}
+.dot{width:10px;height:10px;border-radius:50%;background:#22d3ee}
+</style>
+</head>
+<body>
+<div id="app"><div class="card">Cargando…</div></div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+(function(){
+'use strict';
+var CFG={apiKey:"AIzaSyAMo0h0YQbtiWuFIb0CWRj0WfNBwRFSl5I",authDomain:"gesthor-firmas.firebaseapp.com",databaseURL:"https://gesthor-firmas-default-rtdb.firebaseio.com",projectId:"gesthor-firmas",storageBucket:"gesthor-firmas.firebasestorage.app",messagingSenderId:"1032830195329",appId:"1:1032830195329:web:d99fbf796b2d82cf8ddf80"};
+var CX=[['imp','Implantes'],['m3','Tercer molar'],['ab','Ancho biológico, alargamiento coronario, gingivectomía o plastía gingival'],['reb','Regularización de reborde'],['otro','Otra cirugía']];
+var DIAS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+var VENT_TXT={Pregrado:'Pregrado: lunes a jueves, de 09:00 a 16:00.',Postgrado:'Postgrado: viernes de 08:30 a 16:00 y sábado de 09:00 a 11:00.',Privado:'Privado: lunes a jueves de 09:00 a 16:00 y sábado de 09:00 a 11:00.'};
+var DB=null,EXC=null,TIPO='Pregrado',app=document.getElementById('app');
+if(window.__PABLIC_DB){DB=window.__PABLIC_DB;}
+function db(){if(!DB){try{firebase.app();}catch(e){firebase.initializeApp(CFG);}DB=firebase.database();}return DB;}
+function E(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function $(i){return document.getElementById(i);}
+function TS(){return (window.firebase&&firebase.database&&firebase.database.ServerValue&&firebase.database.ServerValue.TIMESTAMP)||{'.sv':'timestamp'};}
+function hoyIso(){return new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiago'});}
+function addDias(iso,n){var d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+function dow(iso){return new Date(iso+'T12:00:00Z').getUTCDay();}
+function dm(iso){return iso?iso.slice(8,10)+'-'+iso.slice(5,7):'';}
+function fLab(iso){return DIAS[dow(iso)]+' '+dm(iso);}
+function hh(min){return ('0'+Math.floor(min/60)).slice(-2)+':'+('0'+(min%60)).slice(-2);}
+function hmin(s){var a=String(s||'').split(':');return (+a[0])*60+(+a[1]);}
+function durTxt(m){m=+m||0;var h=Math.floor(m/60),r=m%60;return (h?h+' h':'')+(h&&r?' ':'')+(r?r+' min':'');}
+function ventana(tipo,iso){var w=dow(iso);
+  if((tipo==='Pregrado'||tipo==='Privado')&&w>=1&&w<=4)return [540,960];
+  if(tipo==='Postgrado'&&w===5)return [510,960];
+  if((tipo==='Postgrado'||tipo==='Privado')&&w===6)return [540,660];
+  return null;}
+function token(){var a='abcdefghijklmnopqrstuvwxyz234567',u=new Uint8Array(26);crypto.getRandomValues(u);var t='';for(var i=0;i<u.length;i++)t+=a[u[i]%32];return t;}
+function base(){return location.origin+location.pathname;}
+function cxNom(k){var r=CX.filter(function(c){return c[0]===k;})[0];return r?r[1]:k;}
+function misSol(){try{return JSON.parse(localStorage.getItem('pabSol')||'[]');}catch(e){return [];}}
+function guardarSol(t,f){var l=misSol().filter(function(x){return x.t!==t;});l.unshift({t:t,f:f});try{localStorage.setItem('pabSol',JSON.stringify(l.slice(0,15)));}catch(e){}}
+function top(){return '<div class="top"><span class="dot"></span>Centro de Salud USS - Valdivia · Pabellón de cirugía menor</div>';}
+
+/* ---------- formulario ---------- */
+function opsFecha(){
+  var hoy=hoyIso(),max=EXC?90:7,h='';
+  for(var i=1;i<=max;i++){var iso=addDias(hoy,i);if(ventana(TIPO,iso))h+='<option value="'+iso+'">'+fLab(iso)+'</option>';}
+  return h||'<option value="">No hay días disponibles</option>';
+}
+function opsHora(){
+  var f=$('fFecha')&&$('fFecha').value,v=f&&ventana(TIPO,f);if(!v)return '<option value="">—</option>';
+  var dur=+($('fDur')&&$('fDur').value)||60,h='';
+  for(var m=v[0];m+dur<=v[1];m+=30)h+='<option value="'+hh(m)+'">'+hh(m)+'</option>';
+  return h||'<option value="">No cabe en el horario</option>';
+}
+function opsDur(){
+  var f=$('fFecha')&&$('fFecha').value,v=f&&ventana(TIPO,f),max=v?Math.min(240,v[1]-v[0]):240,h='',cur=+($('fDur')&&$('fDur').value)||60;
+  for(var m=30;m<=max;m+=30)h+='<option value="'+m+'"'+(m===cur?' selected':'')+'>'+durTxt(m)+'</option>';
+  return h;
+}
+function refrescarFH(){
+  var cur=$('fFecha').value;$('fFecha').innerHTML=opsFecha();if(cur&&$('fFecha').querySelector('option[value="'+cur+'"]'))$('fFecha').value=cur;
+  $('fDur').innerHTML=opsDur();$('fHora').innerHTML=opsHora();
+  $('vtxt').textContent=VENT_TXT[TIPO]+(EXC?' Con su código de excepción puede elegir fechas más adelante.':' Se puede solicitar con hasta 7 días de anticipación.');
+  $('bDoc').style.display=TIPO==='Privado'?'none':'';
+}
+function previas(){
+  var l=misSol();if(!l.length)return '';
+  return '<div class="card"><h2>Tus solicitudes en este teléfono</h2><div id="prev">'+l.map(function(x){return '<div class="ck"><div style="flex:1"><a href="?s='+E(x.t)+'">'+E(x.f||'Solicitud')+'</a></div><span id="pv_'+E(x.t)+'" class="s"></span></div>';}).join('')+'</div></div>';
+}
+function estChip(s){var e=s&&s.estado,c={PENDIENTE:['En revisión','cb'],APROBADA:['Aprobada','cg'],RECHAZADA:['No aprobada','cr'],EJECUTADA:['Realizada','cn'],REPROGRAMADA:['Reprogramada','ca'],ANULADA:['Anulada','cr']}[e];return c?'<span class="chip '+c[1]+'">'+c[0]+'</span>':'';}
+function home(){
+  TIPO='Pregrado';EXC=null;
+  app.innerHTML=top()+'<h1>Solicitar pabellón</h1><p class="sub">Complete sus datos. El equipo revisará su solicitud y le responderá por correo o WhatsApp.</p>'+
+  '<div class="card"><h2>Sus datos</h2>'+
+  '<label>Nombre y apellido</label><input id="fNom" autocomplete="name">'+
+  '<label>Teléfono</label><input id="fTel" type="tel" inputmode="tel" placeholder="+56 9 1234 5678" autocomplete="tel">'+
+  '<label>Correo</label><input id="fCor" type="email" inputmode="email" autocomplete="email">'+
+  '<label>Tipo de solicitud</label><select id="fTipo"><option>Pregrado</option><option>Postgrado</option><option>Privado</option></select>'+
+  '<div id="bDoc"><label>Docente que autoriza · nombre</label><input id="fDocN"><label>Docente que autoriza · correo</label><input id="fDocC" type="email" inputmode="email"></div>'+
+  '</div><div class="card"><h2>Pabellón</h2><div class="s" id="vtxt"></div>'+
+  '<label>Día</label><select id="fFecha"></select>'+
+  '<label>Duración estimada</label><select id="fDur"></select>'+
+  '<label>Hora de inicio</label><select id="fHora"></select>'+
+  '<label>Tipo de cirugía</label><select id="fCx">'+CX.map(function(c){return '<option value="'+c[0]+'">'+E(c[1])+'</option>';}).join('')+'</select>'+
+  '<label>Detalle (por ejemplo: 2 implantes con injerto)</label><input id="fDet">'+
+  '<label>Instrumental que usará</label><textarea id="fInst" placeholder="Texto libre"></textarea>'+
+  '<div style="margin-top:12px"><a href="#" id="lExc" class="s">Tengo un código de excepción</a></div>'+
+  '<div id="bExc" style="display:none"><label>Código de excepción</label><input id="fExc" autocapitalize="characters" style="text-transform:uppercase"><button class="btn" id="bValExc" style="margin-top:8px">Validar código</button><div id="mExc"></div></div>'+
+  '</div><div id="mErr"></div><button class="btn p w" id="bEnv">Enviar solicitud</button>'+
+  '<p class="s" style="margin-top:12px">Su solicitud queda pendiente hasta que el equipo cree el bloque en la agenda del centro y la apruebe. Después podrá ver aquí lo que falta.</p>'+previas();
+  $('fFecha').innerHTML=opsFecha();$('fDur').innerHTML=opsDur();$('fHora').innerHTML=opsHora();refrescarFH();
+  $('fTipo').onchange=function(){TIPO=this.value;refrescarFH();};
+  $('fFecha').onchange=function(){$('fDur').innerHTML=opsDur();$('fHora').innerHTML=opsHora();};
+  $('fDur').onchange=function(){$('fHora').innerHTML=opsHora();};
+  $('lExc').onclick=function(e){e.preventDefault();$('bExc').style.display='';};
+  $('bValExc').onclick=validarExc;
+  $('bEnv').onclick=enviar;
+  misSol().slice(0,6).forEach(function(x){db().ref('pab/sol/'+x.t).once('value').then(function(s){var e=$('pv_'+x.t),v=s.val();if(e)e.innerHTML=v?estChip(v):'';}).catch(function(){});});
+}
+function validarExc(){
+  var c=($('fExc').value||'').trim().toUpperCase(),m=$('mExc');
+  if(c.length<4){m.innerHTML='<div class="msg err">Escriba el código completo.</div>';return;}
+  db().ref('pab/exc/'+c).once('value').then(function(s){
+    var v=s.val();
+    if(!v){EXC=null;m.innerHTML='<div class="msg err">No encontramos ese código. Revíselo o consulte con el equipo.</div>';}
+    else if(v.usado){EXC=null;m.innerHTML='<div class="msg err">Ese código ya fue usado.</div>';}
+    else{EXC={code:c};m.innerHTML='<div class="msg okm">Código válido. Ya puede elegir fechas más adelante.</div>';}
+    refrescarFH();
+  }).catch(function(){m.innerHTML='<div class="msg err">No pudimos revisar el código. Intente de nuevo.</div>';});
+}
+function enviar(){
+  var g=function(i){return String($(i).value||'').trim();},er=$('mErr');
+  var nom=g('fNom'),tel=g('fTel'),cor=g('fCor'),fecha=g('fFecha'),hora=g('fHora'),dur=+g('fDur'),cx=g('fCx');
+  var falla=function(t){er.innerHTML='<div class="msg err">'+E(t)+'</div>';er.scrollIntoView({block:'center'});};
+  if(nom.length<5)return falla('Escriba su nombre y apellido.');
+  if(tel.replace(/\D/g,'').length<8)return falla('Revise su teléfono.');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cor))return falla('Revise su correo.');
+  var docN=g('fDocN'),docC=g('fDocC');
+  if(TIPO!=='Privado'){if(docN.length<5)return falla('Escriba el nombre del docente que autoriza.');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(docC))return falla('Revise el correo del docente.');}
+  if(!fecha||!hora)return falla('Elija el día y la hora.');
+  var v=ventana(TIPO,fecha);if(!v||hmin(hora)<v[0]||hmin(hora)+dur>v[1])return falla('Esa hora no está dentro del horario de su tipo de solicitud.');
+  var maxF=addDias(hoyIso(),EXC?90:7);if(fecha<=hoyIso()||fecha>maxF)return falla('La fecha está fuera del plazo. Si es muy necesario, pida un código de excepción al equipo.');
+  var tok=token(),rec={creado:TS(),estado:'PENDIENTE',nombre:nom,tel:tel,correo:cor,tipo:TIPO,fecha:fecha,hora:hora,durMin:dur,cx:{tipo:cx,txt:g('fDet')},instrumental:g('fInst')};
+  if(TIPO!=='Privado')rec.docente={nombre:docN,correo:docC};
+  if(EXC)rec.excepcion=EXC.code;
+  var b=$('bEnv');b.disabled=true;b.textContent='Enviando…';
+  var p=db().ref('pab/sol/'+tok).set(rec);
+  if(EXC)p=p.then(function(){return db().ref('pab/exc/'+EXC.code+'/usado').set({tok:tok,en:TS()});});
+  p.then(function(){guardarSol(tok,fLab(fecha)+' · '+hora+' · '+cxNom(cx).split(',')[0]);location.href='?s='+tok;})
+   .catch(function(e){b.disabled=false;b.textContent='Enviar solicitud';falla('No pudimos enviar su solicitud. Revise su conexión e intente de nuevo.');});
+}
+
+/* ---------- seguimiento ---------- */
+function ck(estado,tit,det,extra){
+  var ic={ok:'✓',no:'!',na:'–',wa:'…'}[estado];
+  return '<div class="ck"><div class="ic '+estado+'">'+ic+'</div><div style="flex:1"><div>'+tit+'</div>'+(det?'<div class="s">'+det+'</div>':'')+(extra||'')+'</div></div>';
+}
+function listoDocs(s){var c=s.chk||{};return !!c.consent&&!!c.examenes&&(c.pase===true||c.pase==='na');}
+function seguimiento(tok){
+  app.innerHTML=top()+'<div class="card">Cargando su solicitud…</div>';
+  db().ref('pab/sol/'+tok).on('value',function(snap){
+    var s=snap.val();
+    if(!s){app.innerHTML=top()+'<h1>Solicitud no encontrada</h1><p class="sub">Revise que el enlace esté completo. Si necesita ayuda, escriba al equipo de pabellón.</p><a class="btn p" href="'+E(base())+'">Hacer una solicitud nueva</a>';return;}
+    var link=base()+'?s='+tok,dlink=base()+'?d='+tok,sinDoc=s.tipo==='Privado',doc=s.docente||{},da=s.docAut,apr=s.estado==='APROBADA'||s.estado==='EJECUTADA';
+    var chk=s.chk||{},h=top()+'<h1>Su solicitud de pabellón</h1><p class="sub">Guarde este enlace: aquí verá cómo avanza todo.</p>';
+    var cab='';
+    if(s.estado==='RECHAZADA')cab='<div class="msg err"><b>Esta solicitud no pudo aprobarse.</b> Revise los mensajes del equipo más abajo.</div>';
+    else if(s.estado==='ANULADA')cab='<div class="msg err">Esta solicitud fue anulada.</div>';
+    else if(s.estado==='REPROGRAMADA')cab='<div class="msg inf"><b>Pabellón reprogramado.</b>'+(s.motivoRepro?' Motivo: '+E(s.motivoRepro):'')+'</div>';
+    else if(s.estado==='EJECUTADA')cab='<div class="msg inf">Este pabellón ya se realizó. Gracias.</div>';
+    else if(apr&&listoDocs(s))cab='<div class="msg okm"><b>Todo listo.</b> Su pabellón está confirmado.</div>';
+    else if(apr)cab='<div class="msg err"><b>Aprobada, pero aún falta algo.</b> Complete lo que aparece pendiente abajo.</div>';
+    else cab='<div class="msg inf"><b>En revisión.</b> El equipo está revisando su solicitud.</div>';
+    h+=cab+'<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>'+E(fLab(s.fecha))+' · '+E(s.hora)+'</b><div class="s">'+E(durTxt(s.durMin))+' · '+E(s.tipo)+(s.asig&&s.asig.pabellon?' · Pabellón N° '+E(s.asig.pabellon):'')+'</div></div>'+estChip(s)+'</div><div style="margin-top:6px">'+E(cxNom(s.cx&&s.cx.tipo))+(s.cx&&s.cx.txt?' · '+E(s.cx.txt):'')+'</div></div>';
+    h+='<div class="card"><h2>Lo que falta</h2>';
+    h+=ck('ok','Solicitud recibida','Enviada por '+E(s.nombre));
+    if(sinDoc)h+=ck('na','Autorización del docente','No corresponde en pabellón privado');
+    else if(da&&da.ok)h+=ck('ok','Autorización del docente','Autorizó '+E(da.nombre||doc.nombre));
+    else if(da&&da.ok===false)h+=ck('no','Autorización del docente','El docente prefirió revisar esta solicitud con usted'+(da.comentario?': '+E(da.comentario):'')+'.');
+    else{
+      var wa='https://wa.me/?text='+encodeURIComponent('Estimado/a '+(doc.nombre||'docente')+': '+s.nombre+' solicita su autorización para un pabellón el '+fLab(s.fecha)+' a las '+s.hora+'. Puede revisarlo y autorizarlo aquí: '+dlink);
+      var ml='mailto:'+encodeURIComponent(doc.correo||'')+'?subject='+encodeURIComponent('Autorización de pabellón · '+fLab(s.fecha))+'&body='+encodeURIComponent('Estimado/a '+(doc.nombre||'docente')+':\n\n'+s.nombre+' solicita su autorización para un pabellón el '+fLab(s.fecha)+' a las '+s.hora+'.\nPuede revisarlo y autorizarlo en este enlace:\n'+dlink+'\n\nMuchas gracias.');
+      h+=ck('wa','Autorización del docente','Falta que '+E(doc.nombre||'su docente')+' la autorice. Envíele este enlace:','<div style="margin-top:6px"><a class="btn" target="_blank" rel="noopener" href="'+E(wa)+'">WhatsApp</a><a class="btn" href="'+E(ml)+'">Correo</a><button class="btn" id="bCopD">Copiar enlace</button></div>');
+    }
+    h+=ck(s.smile&&s.smile.ok?'ok':'wa','Bloque creado en la agenda del centro',s.smile&&s.smile.ok?'Listo':'Lo crea el equipo de pabellón');
+    h+=ck(apr?'ok':(s.estado==='RECHAZADA'?'no':'wa'),'Aprobación del equipo de pabellón',apr?'Aprobada':(s.estado==='RECHAZADA'?'No aprobada':'En revisión'));
+    h+=ck(chk.consent?'ok':'wa','Consentimiento informado de su paciente',chk.consent?'Listo':'Pendiente. El equipo le indicará cómo completarlo.');
+    h+=ck(chk.examenes?'ok':'wa','Exámenes previos',chk.examenes?'Listos y revisados':'Pendientes');
+    h+=ck(chk.pase==='na'?'na':(chk.pase===true?'ok':'wa'),'Pase médico (si corresponde)',chk.pase==='na'?'No corresponde':(chk.pase===true?'Listo':'Pendiente'));
+    h+='</div>';
+    var ms=s.resp?Object.keys(s.resp).sort().map(function(k){return s.resp[k];}):[];
+    if(ms.length)h+='<div class="card"><h2>Mensajes del equipo</h2>'+ms.map(function(m){return '<div class="ck"><div style="flex:1">'+E(m.texto)+'<div class="s">'+E(m.de||'Equipo de pabellón')+'</div></div></div>';}).join('')+'</div>';
+    var mlSelf='mailto:'+encodeURIComponent(s.correo||'')+'?subject='+encodeURIComponent('Mi solicitud de pabellón')+'&body='+encodeURIComponent('Mi enlace de seguimiento:\n'+link);
+    h+='<div class="card"><h2>Guarde su enlace</h2><div class="s">Con este enlace vuelve a ver su solicitud. No lo comparta con otras personas.</div><div style="margin-top:8px"><button class="btn" id="bCopS">Copiar mi enlace</button><a class="btn" href="'+E(mlSelf)+'">Enviármelo por correo</a></div>'+
+      '<div class="s" style="margin-top:8px">Para tenerlo como una app: en iPhone toque Compartir y «Agregar a inicio»; en Android abra el menú del navegador y elija «Instalar app» o «Agregar a la pantalla de inicio».</div></div>';
+    h+='<a class="btn w" href="'+E(base())+'" style="text-align:center">Hacer otra solicitud</a>';
+    app.innerHTML=h;
+    var cp=function(id,t){var b=$(id);if(b)b.onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='Copiado';}).catch(function(){prompt('Copie el enlace:',t);});};};
+    cp('bCopS',link);cp('bCopD',dlink);
+    guardarSol(tok,fLab(s.fecha)+' · '+s.hora+' · '+cxNom(s.cx&&s.cx.tipo).split(',')[0]);
+  },function(){app.innerHTML=top()+'<div class="msg err">No pudimos abrir su solicitud. Revise su conexión.</div>';});
+}
+
+/* ---------- docente ---------- */
+function docente(tok){
+  app.innerHTML=top()+'<div class="card">Cargando…</div>';
+  db().ref('pab/sol/'+tok).once('value').then(function(snap){
+    var s=snap.val();
+    if(!s){app.innerHTML=top()+'<h1>Solicitud no encontrada</h1><p class="sub">El enlace está incompleto. Pida al estudiante que se lo envíe de nuevo.</p>';return;}
+    var doc=s.docente||{},da=s.docAut;
+    var h=top()+'<h1>Autorización de pabellón</h1><p class="sub">Centro de Salud USS - Valdivia</p><div class="card"><b>'+E(s.nombre)+'</b> · '+E(s.tipo)+'<div style="margin-top:6px">'+E(fLab(s.fecha))+' a las '+E(s.hora)+' · '+E(durTxt(s.durMin))+'</div><div>'+E(cxNom(s.cx&&s.cx.tipo))+(s.cx&&s.cx.txt?' · '+E(s.cx.txt):'')+'</div>'+(s.instrumental?'<div class="s" style="margin-top:6px">Instrumental: '+E(s.instrumental)+'</div>':'')+'</div>';
+    if(da){
+      h+='<div class="msg '+(da.ok?'okm':'inf')+'">'+(da.ok?'Esta solicitud ya fue autorizada por <b>'+E(da.nombre||'')+'</b>.':'Esta solicitud quedó para revisión con el estudiante.')+'</div>';
+      app.innerHTML=h;return;
+    }
+    h+='<div class="card"><label style="margin-top:0">Su nombre</label><input id="dN" value="'+E(doc.nombre||'')+'"><label>Su correo</label><input id="dC" type="email" value="'+E(doc.correo||'')+'"><label>Comentario (opcional)</label><input id="dK"><div id="dE"></div><button class="btn p w" id="dOk" style="margin-top:12px">Autorizo esta solicitud</button><button class="btn w" id="dNo">Prefiero revisarla con el estudiante</button></div>';
+    app.innerHTML=h;
+    var go=function(ok){
+      var n=$('dN').value.trim(),c=$('dC').value.trim();
+      if(n.length<5){$('dE').innerHTML='<div class="msg err">Escriba su nombre.</div>';return;}
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)){$('dE').innerHTML='<div class="msg err">Revise su correo.</div>';return;}
+      var rec={ok:ok,nombre:n,correo:c,comentario:$('dK').value.trim(),en:TS(),coincide:c.toLowerCase()===String(doc.correo||'').toLowerCase()};
+      db().ref('pab/sol/'+tok+'/docAut').set(rec).then(function(){app.innerHTML=top()+'<h1>Gracias</h1><div class="msg okm">'+(ok?'Su autorización quedó registrada.':'Quedó registrado que prefiere revisarla con el estudiante.')+'</div>';}).catch(function(){$('dE').innerHTML='<div class="msg err">No pudimos guardar. Puede que ya esté registrada. Revise su conexión e intente de nuevo.</div>';});
+    };
+    $('dOk').onclick=function(){go(true);};$('dNo').onclick=function(){go(false);};
+  }).catch(function(){app.innerHTML=top()+'<div class="msg err">No pudimos abrir la solicitud. Revise su conexión.</div>';});
+}
+
+/* ---------- ruteo ---------- */
+function ruta(){
+  var q=new URLSearchParams(location.search);
+  try{
+    if(q.get('s'))seguimiento(q.get('s'));
+    else if(q.get('d'))docente(q.get('d'));
+    else home();
+  }catch(e){app.innerHTML='<div class="card"><div class="msg err">No se pudo abrir la página. Recárguela. ('+E(e.message)+')</div></div>';}
+}
+window._pablic={ventana:ventana,ruta:ruta,fLab:fLab};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ruta);else ruta();
+})();
+</script>
+</body>
+</html>
