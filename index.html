@@ -30531,9 +30531,11 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     var h=cab('🎲 Sorteo de la supervisión','Semana '+fdm(w.ini)+' al '+fdm(w.fin)+' · '+ids.length+' tareas · '+CFG.n+' por persona','supCerrar()');
     h+=pub?'<div style="background:rgba(16,185,129,.15);border:1px solid #6ee7b7;border-radius:10px;padding:8px 10px;font-size:12px;margin:8px 0">✓ Publicado y sellado. Quien supervisa ya ve estas tareas, sin nombres.</div>'
           :'<div style="background:rgba(251,191,36,.15);border:1px solid #fbbf24;border-radius:10px;padding:8px 10px;font-size:12px;margin:8px 0">Borrador: todavía no lo ve nadie del equipo. Revísalo y apruébalo cuando estés conforme.</div>';
+    var SVl=Object.keys(supervisores(ST.T));h+='<div style="font-size:12px;margin:0 0 8px;color:'+(SVl.length?'#93c5fd':'#fca5a5')+'">'+(SVl.length?'Supervisa: '+E(SVl.join(' · ')):'⚠ Nadie tiene asignada la «Supervisión de tareas» esta semana.')+'</div>';
+    if(ids.length)h+='<button onclick="supPlan()" style="width:100%;margin-bottom:8px;'+BTN+'background:#2563eb;padding:11px">🗓 Ver en el plan</button>';
     if(!ids.length)h+='<div style="color:rgba(255,255,255,.6);font-size:12.5px;padding:8px 0">No hay tareas asignadas que se puedan supervisar esta semana.</div>';
     ids.forEach(function(id){var x=D[id];
-      h+='<div style="background:#16233d;border-radius:10px;padding:8px 10px;margin-bottom:5px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px;align-items:center"><span><b>'+E(x.persona)+'</b> · '+E(txtItem(x))+'</span>'+(pub?'':'<span onclick="supCambiar(\''+id+'\')" style="color:#93c5fd;cursor:pointer;white-space:nowrap">↻ cambiar</span>')+'</div>';});
+      h+='<div style="background:#16233d;border-radius:10px;padding:8px 10px;margin-bottom:5px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px;align-items:center"><span><b>'+E(x.persona)+'</b> · '+E(txtItem(x))+(x.manual?' · <span style="color:#fcd34d">✋ elegida a mano</span>':'')+'</span>'+(pub?'':'<span onclick="supCambiar(\''+id+'\')" style="color:#93c5fd;cursor:pointer;white-space:nowrap">↻ cambiar</span>')+'</div>';});
     if(!pub){
       h+='<div style="display:flex;gap:8px;margin-top:10px"><button onclick="supResortear()" style="flex:1;'+BTN+'background:#475569;padding:11px">Sortear de nuevo</button><button onclick="supPublicar()" style="flex:1;'+BTN+'background:#059669;padding:11px"'+(ids.length?'':' disabled')+'>Aprobar y publicar</button></div>';
     }else{
@@ -30546,7 +30548,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     var w=semanas[ST.sem],D=BOR[w.ini];if(!D||!D[id])return;var x=D[id],C=candidatos(w,ST.T)[x.persona]||[];
     var en={};Object.values(D).forEach(function(y){if(y.persona===x.persona)en[clave(y)]=1;});
     var op=C.filter(function(y){return !en[clave(y)];});if(!op.length){alert(x.persona+' no tiene otra tarea asignada para cambiar.');return;}
-    D[id]=op[rnd(op.length)];sedeRef('supTareasBorrador/'+w.ini).set(D).then(function(){pintarSorteo(w);});
+    D[id]=op[rnd(op.length)];sedeRef('supTareasBorrador/'+w.ini).set(D).then(function(){if(ST.vista==='plan')window.supPlan();else pintarSorteo(w);});
   };
   window.supResortear=function(){
     var w=semanas[ST.sem];if(!confirm('¿Sortear de nuevo toda la semana?'))return;
@@ -30561,6 +30563,60 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     var w=semanas[ST.sem];if(Object.keys(REV[w.ini]||{}).length){alert('Ya hay revisiones guardadas: no se puede anular.');return;}
     if(!confirm('¿Anular el sorteo publicado y armar uno nuevo? Quien supervisa dejará de ver las tareas hasta que publiques el nuevo.'))return;
     sedeRef('supTareasSorteo/'+w.ini).remove().then(function(){delete SOR[w.ini];return sedeRef('supTareasDeleg/'+w.ini).remove();}).then(function(){var g=generar(w,ST.T);BOR[w.ini]=g;return sedeRef('supTareasBorrador/'+w.ini).set(g);}).then(function(){pintarSorteo(w);});
+  };
+  // ── Ver el sorteo sobre el plan semanal (con quién supervisa) ──
+  function supervisores(T){var m={};Object.values(T||{}).forEach(function(t){if(t&&t.tipo==='sup_tareas'&&t.nombre&&t.nombre!=='—'){(m[t.nombre]=m[t.nombre]||[]).push(t.dia);}});return m;}
+  function kkT(t){return t.tipo+'|'+(t.sector||'')+'|'+t.dia+'|'+(t.jornada||'dia')+'|'+t.nombre;}
+  function kkI(x){return x.tipo+'|'+(x.sector||'')+'|'+x.dia+'|'+(x.jornada||'dia')+'|'+(x.asig||x.persona);}
+  function corto(n){var p=String(n||'').trim().split(/\s+/);return p[0]+(p[1]?' '+p[1].charAt(0)+'.':'');}
+  window.supPlan=function(){
+    var w=semanas[ST.sem];if(!w)return;ST.vista='plan';
+    var o=ov(),pub=SOR[w.ini],D=pub||BOR[w.ini]||{},T=ST.T||{},SV=supervisores(T),svN=Object.keys(SV),C=candidatos(w,T);
+    var porK={};Object.keys(D).forEach(function(id){porK[kkI(D[id])]=id;});
+    var sel=ST.planSel&&D[ST.planSel]?D[ST.planSel]:null,eleg=!!(sel&&ST.planElegir),opts={};
+    if(eleg){(C[sel.persona]||[]).forEach(function(c){if(!porK[kkI(c)])opts[kkI(c)]=c;});}
+    ST.planOpts=opts;
+    var propias=Object.keys(D).filter(function(id){return SV[D[id].persona]&&svN.length===1;}).length;
+    var h=cab('🗓 Sorteo sobre el plan','Semana '+fdm(w.ini)+' al '+fdm(w.fin),'supPlanVolver()');
+    h+='<div style="background:#fef3c7;color:#78350f !important;border-radius:10px;padding:9px 11px;font-size:12.5px;margin:6px 0;line-height:1.5"><b style="color:#78350f !important">'+(pub?'Sorteo publicado (sellado)':'Borrador de supervisión')+'</b> · '+Object.keys(D).length+' tareas'+(pub?'':' · solo lo ves tú')+'<br>'+
+      (svN.length?'Supervisa: <b style="color:#78350f !important">'+svN.map(function(n){return E(n)+' ('+SV[n].map(function(d){return String(d).slice(0,3).toLowerCase();}).join(', ')+')';}).join(' · ')+'</b>'+(propias?'<br>'+propias+' de las tareas sorteadas son de quien supervisa: las tendrá que pedir a otra persona.':''):'')+'</div>';
+    if(!svN.length)h+='<div style="background:#fee2e2;color:#7f1d1d !important;border-radius:10px;padding:9px 11px;font-size:12.5px;margin:6px 0">Nadie tiene asignada la «Supervisión de tareas» esta semana. Asígnala antes de publicar o nadie revisará la muestra.</div>';
+    if(sel&&!pub){
+      h+='<div style="position:sticky;top:0;z-index:2;background:#eff6ff !important;color:#1e3a8a !important;border:1.5px solid #3b82f6;border-radius:10px;padding:9px 11px;margin:6px 0;font-size:12.5px"><b style="color:#1e3a8a !important">🔎 '+E(corto(sel.persona))+' · '+E(txtItem(sel))+'</b>'+
+        (eleg?'<div style="color:#1d4ed8 !important;margin-top:4px">Toca una de las tareas de '+E(corto(sel.persona))+' resaltadas en verde ('+Object.keys(opts).length+' disponibles).</div>':'')+
+        '<div style="display:flex;gap:6px;margin-top:7px">'+(eleg?'':'<button onclick="supPlanAzar()" style="flex:1;'+BTN+'background:#475569">↻ Otra al azar</button><button onclick="supPlanElegir()" style="flex:1;'+BTN+'background:#2563eb">Elegir cuál</button>')+
+        '<button onclick="supPlanSel(null)" style="flex:1;'+BTN+'background:#64748b !important">Cancelar</button></div></div>';
+    }
+    var orden=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+    orden.forEach(function(dia){
+      var L=Object.values(T).filter(function(t){return t&&t.dia===dia&&t.nombre&&t.nombre!=='—'&&t.tipo;}).sort(function(a,b){return a.nombre.localeCompare(b.nombre)||String(a.tipo).localeCompare(String(b.tipo));});
+      if(!L.length)return;
+      h+='<div style="background:#16233d;border-radius:12px;padding:9px 10px;margin:8px 0"><div style="font-weight:800;font-size:13.5px;margin-bottom:5px">'+dia+' '+fdm(fechaDia(w,dia))+'</div>';
+      L.forEach(function(t){
+        var k=kkT(t),id=porK[k],it=id?D[id]:null,op=opts[k],base='padding:6px 8px;border-radius:8px;margin-bottom:4px;font-size:12.5px;';
+        var txt=E(corto(t.nombre))+' · '+E(etiq(t.tipo))+(t.sector?' · '+E(t.sector):'')+(t.jornada==='am'?' · AM':t.jornada==='pm'?' · PM':'');
+        if(it){
+          var rv=svN.filter(function(n){return n!==it.persona;}),prop=!rv.length&&svN.length;
+          var quien=it.persona!==t.nombre?' · lo recibió '+E(corto(it.persona)):'';
+          var sty=prop?'background:#fef3c7;color:#78350f !important;border:1.5px solid #f59e0b':'background:#dbeafe;color:#1e3a8a !important;border:1.5px solid #3b82f6';
+          h+='<div '+(pub?'':'onclick="supPlanSel(\''+id+'\')" ')+'style="'+base+sty+(pub?'':';cursor:pointer')+(ST.planSel===id?';outline:2px solid #fff':'')+'">🔎 '+txt+quien+(it.manual?' · ✋ elegida a mano':'')+
+            '<div style="font-size:11.5px;margin-top:2px">'+(prop?'Es de quien supervisa · la tendrá que pedir a otra persona':svN.length?'Revisa: '+rv.map(function(n){return E(corto(n));}).join(' o '):'Sin supervisor asignado')+'</div></div>';
+        }else if(op){h+='<div onclick="supPlanElige(\''+encodeURIComponent(k)+'\')" style="'+base+'background:#dcfce7;color:#14532d !important;border:1.5px dashed #16a34a;cursor:pointer">➕ '+txt+'</div>';}
+        else h+='<div style="'+base+'background:rgba(255,255,255,.05);color:rgba(255,255,255,.75)">'+txt+'</div>';
+      });
+      h+='</div>';
+    });
+    h+='<div style="display:flex;gap:8px;margin-top:10px"><button onclick="supPlanVolver()" style="flex:1;'+BTN+'background:#475569;padding:11px">Volver a la lista</button>'+(pub?'':'<button onclick="supPublicar()" style="flex:1;'+BTN+'background:#059669;padding:11px">Aprobar y publicar</button>')+'</div>';
+    var st=o.scrollTop;o.innerHTML=h;o.scrollTop=st;
+  };
+  window.supPlanVolver=function(){ST.planSel=null;ST.planElegir=false;ST.vista='sorteo';var w=semanas[ST.sem];if(w)pintarSorteo(w);};
+  window.supPlanSel=function(id){ST.planSel=id;ST.planElegir=false;window.supPlan();};
+  window.supPlanElegir=function(){ST.planElegir=true;window.supPlan();};
+  window.supPlanAzar=function(){var id=ST.planSel;ST.planSel=null;ST.planElegir=false;if(id)window.supCambiar(id);};
+  window.supPlanElige=function(k){
+    k=decodeURIComponent(k);var w=semanas[ST.sem],D=BOR[w.ini],id=ST.planSel,c=(ST.planOpts||{})[k];if(!D||!id||!c)return;
+    var n=JSON.parse(JSON.stringify(c));n.manual=true;D[id]=n;ST.planSel=null;ST.planElegir=false;
+    sedeRef('supTareasBorrador/'+w.ini).set(D).then(function(){window.supPlan();});
   };
   // ── Cumplimiento de la asignación «Supervisión de tareas» ──
   window.supCumple=function(fecha){
@@ -30771,7 +30827,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function filasInforme(w){
     var S=SOR[w.ini]||{},R=[];
     Object.keys(S).forEach(function(id){var it=S[id],r=revDe(w.ini,id),p=((PEN[w.ini]||{})[id])||null,e=estado(w,id,it);
-      R.push({id:id,persona:it.persona,tarea:txtItem(it),fecha:it.fecha,estado:e==='rev'?(r.dif?'Con diferencias':'Coincide'):e==='pend'?'Por revisar':e==='espera'?'Esperando registro':'No registrada',auditor:r?r.auditor+(r.porPedidoDe?' (a pedido de '+r.porPedidoDe+')':''):'',pct:r?r.pct:null,obs:r?(r.obs||''):'',pen:p});});
+      R.push({id:id,persona:it.persona,tarea:txtItem(it)+(it.manual?' (elegida a mano)':''),fecha:it.fecha,estado:e==='rev'?(r.dif?'Con diferencias':'Coincide'):e==='pend'?'Por revisar':e==='espera'?'Esperando registro':'No registrada',auditor:r?r.auditor+(r.porPedidoDe?' (a pedido de '+r.porPedidoDe+')':''):'',pct:r?r.pct:null,obs:r?(r.obs||''):'',pen:p});});
     return R.sort(function(a,b){return a.persona.localeCompare(b.persona)||(a.fecha<b.fecha?-1:1);});
   }
   window.supInforme=function(sid){
