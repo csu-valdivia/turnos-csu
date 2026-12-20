@@ -2298,7 +2298,7 @@ function jornadaLabel(j){
   if(j==='pm')return '<span style="font-size:10px;color:#f472b6;background:rgba(244,114,182,.12);padding:1px 6px;border-radius:4px">🌇 PM</span>';
   return '<span style="font-size:10px;color:#93c5fd;background:rgba(147,197,253,.12);padding:1px 6px;border-radius:4px">☀️ Todo el día</span>';
 }
-var TIPOS={pabellon:{e:'🔵',l:'Pabellón'},pabellon_asig:{e:'🏥',l:'Pabellón (asignado pre/post)'},pedido:{e:'🟠',l:'Pedido semanal de su servicio'},botiquin_pab:{e:'💊',l:'Botiquín de pabellón (semanal)'},control_bio:{e:'🧬',l:'Control biológico (semanal)'},bolso_azul:{e:'🔑',l:'Bolso clave azul (semanal)'},reas:{e:'♻️',l:'REAS'},conductividad:{e:'💧',l:'Conductividad'},autoclave:{e:'🔥',l:'Autoclave'},temp_ester:{e:'🌡️',l:'Temp. Esterilización'},temp_pabellon:{e:'🔵',l:'Temp. Pabellón'},temp_box:{e:'🚪',l:'Temp. Box'},temp_refri:{e:'🧊',l:'Temp. Refrigeradores'},radiografias:{e:'🩻',l:'Radiografías'},dispensario_2:{e:'💊',l:'Dispensario 2° piso'},dispensario_3:{e:'💊',l:'Dispensario 3° piso'},inst_recibido:{e:'📥',l:'Recepción de contaminado'},inst_lavado:{e:'🧼',l:'Lavado de instrumental'},inst_empaque:{e:'📦',l:'Empaque de instrumental'},inst_secado:{e:'💨',l:'Secado de instrumental'},entrega_esteril:{e:'📤',l:'Entrega de material estéril'},almacen_ester:{e:'🗄️',l:'Almacenamiento de material'},clinica_privada:{e:'🏷️',l:'Clínica privada'},apoyo_clinico:{e:'🩺',l:'Apoyo clínico'},aseo:{e:'🧹',l:'Aseo semanal'},consentimiento:{e:'🟣',l:'Consentimientos'},tarea:{e:'🟢',l:'Tarea especial'}};
+var TIPOS={pabellon:{e:'🔵',l:'Pabellón'},pabellon_asig:{e:'🏥',l:'Pabellón (asignado pre/post)'},pedido:{e:'🟠',l:'Pedido semanal de su servicio'},botiquin_pab:{e:'💊',l:'Botiquín de pabellón (semanal)'},control_bio:{e:'🧬',l:'Control biológico (semanal)'},bolso_azul:{e:'🔑',l:'Bolso clave azul (semanal)'},reas:{e:'♻️',l:'REAS'},conductividad:{e:'💧',l:'Conductividad'},autoclave:{e:'🔥',l:'Autoclave'},temp_ester:{e:'🌡️',l:'Temp. Esterilización'},temp_pabellon:{e:'🔵',l:'Temp. Pabellón'},temp_box:{e:'🚪',l:'Temp. Box'},temp_refri:{e:'🧊',l:'Temp. Refrigeradores'},radiografias:{e:'🩻',l:'Radiografías'},dispensario_2:{e:'💊',l:'Dispensario 2° piso'},dispensario_3:{e:'💊',l:'Dispensario 3° piso'},inst_recibido:{e:'📥',l:'Recepción de contaminado'},inst_lavado:{e:'🧼',l:'Lavado de instrumental'},inst_empaque:{e:'📦',l:'Empaque de instrumental'},inst_secado:{e:'💨',l:'Secado de instrumental'},entrega_esteril:{e:'📤',l:'Entrega de material estéril'},almacen_ester:{e:'🗄️',l:'Almacenamiento de material'},clinica_privada:{e:'🏷️',l:'Clínica privada'},apoyo_clinico:{e:'🩺',l:'Apoyo clínico'},aseo:{e:'🧹',l:'Aseo semanal de Esterilización'},sup_tareas:{e:'🔎',l:'Supervisión de tareas'},consentimiento:{e:'🟣',l:'Consentimientos'},tarea:{e:'🟢',l:'Tarea especial'}};
 // Config visual de un tipo de tarea: predefinido, rol técnico personalizado (ej. DEA) o 'tarea especial'
 function cfgTipo(k){
   if(TIPOS[k])return TIPOS[k];
@@ -2330,7 +2330,8 @@ var ROLES_TECNICOS_BASE={
   control_bio:{emoji:'🧬',label:'Control biológico',desc:'Semanal: resultado del indicador biológico (negativo / positivo)',fn:'abrirRegControlBio'},
   clinica_privada:{emoji:'🏷️',label:'Clínica privada',desc:'Tarea general de apoyo a clínica privada (diario, puede tocarle a cualquiera)',fn:'abrirRegProduccion'},
   apoyo_clinico:{emoji:'🩺',label:'Apoyo clínico',desc:'Pacientes contactados y agendados (meta 4 diarios)',fn:'abrirRegApoyoClinico'},
-  aseo:{emoji:'🧹',label:'Aseo semanal',desc:'Aseo esterilización y pabellón (semanal)',fn:'abrirRegAseo'}
+  aseo:{emoji:'🧹',label:'Aseo semanal de Esterilización',desc:'Aseo del área de almacenamiento (semanal) · también en el registro en papel',fn:'abrirRegAseo'},
+  sup_tareas:{emoji:'🔎',label:'Supervisión de tareas',desc:'Revisar la muestra semanal de tareas del equipo',fn:'supAbrirDesdeRol'}
 };
 // Config de los registros de producción simple (solo cantidad diaria)
 var PRODUCCION_TIPOS={
@@ -5542,6 +5543,7 @@ window.setSede=function(sede){
   try{if(window.punIniciar)punIniciar();}catch(e){}
   try{if(window.vtnIniciar)vtnIniciar();}catch(e){}
   try{if(window.audIniciar)audIniciar();}catch(e){}
+  try{if(window.supIniciar)supIniciar();}catch(e){}
   sedeRef('premiosGanadores').on('value',function(s){premiosGanadores=s.val()||{};if(curNombre&&document.getElementById('appView')&&document.getElementById('appView').style.display!=='none')renderMisTurnos(curNombre);if(document.getElementById('premioOvLista'))pintarPremiosLista();actualizarBadgePremios();});
   sedeRef('telefonosEquipo').on('value',function(s){telefonosEquipo=s.val()||{};});
   sedeRef('solicitudesMediaJornada').on('value',function(s){solicitudesMediaJ=s.val()||{};if(typeof actualizarBadgePremios==='function')actualizarBadgePremios();});
@@ -6868,7 +6870,7 @@ function renderMisTurnos(nombre){
   // Roles técnicos asignados a esta persona → botón de su registro en Mis Turnos
   // Los roles DIARIOS aparecen cualquier día que tenga el rol; el aseo (semanal) solo su día.
   var diaHoyRol=diaDeDate(hoyStr());
-  var ROLES_SEMANALES={aseo:true,pedido:true,pabellon_asig:true,botiquin_pab:true,control_bio:true,bolso_azul:true};
+  var ROLES_SEMANALES={aseo:true,pedido:true,pabellon_asig:true,botiquin_pab:true,control_bio:true,bolso_azul:true,sup_tareas:true};
   var misRoles=Object.values(tareas||{}).filter(function(t){
     var esRol=ROLES_TECNICOS_BASE[t.tipo]||rolesTecnicos[t.tipo];
     if(!esRol||t.nombre!==nombre)return false;
@@ -6884,6 +6886,7 @@ function renderMisTurnos(nombre){
   var rolesVistos={};
   misRoles=misRoles.filter(function(t){var k=t.tipo+'|'+(t.sector||'')+'|'+(t.jornada||'dia');if(rolesVistos[k])return false;rolesVistos[k]=1;return true;});
   try{if(window.audTarjetaPedido)html+=audTarjetaPedido(nombre);}catch(e){}
+  try{if(window.supTarjetas)html+=supTarjetas(nombre);}catch(e){}
   if(misRoles.length){
     // Confirmación diaria de lectura de tareas (adopción de la app) — 1 tap, cuenta para el puntaje del día
     var hoyLT=hoyStr();
@@ -9678,7 +9681,7 @@ function agregarRankingPorPersona(soloInternos){
   var promSupEquipo=conSup.length?(conSup.reduce(function(a,p){return a+p.supervisionProm;},0)/conSup.length)/100:null;
   // Calcular cumplimiento de tareas de la semana para cada persona (0-1)
   lista.forEach(function(p){p.cumplimientoProm=calcCumplimientoSemanaPersona(p.nombre);});
-  return lista.map(function(p){calcScorePonderado(p,diasHab,promSupEquipo);if(window.punAplicar)p=window.punAplicar(p);if(window.audPenalAplicar)p=window.audPenalAplicar(p);return window.lidAplicar?window.lidAplicar(p):p;});
+  return lista.map(function(p){calcScorePonderado(p,diasHab,promSupEquipo);if(window.punAplicar)p=window.punAplicar(p);if(window.audPenalAplicar)p=window.audPenalAplicar(p);if(window.supPenalAplicar)p=window.supPenalAplicar(p);return window.lidAplicar?window.lidAplicar(p):p;});
 }
 
 // % de cumplimiento de tareas medibles de una persona en la semana activa (0-1)
@@ -10028,7 +10031,8 @@ var TA_CATALOGO=[
   ['temp_refri','🧊 Temp. Refrigeradores','valor °C · AM y PM','v'],
   ['conductividad','💧 Conductividad','hecho / no hecho','k'],
   ['reas','♻️ REAS','semanal','k'],
-  ['aseo','🧹 Aseo semanal','semanal','k'],
+  ['aseo','🧹 Aseo semanal de Esterilización','semanal · almacenamiento','k'],
+  ['sup_tareas','🔎 Supervisión de tareas','semanal · muestra sorteada','k'],
   ['pedido','🟠 Pedido semanal','semanal · antes de las 13:00','k'],
   ['botiquin_pab','💊 Botiquín de pabellón','semanal','k'],
   ['bolso_azul','🔑 Bolso clave azul','semanal','k'],
@@ -14225,6 +14229,7 @@ function miDiaAbrirJs(t){
   try{
     if(!t||!t.tipo)return '';
     if(t.tipo==='reas'&&t.sector==='General')return "audAbrir()";
+    if(t.tipo==='sup_tareas')return "supAbrir()";
     if(t.tipo==='reas')return "abrirPanelReas('"+String(t.sector||'').replace(/['"\\<>]/g,'')+"')";
     if(ROLES_TECNICOS_BASE[t.tipo])return ROLES_TECNICOS_BASE[t.tipo].fn+"('"+t.tipo+"')";
     if(rolesTecnicos[t.tipo])return "abrirRegCustom('"+t.tipo+"','"+String(t.sector||'').replace(/['"\\<>]/g,'')+"')";
@@ -14348,7 +14353,7 @@ function admOrganizar(){
   hub.innerHTML='<div class="admSrch"><span>🔍</span><input id="admQ" type="search" placeholder="Buscar una función… (ej: ausencias, correo, tablero)" oninput="admBuscar(this.value)" autocomplete="off"></div>'+
     '<div id="admAten"></div><div id="admFavBox"></div>'+
     '<p class="admLbl">Acciones rápidas</p><div class="admQuick">'+
-    [['📅','Avance de hoy',"apvAbrir()"],['♻️','Auditoría REAS',"audInforme()"],['📊','Avances del equipo',"aveAbrir()"],['🏥','Pabellón',"pabAbrir()"],['🔑','Cambiar PIN',"pinCambiar()"],['🔐','Acceso de Pabellón',"pabAcceso()"],['🗓','Turnos de hoy',"goTab('panorama');window.scrollTo(0,0)"],['📢','Aviso general',"admIr('Aviso general')"],['📊','Cumplimiento',"abrirTableroCumpl(false)"],['🗓','Ausencias',"admIr('Ausencias (licencia')"],['📒','Directorio',"admDirectorio()"],['🌱','Liderazgo',"abrirLiderazgoAdmin()"],['🧩','Fichas y preguntas',"abrirProtocolosPreguntas()"],['👥','Asignaciones',"avAbrir()"],['🤝','Compromisos',"compPanel('clinico')"],['🏖','Turnos de receso',"var p=tgAbrir();if(p&&p.then)p.then(function(){recAbrir();})"],['🎄','Tema navideño',"navTemaToggle()"]].map(function(q){return '<button onclick="'+q[2]+'"><b>'+q[0]+'</b>'+q[1]+'</button>';}).join('')+'</div>'+
+    [['📅','Avance de hoy',"apvAbrir()"],['♻️','Auditoría REAS',"audInforme()"],['🔎','Supervisión de tareas',"supInforme()"],['📊','Avances del equipo',"aveAbrir()"],['🏥','Pabellón',"pabAbrir()"],['🔑','Cambiar PIN',"pinCambiar()"],['🔐','Acceso de Pabellón',"pabAcceso()"],['🗓','Turnos de hoy',"goTab('panorama');window.scrollTo(0,0)"],['📢','Aviso general',"admIr('Aviso general')"],['📊','Cumplimiento',"abrirTableroCumpl(false)"],['🗓','Ausencias',"admIr('Ausencias (licencia')"],['📒','Directorio',"admDirectorio()"],['🌱','Liderazgo',"abrirLiderazgoAdmin()"],['🧩','Fichas y preguntas',"abrirProtocolosPreguntas()"],['👥','Asignaciones',"avAbrir()"],['🤝','Compromisos',"compPanel('clinico')"],['🏖','Turnos de receso',"var p=tgAbrir();if(p&&p.then)p.then(function(){recAbrir();})"],['🎄','Tema navideño',"navTemaToggle()"]].map(function(q){return '<button onclick="'+q[2]+'"><b>'+q[0]+'</b>'+q[1]+'</button>';}).join('')+'</div>'+
     '<p class="admLbl">Todo, ordenado</p><div id="admGrupos"></div><div id="admVacio" style="display:none;text-align:center;color:rgba(255,255,255,.5);font-size:13px;padding:18px">Sin resultados</div>';
   P.insertBefore(hub,P.firstChild);
   var cont=hub.querySelector('#admGrupos');
@@ -20672,29 +20677,43 @@ window.abrirRegAseo=function(){
   var ov=document.getElementById('regAseoOv');if(ov)ov.remove();
   ov=document.createElement('div');ov.id='regAseoOv';
   ov.style.cssText='position:fixed;inset:0;background:rgba(8,15,30,.92);z-index:9100;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto';
-  ov.innerHTML='<div style="background:#16233d;border-radius:16px;padding:20px;max-width:420px;width:100%;margin-top:20px">'+
-    '<div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:2px">🧹 Aseo semanal</div>'+
-    '<div style="font-size:11px;color:rgba(255,255,255,.4);margin-bottom:14px">Esterilización y Pabellón · '+hoyStr()+'</div>'+
-    '<div style="background:rgba(255,255,255,.03);border-radius:8px;padding:10px;margin-bottom:8px">'+
-      '<label style="font-size:13px;color:#fff;cursor:pointer"><input type="checkbox" id="aseoEster" style="vertical-align:middle"> Aseo de Esterilización realizado</label></div>'+
-    '<div style="background:rgba(255,255,255,.03);border-radius:8px;padding:10px;margin-bottom:12px">'+
-      '<label style="font-size:13px;color:#fff;cursor:pointer"><input type="checkbox" id="aseoPabellon" style="vertical-align:middle"> Aseo de Pabellón realizado</label></div>'+
+  var hoy=diaDeDate(hoyStr()),set={};
+  Object.values(bloques||{}).forEach(function(b){if(b&&b.nombre&&b.dia===hoy&&!b.libre&&!b.sinAtencion&&b.nombre!==curNombre&&b.nombre!=='__sa__')set[b.nombre]=1;});
+  var opts=Object.keys(set).sort().map(function(n){return '<option>'+esc(n)+'</option>';}).join('');
+  ov.innerHTML='<div style="background:#16233d;border-radius:16px;padding:20px;max-width:440px;width:100%;margin-top:20px">'+
+    '<div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:2px">🧹 Aseo semanal de Esterilización</div>'+
+    '<div style="font-size:11px;color:rgba(255,255,255,.45);margin-bottom:12px">Área de almacenamiento · '+hoyStr()+' · se registra también en papel con responsable, fecha, hora y firma</div>'+
+    '<label style="font-size:12px;color:rgba(255,255,255,.7);display:block;margin-bottom:4px">¿Quién lo hizo?</label>'+
+    ['yo|Lo hice yo','con|Lo hice con otra persona','encargo|Lo encargué a otra persona'].map(function(x){var p=x.split('|');return '<label style="display:block;font-size:13px;color:#fff;padding:4px 0;cursor:pointer"><input type="radio" name="aseoModo" value="'+p[0]+'"'+(p[0]==='yo'?' checked':'')+' onchange="aseoModoCambia()"> '+p[1]+'</label>';}).join('')+
+    '<div id="aseoConBox" style="display:none;margin:6px 0 10px"><select id="aseoCon" style="width:100%;font-size:13px;padding:8px"><option value="">Elige a la persona…</option>'+opts+'</select></div>'+
+    '<div style="background:rgba(255,255,255,.04);border-radius:8px;padding:10px;margin:8px 0">'+
+      '<label style="font-size:13px;color:#fff;cursor:pointer"><input type="checkbox" id="aseoPapel" style="vertical-align:middle"> Quedó anotado en el registro en papel (responsable, fecha, hora y firma)</label></div>'+
+    '<div id="aseoRevBox" style="display:none;background:rgba(255,255,255,.04);border-radius:8px;padding:10px;margin:8px 0">'+
+      '<label style="font-size:13px;color:#fff;cursor:pointer"><input type="checkbox" id="aseoRev" style="vertical-align:middle"> Revisé que quedó bien hecho</label></div>'+
     '<label style="font-size:12px;color:rgba(255,255,255,.7);display:block">Observación (opcional)</label>'+
     '<textarea id="aseoObs" rows="2" style="width:100%;font-size:13px;padding:8px;margin-bottom:12px"></textarea>'+
     '<button class="btn-add" onclick="guardarRegAseo()" style="background:linear-gradient(135deg,#059669,#6ee7b7)">💾 Guardar aseo</button>'+
     '<button onclick="document.getElementById(\'regAseoOv\').remove()" style="width:100%;margin-top:6px;background:rgba(255,255,255,.08);color:#fff;border:none;border-radius:8px;padding:8px;font-family:inherit;cursor:pointer">Cerrar</button>'+
+    '<div style="font-size:10.5px;color:rgba(255,255,255,.4);margin-top:8px">El aseo de Pabellón lo hace la empresa de aseo y se controla aparte, en la supervisión de tareas.</div>'+
     '<div class="saved" id="regAseoSaved">✓ Registrado</div>'+
     '</div>';
   document.body.appendChild(ov);
 };
-
+window.aseoModoCambia=function(){
+  var m=(document.querySelector('input[name=aseoModo]:checked')||{}).value||'yo';
+  var c=document.getElementById('aseoConBox'),r=document.getElementById('aseoRevBox');
+  if(c)c.style.display=m==='yo'?'none':'block';if(r)r.style.display=m==='encargo'?'block':'none';
+};
 window.guardarRegAseo=function(){
-  var ester=document.getElementById('aseoEster').checked;
-  var pabellon=document.getElementById('aseoPabellon').checked;
-  if(!ester&&!pabellon){alert('Marca al menos un aseo realizado.');return;}
+  var m=(document.querySelector('input[name=aseoModo]:checked')||{}).value||'yo';
+  var con=(document.getElementById('aseoCon')||{}).value||'';
+  if(m!=='yo'&&!con){alert(m==='con'?'Elige con quién lo hiciste.':'Elige a quién se lo encargaste.');return;}
+  if(!document.getElementById('aseoPapel').checked){alert('Antes de guardar, confirma que quedó anotado en el registro en papel con responsable, fecha, hora y firma.');return;}
+  var rev=!!(document.getElementById('aseoRev')||{}).checked;
+  if(m==='encargo'&&!rev){alert('Como lo encargaste, confirma que revisaste que quedó bien hecho.');return;}
   var ahora=new Date();
   var hora=('0'+ahora.getHours()).slice(-2)+':'+('0'+ahora.getMinutes()).slice(-2);
-  var reg={esterilizacion:ester,pabellon:pabellon,obs:document.getElementById('aseoObs').value.trim(),
+  var reg={esterilizacion:true,pabellon:false,modo:m,con:con,papel:true,revisado:m==='encargo'?rev:true,obs:document.getElementById('aseoObs').value.trim(),
     quien:curNombre||'—',hora:hora,fecha:hoyStr(),ts:Date.now()};
   sedeRef('regAseo/'+reg.ts).set(reg).then(function(){
     showSaved('regAseoSaved');
@@ -21744,6 +21763,7 @@ function refriJornadasDe(nombre,dia){
 function verificarCumplimiento(tipo,fecha,tarea){
   try{
     if(tipo==='reas'&&tarea&&tarea.sector==='General'&&window.audCumple)return window.audCumple(fecha);
+    if(tipo==='sup_tareas'&&window.supCumple)return window.supCumple(fecha);
     if(tipo==='reas'&&tarea&&tarea.sector){
       var okU=Object.values(invReas||{}).some(function(r){return r&&r.fecha===fecha&&r.unidad===tarea.sector;});
       return {cumplido:okU,detalle:okU?'REAS '+tarea.sector+' registrado':'Sin registro de REAS en '+tarea.sector};
@@ -21909,8 +21929,8 @@ function nombreRol(tipo){
 
 // Tipos que son "medibles" (tienen registro verificable) — también se usa para exigir exclusividad
 // de puesto (una misma tarea no puede quedar asignada a 2 personas la misma jornada).
-var TIPOS_MEDIBLES={autoclave:1,temp_ester:1,temp_pabellon:1,temp_box:1,temp_refri:1,conductividad:1,reas:1,aseo:1,radiografias:1,dispensario_2:1,dispensario_3:1,inst_recibido:1,inst_lavado:1,inst_empaque:1,inst_secado:1,entrega_esteril:1,apoyo_clinico:1,almacen_ester:1,pabellon_asig:1,pedido:1,clinica_privada:1,botiquin_pab:1,control_bio:1,bolso_azul:1};
-var TIPOS_SEMANALES={aseo:1,reas:1,pedido:1,botiquin_pab:1,control_bio:1,bolso_azul:1}; // tareas que se controlan 1 vez por semana, no diariamente (pedido igual se penaliza si no se hace antes de las 13:00 del día asignado)
+var TIPOS_MEDIBLES={autoclave:1,temp_ester:1,temp_pabellon:1,temp_box:1,temp_refri:1,conductividad:1,reas:1,aseo:1,radiografias:1,dispensario_2:1,dispensario_3:1,inst_recibido:1,inst_lavado:1,inst_empaque:1,inst_secado:1,entrega_esteril:1,apoyo_clinico:1,almacen_ester:1,pabellon_asig:1,pedido:1,clinica_privada:1,botiquin_pab:1,control_bio:1,bolso_azul:1,sup_tareas:1};
+var TIPOS_SEMANALES={aseo:1,reas:1,pedido:1,botiquin_pab:1,control_bio:1,bolso_azul:1,sup_tareas:1}; // tareas que se controlan 1 vez por semana, no diariamente (pedido igual se penaliza si no se hace antes de las 13:00 del día asignado)
 // Puestos/actividades que SÍ exigen exclusividad (van en TIPOS_MEDIBLES) pero NO se miden por cantidad
 // ni se cuentan como pendiente/cumplido en Control de Cumplimiento: son solo el lugar donde trabaja la
 // persona ese día. Las métricas reales de desempeño se asignan aparte, independientes de la actividad.
@@ -30200,6 +30220,378 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   };
 })();
 
+/* ===== SUP v1: Supervisión de tareas (asignación «Supervisión de tareas», base auditoría REAS) ===== */
+(function(){
+  var SOR={},REV={},DEL={},PEN={},PABA={},CFG={n:2,tolT:1,tolCpct:10,tolCmin:0.5,pen:5,tope:10,pabOn:true,on:{},puntos:{}},ST={id:null,d:null,solo:false,sem:null};
+  var EXCL={reas:1,sup_tareas:1,pabellon:1};
+  var PUNTOS0={
+    aseo:['Registro en papel con responsable, fecha, hora y firma','Superficies limpias y secas','Estanterías y gavetas sin polvo','Piso limpio','Lavamanos con jabón, toalla y alcohol gel','Contenedores cerrados y rotulados'],
+    clinica_privada:['Box ordenado y limpio','Superficies desinfectadas','Insumos repuestos','Equipos operativos','Material estéril vigente','REAS segregado'],
+    bolso_azul:['El stock de una muestra de insumos coincide con lo declarado','Sin insumos vencidos','Equipos y pilas operativos'],
+    botiquin_pab:['El stock de una muestra de medicamentos coincide con lo declarado','Si se marcó entregada, la receta llegó a Operaciones','Sin medicamentos vencidos'],
+    control_bio:['El indicador está archivado','Equipo y lote coinciden con lo registrado','El resultado coincide','Si fue positivo, hubo aviso'],
+    pedido:['El pedido llegó a Bodega u Operaciones ese día'],
+    pabellon_asig:['Pre: el pabellón estaba listo al llegar el equipo','Post: el instrumental aparece recibido en Esterilización'],
+    almacen_ester:['Material ordenado en su gaveta','Paquetes rotulados','Material vigente (sin vencer)'],
+    _ronda:['Los puntos marcados como «bien» realmente están bien'],
+    _gen:['La tarea se hizo','Lo registrado coincide con lo observado']
+  };
+  var TEMP={temp_ester:1,temp_pabellon:1,temp_box:1,temp_refri:1};
+  function E(s){return (typeof esc==='function')?esc(s):String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function K(s){return String(s).replace(/[^A-Za-z0-9]/g,'_');}
+  function fdm(f){return f.slice(8,10)+'-'+f.slice(5,7);}
+  function addD(f,n){var d=new Date(f+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+  function rnd(n){var a=new Uint32Array(1);if(window.crypto&&crypto.getRandomValues){crypto.getRandomValues(a);return a[0]%n;}return Math.floor(Math.random()*n);}
+  function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  function semAct(){return (typeof semanas!=='undefined'&&semanas&&W&&semanas[W])||null;}
+  function semDe(f){var r=null;Object.keys(semanas||{}).forEach(function(k){var s=semanas[k];if(s&&s.ini<=f&&f<=s.fin)r=s;});return r;}
+  var DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  function fechaDia(w,dia){var i=DIAS.indexOf(dia);return i<0?null:addD(w.ini,i);}
+  function cerrada(w){var h=hoyStr();if(h>w.fin)return true;if(h<w.fin)return false;var d=new Date();return d.getHours()*60+d.getMinutes()>=14*60;}
+  function clase(tipo){
+    if(TEMP[tipo])return 'temp';if(tipo==='conductividad')return 'cond';if(tipo==='autoclave')return 'auto';
+    if(typeof PRODUCCION_TIPOS!=='undefined'&&PRODUCCION_TIPOS[tipo]&&!PRODUCCION_TIPOS[tipo].sinCantidad)return 'prod';
+    var r=typeof rolesTecnicos!=='undefined'&&rolesTecnicos&&rolesTecnicos[tipo];
+    if(r&&r.tipoRegistro==='conteos')return 'cnt';
+    return 'chk';
+  }
+  function ciego(tipo){var c=clase(tipo);return c!=='chk';}
+  function puntosDe(tipo){
+    if(CFG.puntos&&CFG.puntos[tipo]&&CFG.puntos[tipo].length)return CFG.puntos[tipo];
+    if(PUNTOS0[tipo])return PUNTOS0[tipo];
+    var r=typeof rolesTecnicos!=='undefined'&&rolesTecnicos&&rolesTecnicos[tipo];
+    if(r&&r.puntos&&r.puntos.length)return r.puntos.slice();
+    if(r&&r.tipoRegistro==='ronda')return PUNTOS0._ronda;
+    return PUNTOS0._gen;
+  }
+  function etiq(tipo){try{var c=cfgTipo(tipo);return String(c.l||tipo);}catch(e){return tipo;}}
+  function activoSup(tipo){return CFG.on[tipo]!==false;}
+  window.supDatos=function(){return {SOR:SOR,REV:REV,PEN:PEN,CFG:CFG};};
+  window.supIniciar=function(){
+    try{
+      sedeRef('supTareasCfg').on('value',function(s){var v=s.val()||{};['n','tolT','tolCpct','tolCmin','pen','tope'].forEach(function(k){if(v[k]!=null&&!isNaN(+v[k]))CFG[k]=+v[k];});CFG.pabOn=v.pabOn!==false;CFG.on=v.on||{};CFG.puntos=v.puntos||{};});
+      sedeRef('supTareasSorteo').on('value',function(s){SOR=s.val()||{};});
+      sedeRef('supTareasRev').on('value',function(s){REV=s.val()||{};if(document.getElementById('supOv')&&!ST.id&&ST.vista==='lista')window.supAbrir();});
+      sedeRef('supTareasDeleg').on('value',function(s){DEL=s.val()||{};});
+      sedeRef('supTareasPenal').on('value',function(s){PEN=s.val()||{};});
+      sedeRef('supTareasPab').on('value',function(s){PABA=s.val()||{};});
+    }catch(e){}
+  };
+  // ── Tarea real (del turno) que corresponde a un ítem sorteado ──
+  function tareaDe(it){var r=null;Object.values(tareas||{}).forEach(function(t){if(t&&t.nombre===it.persona&&t.tipo===it.tipo&&t.dia===it.dia&&(t.sector||'')===(it.sector||'')&&(t.jornada||'dia')===(it.jornada||'dia'))r=t;});return r||{nombre:it.persona,tipo:it.tipo,dia:it.dia,sector:it.sector||'',jornada:it.jornada||'dia'};}
+  function registrado(it){try{if(it.fecha>hoyStr())return false;var v=verificarCumplimiento(it.tipo,it.fecha,tareaDe(it));return !!(v&&v.cumplido);}catch(e){return false;}}
+  function detalleReg(it){try{var v=verificarCumplimiento(it.tipo,it.fecha,tareaDe(it));return (v&&v.detalle)||'';}catch(e){return '';}}
+  // Registro original (para comparar); nunca se muestra quién lo hizo
+  function regDe(it){
+    var f=it.fecha,n=it.persona,ty=it.tipo,out=null;
+    function mine(r){var q=r&&(r.quien||r.autor||r.por)||'';return !q||q==='—'||q===n;}
+    if(ty==='conductividad'){var c=conductividad&&conductividad[f];return c&&mine(c)?c:null;}
+    if(ty==='autoclave'){try{var cs=autoclaveCierresDe(f).filter(mine);return cs[0]||null;}catch(e){return null;}}
+    var cols=[regTemperatura,regProduccion,regCustom,regAseo,regPedido,regPabellonAsig];
+    cols.forEach(function(col){Object.values(col||{}).forEach(function(r){
+      if(!r||typeof r!=='object'||r.fecha!==f||!mine(r))return;
+      if(r.tipo!==undefined&&r.tipo!==ty&&r.rolId!==ty)return;if(r.tipo===undefined&&r.rolId!==undefined&&r.rolId!==ty)return;
+      if(TEMP[ty]&&it.jornada&&it.jornada!=='dia'&&r.toma&&r.toma!==it.jornada)return;
+      if(!out||(r.ts||0)<(out.ts||0))out=r;
+    });});
+    return out;
+  }
+  // Campos a anotar a ciegas: [{k, l, v}] con v = valor registrado
+  function camposCiegos(it,r){
+    var c=clase(it.tipo),o=[];if(!r)return o;
+    if(c==='temp'){var d=r.lecturasDetalle||{};Object.keys(d).forEach(function(p){[['min','Mínima'],['max','Máxima'],['actual','Ambiental / actual']].forEach(function(x){if(d[p][x[0]]!==undefined)o.push({k:K(p)+'_'+x[0],l:p+' · '+x[1]+' (°C)',v:+d[p][x[0]]});});});}
+    else if(c==='cond'){if(r.osmosis!=null)o.push({k:'osmosis',l:'Osmosis (µS/cm)',v:+r.osmosis});if(r.ultra!=null)o.push({k:'ultra',l:'Ultra (µS/cm)',v:+r.ultra});}
+    else if(c==='auto'){var a=r.a||{};[1,2,3].forEach(function(i){o.push({k:'a'+i,l:'Autoclave '+i+' · cargas',v:+(a[i]||0)});});}
+    else if(c==='prod'){['cantidad','contactados','agendados'].forEach(function(k){if(r[k]!=null)o.push({k:k,l:k.charAt(0).toUpperCase()+k.slice(1),v:+r[k]});});}
+    else if(c==='cnt'){var vv=r.valores||{};Object.keys(vv).forEach(function(k){o.push({k:k,l:k,v:+vv[k]});});}
+    return o;
+  }
+  function tolera(it,campo,obs){
+    var c=clase(it.tipo),reg=campo.v,d=Math.abs(obs-reg);
+    if(c==='temp')return d<=CFG.tolT+1e-9;
+    if(c==='cond')return d<=Math.max(CFG.tolCmin,Math.abs(reg)*CFG.tolCpct/100)+1e-9;
+    return d<1e-9;
+  }
+  function revDe(ini,id){return ((REV[ini]||{})[id])||null;}
+  function delDe(ini,id){return ((DEL[ini]||{})[id])||null;}
+  function estado(w,id,it){
+    if(revDe(w.ini,id))return 'rev';
+    if(registrado(it))return 'pend';
+    return cerrada(w)?'noreg':'espera';
+  }
+  // ── Sorteo sellado: N tareas por persona entre las planificadas de la semana ──
+  function candidatos(w){
+    var out={};
+    Object.values(tareas||{}).forEach(function(t){
+      if(!t||!t.nombre||t.nombre==='—'||!t.tipo||!t.dia)return;
+      if(EXCL[t.tipo])return;try{if(!medibleTarea(t.tipo)||TIPOS_SIN_MEDICION[t.tipo])return;}catch(e){return;}
+      if(!activoSup(t.tipo))return;
+      var f=fechaDia(w,t.dia);if(!f)return;
+      (out[t.nombre]=out[t.nombre]||[]).push({persona:t.nombre,tipo:t.tipo,sector:t.sector||'',dia:t.dia,jornada:t.jornada||'dia',fecha:f});
+    });
+    return out;
+  }
+  function asegurarSorteo(w){
+    if(SOR[w.ini])return Promise.resolve(SOR[w.ini]);
+    var C=candidatos(w),prev=SOR[addD(w.ini,-7)]||{},usados={};
+    Object.values(prev).forEach(function(x){if(x)usados[x.persona+'|'+x.tipo+'|'+x.sector+'|'+x.dia]=1;});
+    var S={};
+    Object.keys(C).forEach(function(n){
+      var vistos={},lista=C[n].filter(function(x){var k=x.tipo+'|'+x.sector+'|'+x.dia+'|'+x.jornada;if(vistos[k])return false;vistos[k]=1;return true;});
+      var nuevos=shuffle(lista.filter(function(x){return !usados[x.persona+'|'+x.tipo+'|'+x.sector+'|'+x.dia];})),rep=shuffle(lista.filter(function(x){return usados[x.persona+'|'+x.tipo+'|'+x.sector+'|'+x.dia];}));
+      nuevos.concat(rep).slice(0,Math.max(1,Math.min(5,CFG.n))).forEach(function(x,i){S[K(n)+'_'+i]=x;});
+    });
+    return sedeRef('supTareasSorteo/'+w.ini).transaction(function(cur){return cur||S;}).then(function(r){var v=(r&&r.snapshot&&r.snapshot.val())||S;SOR[w.ini]=v;return v;});
+  }
+  // ── Cumplimiento de la asignación «Supervisión de tareas» ──
+  window.supCumple=function(fecha){
+    var w=semDe(fecha);if(!w)return {cumplido:false,detalle:'Sin semana'};
+    var S=SOR[w.ini];if(!S)return {cumplido:false,detalle:'Aún no se abre la supervisión de esta semana'};
+    var ids=Object.keys(S).filter(function(id){var it=S[id];return it&&it.fecha<=fecha&&(revDe(w.ini,id)||registrado(it));});
+    if(!ids.length)return {cumplido:true,detalle:'Sin tareas registradas que supervisar'};
+    var h=ids.filter(function(id){return revDe(w.ini,id);}).length;
+    return {cumplido:h===ids.length,detalle:'Supervisó '+h+' de '+ids.length+' tareas'};
+  };
+  // ── Pantallas ──
+  function ov(){var o=document.getElementById('supOv');if(!o){o=document.createElement('div');o.id='supOv';o.style.cssText='position:fixed;inset:0;background:#0b1220;z-index:9100;overflow:auto;color:#fff;font-family:inherit;padding:14px';document.body.appendChild(o);}return o;}
+  var BTN='border:none;border-radius:8px;padding:8px 12px;font-family:inherit;font-weight:700;cursor:pointer;color:#fff !important;';
+  function cab(t,sub,back){return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><div><div style="font-size:17px;font-weight:800;color:#6ee7b7">'+t+'</div>'+(sub?'<div style="font-size:11.5px;color:rgba(255,255,255,.55)">'+sub+'</div>':'')+'</div><button onclick="'+back+'" style="'+BTN+'background:rgba(255,255,255,.1)">'+(back==='supCerrar()'?'✕ Salir':'← Volver')+'</button></div>';}
+  window.supCerrar=function(){ST.id=null;ST.d=null;ST.vista=null;var o=document.getElementById('supOv');if(o)o.remove();};
+  window.supAbrirDesdeRol=function(){window.supAbrir();};
+  function txtItem(it){return etiq(it.tipo)+(it.sector?' · '+it.sector:'')+' · '+diaDeDate(it.fecha).slice(0,3).toLowerCase()+' '+fdm(it.fecha)+(it.jornada==='am'?' · AM':it.jornada==='pm'?' · PM':'');}
+  window.supAbrir=function(){
+    var w=semAct(),o=ov();ST.id=null;ST.d=null;ST.vista='lista';
+    if(!w){o.innerHTML=cab('🔎 Supervisión de tareas','','supCerrar()')+'<div style="padding:10px;color:rgba(255,255,255,.6)">No hay semana activa.</div>';return;}
+    o.innerHTML=cab('🔎 Supervisión de tareas','Cargando…','supCerrar()');
+    asegurarSorteo(w).then(function(S){
+      var ids=Object.keys(S||{}),grp={rev:[],pend:[],espera:[],noreg:[]};
+      ids.forEach(function(id){grp[estado(w,id,S[id])].push(id);});
+      var tot=grp.rev.length+grp.pend.length;
+      var h=cab('🔎 Supervisión de tareas','Semana '+fdm(w.ini)+' al '+fdm(w.fin)+' · '+grp.rev.length+' de '+tot+' revisadas · muestra sorteada de '+CFG.n+' por persona','supCerrar()');
+      function fila(id,b){var it=S[id],r=revDe(w.ini,id),dl=delDe(w.ini,id),propia=it.persona===curNombre&&!adminUnlocked;
+        var der='';
+        if(b==='rev')der='<span style="color:'+(r.ok?'#6ee7b7':'#fcd34d')+';font-size:11.5px">'+(r.ok?'✓ coincide':'⚠ con diferencias')+'</span>';
+        else if(b==='pend')der=propia?(dl&&dl.a?'<span style="color:#c4b5fd;font-size:11px">pedida a '+E(dl.a)+'</span>':'<span onclick="supRevisar(\''+id+'\')" style="background:#7c3aed;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer">Pedir ayuda →</span>'):'<span onclick="supRevisar(\''+id+'\')" style="background:#2563eb;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer">Revisar →</span>';
+        else if(b==='espera')der='<span style="color:#94a3b8;font-size:11px">esperando registro</span>';
+        else der='<span style="color:#94a3b8;font-size:11px">no registrada · no cuenta</span>';
+        return '<div style="background:#16233d;border-radius:12px;padding:9px 11px;margin-bottom:6px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px;align-items:center"><span>'+E(txtItem(it))+(propia?'<br><span style="font-size:11px;color:#c4b5fd">Esta tarea es tuya: la revisa otra persona</span>':'')+'</span>'+der+'</div>';}
+      function sec(t,b){if(!grp[b].length)return '';return '<div style="font-size:11px;color:#93c5fd;font-weight:700;margin:12px 0 5px">'+t+' ('+grp[b].length+')</div>'+grp[b].sort(function(a,c){return S[a].fecha<S[c].fecha?-1:1;}).map(function(id){return fila(id,b);}).join('');}
+      if(!ids.length)h+='<div style="color:rgba(255,255,255,.55);font-size:12.5px;padding:10px 0">No hay tareas planificadas esta semana para sortear.</div>';
+      h+=sec('POR REVISAR','pend')+sec('ESPERANDO QUE SE REGISTREN','espera')+sec('REVISADAS','rev')+sec('NO REGISTRADAS (no cuentan para ti)','noreg');
+      if(CFG.pabOn)h+=pabSeccion(w);
+      h+='<div style="font-size:10.5px;color:#94a3b8;margin-top:12px;line-height:1.5">No se muestra quién hizo cada registro. Las tareas que no se registraron no suman ni restan para ti. Cada persona ve su resultado en tono de apoyo.</div>';
+      o.innerHTML=h;
+    }).catch(function(e){o.innerHTML=cab('🔎 Supervisión de tareas','','supCerrar()')+'<div style="color:#fca5a5">No se pudo cargar: '+E((e&&e.message)||e)+'</div>';});
+  };
+  // ── Aseo de pabellón (empresa de aseo): un registro por cada uso ──
+  function pabSeccion(w){
+    var L=PABA[w.ini]||{},ks=Object.keys(L).sort(function(a,b){return (L[a].fecha||'')<(L[b].fecha||'')?-1:1;});
+    var h='<div style="font-size:11px;color:#93c5fd;font-weight:700;margin:16px 0 5px">ASEO DE PABELLÓN · EMPRESA DE ASEO ('+ks.length+' uso'+(ks.length===1?'':'s')+')</div>';
+    h+='<div style="background:#16233d;border-radius:12px;padding:9px 11px;font-size:12px;line-height:1.5">Cada vez que se usa un pabellón, la empresa de aseo debe dejar su registro (fecha, hora y firma). Anota cada uso de la semana y si el registro está completo. No afecta el puntaje del equipo.';
+    ks.forEach(function(k){var x=L[k];h+='<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;padding:6px 0;border-top:1px solid rgba(255,255,255,.08);margin-top:6px"><span>'+E(diaDeDate(x.fecha).slice(0,3)+' '+fdm(x.fecha)+' · Pabellón N° '+x.pab)+(x.obs?'<br><span style="color:#94a3b8;font-size:11px">'+E(x.obs)+'</span>':'')+'</span><span style="color:'+(x.ok?'#6ee7b7':'#fca5a5')+';font-weight:700;white-space:nowrap">'+(x.ok?'✓ con registro':'✗ sin registro')+'</span></div>';});
+    h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center"><input type="date" id="supPabF" value="'+(hoyStr()<=w.fin?hoyStr():w.fin)+'" min="'+w.ini+'" max="'+w.fin+'" style="padding:6px;border-radius:6px;border:none"><select id="supPabN" style="padding:6px;border-radius:6px"><option value="1">Pabellón N° 1</option><option value="2">Pabellón N° 2</option></select><select id="supPabOk" style="padding:6px;border-radius:6px"><option value="1">Registro completo</option><option value="0">Sin registro o incompleto</option></select><input id="supPabO" placeholder="Observación (opcional)" style="flex:1;min-width:120px;padding:6px;border-radius:6px;border:none"><button onclick="supPabAdd()" style="'+BTN+'background:#0891b2">+ Agregar uso</button></div></div>';
+    return h;
+  }
+  window.supPabAdd=function(){
+    var w=semAct();if(!w)return;var f=(document.getElementById('supPabF')||{}).value;if(!f||f<w.ini||f>w.fin){alert('Elige una fecha de esta semana.');return;}
+    var v={fecha:f,pab:(document.getElementById('supPabN')||{}).value||'1',ok:(document.getElementById('supPabOk')||{}).value==='1',obs:String((document.getElementById('supPabO')||{}).value||'').slice(0,200),por:curNombre||'',ts:Date.now()};
+    sedeRef('supTareasPab/'+w.ini+'/'+v.ts).set(v).then(function(){PABA[w.ini]=PABA[w.ini]||{};PABA[w.ini][v.ts]=v;window.supAbrir();});
+  };
+  // ── Revisar un ítem ──
+  function compas(it){var hoy=diaDeDate(hoyStr()),set={};Object.values(bloques||{}).forEach(function(b){if(b&&b.nombre&&b.dia===hoy&&!b.libre&&!b.sinAtencion&&b.nombre!==curNombre&&b.nombre!==it.persona&&b.nombre!=='__sa__'&&b.nombre.trim().toLowerCase()!=='patricio baeza')set[b.nombre]=1;});return Object.keys(set).sort();}
+  window.supRevisar=function(id,solo){
+    var w=semAct();if(!w)return;var S=SOR[w.ini]||{},it=S[id];if(!it)return;
+    ST.solo=!!solo;ST.id=id;ST.vista='rev';
+    if(it.persona===curNombre&&!adminUnlocked){pintarPedir(id);return;}
+    var dl=delDe(w.ini,id);if(dl&&dl.a&&dl.a!==curNombre&&!adminUnlocked&&solo){alert('Esta revisión se pidió a otra persona.');return;}
+    if(!registrado(it)&&!revDe(w.ini,id)){alert('Esta tarea aún no tiene registro.');return;}
+    var prev=revDe(w.ini,id);
+    ST.d={res:Object.assign({},(prev&&prev.res)||{}),obs:(prev&&prev.obs)||'',ciego:Object.assign({},(prev&&prev.ciego)||{}),disc:Object.assign({},(prev&&prev.disc)||{}),visto:!!prev};
+    pintarRev();
+  };
+  function pintarPedir(id){
+    var w=semAct(),it=(SOR[w.ini]||{})[id],o=ov(),dl=delDe(w.ini,id),c=compas(it);
+    var h=cab('🔎 '+E(txtItem(it)),'',ST.solo?'supCerrar()':'supAbrir()');
+    h+='<div style="background:#16233d;border-radius:12px;padding:12px;font-size:12.5px;line-height:1.5">Esta tarea la registraste tú, así que la revisa otra persona para tener una mirada externa. La supervisión <b>sigue siendo tuya</b>: cuando se guarde, queda cumplida para ti.';
+    if(dl&&dl.a)h+='<div style="margin-top:8px;color:#c4b5fd">👥 Ya se la pediste a <b>'+E(dl.a)+'</b>. Le aparece en su Mi día.</div>';
+    h+='<div style="margin-top:8px;font-size:11px;color:#93c5fd;font-weight:700">PEDIR A UNA COMPAÑERA/O (con turno hoy)</div><select id="supSel" style="width:100%;font-size:13px;padding:8px;margin-top:4px"><option value="">Elige…</option>'+c.map(function(n){return '<option'+(dl&&dl.a===n?' selected':'')+'>'+E(n)+'</option>';}).join('')+'</select>';
+    h+='<button onclick="supPedir(\''+id+'\')" style="margin-top:8px;'+BTN+'background:#7c3aed">👥 Pedir ayuda</button></div>';
+    o.innerHTML=h;
+  }
+  window.supPedir=function(id){
+    var w=semAct(),n=(document.getElementById('supSel')||{}).value;if(!w||!n){alert('Elige a quién pedirle la ayuda.');return;}
+    var v={a:n,por:curNombre||'',ts:Date.now()};
+    sedeRef('supTareasDeleg/'+w.ini+'/'+id).set(v).then(function(){DEL[w.ini]=DEL[w.ini]||{};DEL[w.ini][id]=v;alert('✓ Listo. Se lo pedí a '+n+'; le aparece en su Mi día.');window.supAbrir();});
+  };
+  function boton3(id,v){return [['1','✓','#16a34a'],['0','✗','#dc2626'],['ne','NE','#64748b']].map(function(b){var on=String(v)===b[0];return '<button onclick="supMarca(\''+id+'\',\''+b[0]+'\')" style="border:none;border-radius:7px;padding:6px 10px;margin-left:4px;font-family:inherit;font-weight:700;cursor:pointer;color:#fff;background:'+(on?b[2]:'rgba(255,255,255,.12)')+'">'+b[1]+'</button>';}).join('');}
+  function filaChk(id,t,v){return '<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07);display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:12.5px">'+E(t)+'</span><span style="white-space:nowrap">'+boton3(id,v)+'</span></div>';}
+  function hayDiferencia(it){
+    var D=ST.d;if(Object.keys(D.res).some(function(k){return D.res[k]===0||D.res[k]==='0';}))return true;
+    if(ciego(it.tipo)&&D.visto){var r=regDe(it);return camposCiegos(it,r).some(function(c){var x=D.ciego[c.k];return x===''||x==null||isNaN(+x)||!tolera(it,c,+x);});}
+    return false;
+  }
+  function pintarRev(){
+    var w=semAct(),id=ST.id,it=(SOR[w.ini]||{})[id],o=ov(),D=ST.d,r=regDe(it),h='',cl=clase(it.tipo);
+    h+=cab('🔎 Revisar · '+E(etiq(it.tipo)),E(txtItem(it)),ST.solo?'supCerrar()':'supAbrir()');
+    if(ciego(it.tipo)){
+      var cs=camposCiegos(it,r);
+      h+='<div style="background:#16233d;border-radius:12px;padding:10px 11px;margin:8px 0;font-size:12.5px;line-height:1.5"><b>Anota lo que dice '+(cl==='temp'?'la hoja del espacio':cl==='cnt'?'la fuente (AUDITHOR o la página del laboratorio)':cl==='prod'?'SMILE o la agenda de ese día':'la bitácora o el equipo')+'</b>, no una medición nueva. Lo registrado en GESTHOR se muestra después de comparar.</div>';
+      if(!cs.length)h+='<div style="color:#fcd34d;font-size:12px">No se encontraron valores en el registro original: revisa con la lista de abajo.</div>';
+      h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px">';
+      cs.forEach(function(c){var x=D.ciego[c.k],cmp='';
+        if(D.visto){var ok=x!==''&&x!=null&&!isNaN(+x)&&tolera(it,c,+x);cmp='<span style="font-size:11px;color:'+(ok?'#6ee7b7':'#fca5a5')+';margin-left:6px">registrado '+c.v+(ok?' ✓':' ✗')+'</span>';}
+        h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07)"><span style="font-size:12.5px">'+E(c.l)+cmp+'</span><input type="number" step="0.1" value="'+(x==null?'':E(x))+'" '+(D.visto?'disabled ':'')+'oninput="supCiego(\''+c.k+'\',this.value)" style="width:86px;padding:6px;border-radius:6px;border:1px solid #94a3b8;background:#fff;color:#0f172a;text-align:center;font-weight:700"></div>';});
+      h+='</div>';
+      if(cl==='temp'){h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px;margin-top:8px">'+filaChk('hoja','Está anotado en la hoja de registro',D.res.hoja)+filaChk('colores','Colores correctos: rojo la máxima, azul la mínima, verde la ambiental si corresponde',D.res.colores)+'</div>';}
+      else h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px;margin-top:8px">'+filaChk('fuente','Hay una fuente que respalda el registro (hoja, bitácora o sistema)',D.res.fuente)+'</div>';
+      if(!D.visto)h+='<button onclick="supComparar()" style="width:100%;margin-top:8px;'+BTN+'background:#0891b2;padding:11px">Comparar con lo registrado</button>';
+      else h+='<div style="font-size:11px;color:#94a3b8;margin-top:6px">Tolerancia: '+(cl==='temp'?'±'+CFG.tolT+' °C':cl==='cond'?'±'+CFG.tolCpct+' % (mínimo ±'+CFG.tolCmin+' µS/cm)':'exacto')+'.</div>';
+    }else{
+      var det=detalleReg(it);
+      h+='<details open style="background:rgba(56,189,248,.08);border:1px solid rgba(125,211,252,.3);border-radius:12px;padding:8px 11px;margin:8px 0"><summary style="font-size:12.5px;font-weight:700;color:#7dd3fc;cursor:pointer">📋 Lo que se registró</summary><div style="font-size:11.5px;margin-top:6px;line-height:1.6">'+(r&&r.hora?'Hora: '+E(r.hora)+'<br>':'')+(det?E(det)+'<br>':'')+(r&&r.obs?'Observación: '+E(r.obs):'')+(!det&&!(r&&r.obs)&&!(r&&r.hora)?'<span style="color:#94a3b8">Registro sin detalle.</span>':'')+'</div></details>';
+      h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px">';
+      puntosDe(it.tipo).forEach(function(p,i){h+=filaChk('p'+i,p,D.res['p'+i]);});
+      h+='</div>';
+    }
+    if((!ciego(it.tipo)||D.visto)&&hayDiferencia(it)){var d=D.disc||{};
+      h+='<div style="background:#fef3c7;color:#78350f !important;border-radius:10px;padding:9px 11px;margin:8px 0;font-size:12px"><b style="color:#78350f !important">¿Qué encontraste?</b><br>';
+      [['nohizo','No se hizo'],['medias','Se hizo a medias'],['nocoincide','El registro no coincide con lo observado']].forEach(function(x){h+='<label style="display:block;padding:2px 0;color:#78350f !important"><input type="radio" name="supTipo" '+(d.tipo===x[0]?'checked ':'')+'onchange="supDisc(\'tipo\',\''+x[0]+'\')"> '+x[1]+'</label>';});
+      h+='<div style="color:#92400e !important;font-size:11px;margin-top:6px;font-weight:700">Describe lo que viste (obligatorio)</div><textarea oninput="supDisc(\'desc\',this.value)" style="width:100%;box-sizing:border-box;min-height:46px;background:#fff;color:#0f172a;border:1px solid #d6b26b;border-radius:6px;padding:6px;font-family:inherit">'+E(d.desc||'')+'</textarea>';
+      h+='<div style="font-size:10.5px;color:#92400e !important;margin-top:4px">La app identifica sola a quién corresponde el registro. Esto ajusta su puntaje semanal ('+CFG.pen+' pts, tope '+CFG.tope+') y se puede revertir si hubo un error.</div></div>';}
+    h+='<textarea oninput="supObs(this.value)" placeholder="Observación (opcional)" style="width:100%;box-sizing:border-box;min-height:56px;background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:8px;font-family:inherit;margin:8px 0">'+E(D.obs)+'</textarea>';
+    if(!ciego(it.tipo)||D.visto)h+='<button onclick="supGuardar()" style="width:100%;'+BTN+'background:#059669;padding:12px;font-size:14px">Guardar revisión</button>';
+    o.innerHTML=h;
+  }
+  window.supMarca=function(k,v){if(!ST.d)return;var o=document.getElementById('supOv'),st=o?o.scrollTop:0;ST.d.res[k]=(v==='ne'?'ne':(v==='1'?1:0));pintarRev();if(o)o.scrollTop=st;};
+  window.supCiego=function(k,v){if(ST.d&&!ST.d.visto)ST.d.ciego[k]=v;};
+  window.supObs=function(v){if(ST.d)ST.d.obs=v;};
+  window.supDisc=function(k,v){if(!ST.d)return;ST.d.disc=ST.d.disc||{};ST.d.disc[k]=v;};
+  window.supComparar=function(){
+    var w=semAct(),it=(SOR[w.ini]||{})[ST.id],cs=camposCiegos(it,regDe(it));
+    var falta=cs.filter(function(c){var x=ST.d.ciego[c.k];return x===''||x==null||isNaN(+x);});
+    if(falta.length&&!confirm('Faltan '+falta.length+' valor(es). Si no están en la hoja o la fuente, déjalos vacíos: contarán como «no coincide». ¿Comparar igual?'))return;
+    ST.d.visto=true;var o=document.getElementById('supOv'),st=o?o.scrollTop:0;pintarRev();if(o)o.scrollTop=st;
+  };
+  window.supGuardar=function(){
+    var w=semAct(),id=ST.id,D=ST.d,it=(SOR[w.ini]||{})[id];if(!w||!it||!D)return;
+    var dif=hayDiferencia(it),faltan=0,ok=0,tot=0;
+    var claves=ciego(it.tipo)?(clase(it.tipo)==='temp'?['hoja','colores']:['fuente']):puntosDe(it.tipo).map(function(p,i){return 'p'+i;});
+    claves.forEach(function(c){var v=D.res[c];if(v===undefined)faltan++;else if(v===1||v==='1'){ok++;tot++;}else if(v===0||v==='0')tot++;});
+    if(ciego(it.tipo)){camposCiegos(it,regDe(it)).forEach(function(c){tot++;var x=D.ciego[c.k];if(x!==''&&x!=null&&!isNaN(+x)&&tolera(it,c,+x))ok++;});}
+    if(dif){var dd=D.disc||{};if(!dd.tipo||!(dd.desc||'').trim()){alert('Indica qué encontraste y describe lo que viste.');return;}}
+    if(faltan&&!confirm('Quedan '+faltan+' puntos sin marcar. ¿Guardar igual?'))return;
+    var dlg=delDe(w.ini,id);
+    var reg={item:id,tarea:txtItem(it),tipo:it.tipo,auditor:curNombre||'Jefatura',porPedidoDe:(dlg&&dlg.a===curNombre?dlg.por:''),fecha:hoyStr(),ts:Date.now(),res:D.res,ciego:D.ciego,obs:D.obs||'',ok:ok,tot:tot,pct:tot?Math.round(ok/tot*100):null,dif:dif};
+    if(dif)reg.disc=D.disc;
+    var pk='supTareasPenal/'+w.ini+'/'+id,pold=((PEN[w.ini]||{})[id])||null;
+    var pPr=dif?(pold&&pold.revertida?Promise.resolve():sedeRef(pk).set({persona:it.persona,tarea:txtItem(it),tipo:D.disc.tipo,desc:D.disc.desc,pts:CFG.pen,auditor:curNombre||'Jefatura',ts:Date.now(),revertida:false,aclaracion:(pold&&pold.aclaracion)||''}).then(function(){PEN[w.ini]=PEN[w.ini]||{};PEN[w.ini][id]={persona:it.persona,tarea:txtItem(it),tipo:D.disc.tipo,desc:D.disc.desc,pts:CFG.pen,revertida:false};})):(pold?sedeRef(pk).remove().then(function(){delete PEN[w.ini][id];}):Promise.resolve());
+    pPr.then(function(){return sedeRef('supTareasRev/'+w.ini+'/'+id).set(reg);}).then(function(){REV[w.ini]=REV[w.ini]||{};REV[w.ini][id]=reg;alert('✓ Revisión guardada. ¡Gracias!');if(ST.solo){window.supCerrar();try{renderMisTurnos(curNombre);}catch(e){}}else window.supAbrir();}).catch(function(e){alert('No se pudo guardar: '+((e&&e.message)||e));});
+  };
+  // ── Ajuste de puntaje (reversible, con tope) ──
+  function penalSemana(ini,nombre){var t=0;Object.values(PEN[ini]||{}).forEach(function(x){if(x&&!x.revertida&&x.persona===nombre)t+=(+x.pts||0);});return Math.min(t,CFG.tope);}
+  window.supPenalAplicar=function(p){
+    try{var w=semAct();if(!w||!p)return p;var d=penalSemana(w.ini,p.nombre);
+      if(d>0){p.scoreFinal=Math.max(0,p.scoreFinal-d);p.penalSup=d;p.punTxt=(p.punTxt?p.punTxt+' · ':'')+'ajuste por supervisión −'+d;}
+    }catch(e){}
+    return p;
+  };
+  window.supAclarar=function(ini,k){
+    var t=prompt('Cuéntanos qué pasó o qué viste distinto. Lo revisamos juntos 💚');if(t==null)return;
+    sedeRef('supTareasPenal/'+ini+'/'+k+'/aclaracion').set(String(t).slice(0,500)).then(function(){PEN[ini][k].aclaracion=String(t).slice(0,500);alert('Gracias, lo recibimos.');try{renderMisTurnos(curNombre);}catch(e){}});
+  };
+  window.supRevertir=function(ini,k,v){if(!adminUnlocked)return;sedeRef('supTareasPenal/'+ini+'/'+k+'/revertida').set(!!v).then(function(){PEN[ini][k].revertida=!!v;window.supInforme(ST.sem);});};
+  // ── Tarjetas en Mi día: pedidos de ayuda y resultado propio (sin nombre de quien supervisó) ──
+  window.supTarjetas=function(nombre){
+    try{
+      var w=semAct();if(!w||!nombre)return '';var h='',S=SOR[w.ini]||{},d=DEL[w.ini]||{};
+      Object.keys(d).forEach(function(id){var v=d[id],it=S[id];if(!v||v.a!==nombre||!it||revDe(w.ini,id))return;
+        h+='<div style="background:#ede9fe;border:1px solid #a78bfa;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#4c1d95 !important">🔎 <b>'+E(v.por||'Una compañera')+' te pidió una mano:</b> revisar una tarea ('+E(txtItem(it))+').<br><span onclick="supRevisar(\''+id+'\',true)" style="display:inline-block;margin-top:6px;background:#7c3aed;color:#fff;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Revisar ahora →</span></div>';});
+      var mias=Object.keys(S).filter(function(id){return S[id]&&S[id].persona===nombre&&revDe(w.ini,id);});
+      if(mias.length){var ok=mias.filter(function(id){return !revDe(w.ini,id).dif;}).length;
+        h+='<div style="background:#d1fae5;border:1px solid #6ee7b7;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#065f46 !important">🔎 <b style="color:#065f46 !important">Revisión de tus tareas de la semana:</b> '+ok+' de '+mias.length+' coinciden con lo observado'+(ok===mias.length?' ✓':'')+'</div>';}
+      Object.keys(PEN[w.ini]||{}).forEach(function(k){var x=PEN[w.ini][k];if(!x||x.persona!==nombre||x.revertida)return;
+        h+='<div style="background:#fef3c7;border:1px solid #fbbf24;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.5;color:#78350f !important">📋 En la revisión de <b>'+E(x.tarea)+'</b>, lo observado no coincidió del todo con lo registrado: <i>'+E(x.desc)+'</i>. Por eso se ajustó tu puntaje de la semana en '+E(x.pts)+' pts. Si viste algo distinto, cuéntanos.'+(x.aclaracion?'<br><span style="color:#fde68a">Tu aclaración: '+E(x.aclaracion)+'</span>':'<br><span onclick="supAclarar(\''+w.ini+'\',\''+k+'\')" style="display:inline-block;margin-top:6px;background:rgba(255,255,255,.15);border-radius:8px;padding:5px 10px;cursor:pointer">Escribir aclaración</span>')+'</div>';});
+      return h;
+    }catch(e){return '';}
+  };
+  // ── Configuración (jefatura) ──
+  function tiposCatalogo(){
+    var L=[];(window.TA_CATALOGO||[]).forEach(function(g){g[1].forEach(function(r){if(r[3]!=='n'&&!EXCL[r[0]])L.push([r[0],r[1]]);});});
+    Object.keys(window.rolesTecnicos||{}).forEach(function(k){var r=rolesTecnicos[k];if(r&&r.nombre&&!EXCL[k])L.push([k,(r.emoji||'🔧')+' '+r.nombre]);});
+    return L;
+  }
+  window.supConfig=function(){
+    if(!adminUnlocked)return;var o=ov();ST.vista='cfg';
+    var h=cab('⚙️ Supervisión de tareas · configuración','Tú decides qué asignaciones se supervisan y con qué puntos','supInforme()');
+    h+='<div style="background:#16233d;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:12.5px;display:grid;grid-template-columns:1fr 90px;gap:8px;align-items:center">'+
+      '<span>Tareas sorteadas por persona y semana</span><select id="sc_n">'+[2,3].map(function(n){return '<option'+(CFG.n===n?' selected':'')+'>'+n+'</option>';}).join('')+'</select>'+
+      '<span>Tolerancia de temperatura (± °C)</span><input id="sc_tolT" type="number" step="0.1" value="'+CFG.tolT+'">'+
+      '<span>Tolerancia de conductividad (± %)</span><input id="sc_tolCpct" type="number" step="1" value="'+CFG.tolCpct+'">'+
+      '<span>Conductividad: diferencia mínima aceptada (µS/cm)</span><input id="sc_tolCmin" type="number" step="0.1" value="'+CFG.tolCmin+'">'+
+      '<span>Ajuste por diferencia (pts)</span><input id="sc_pen" type="number" step="1" value="'+CFG.pen+'">'+
+      '<span>Tope de ajuste por semana (pts)</span><input id="sc_tope" type="number" step="1" value="'+CFG.tope+'">'+
+      '<span>Controlar aseo de pabellón (empresa)</span><select id="sc_pab"><option value="1"'+(CFG.pabOn?' selected':'')+'>Sí</option><option value="0"'+(!CFG.pabOn?' selected':'')+'>No</option></select></div>';
+    h+='<div style="font-size:11px;color:#93c5fd;font-weight:700;margin:12px 0 5px">ASIGNACIONES · ENCENDIDA = ENTRA AL SORTEO</div>';
+    tiposCatalogo().forEach(function(x){var k=x[0],on=activoSup(k),ci=ciego(k);
+      h+='<div style="background:#16233d;border-radius:12px;padding:9px 11px;margin-bottom:6px;font-size:12.5px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>'+E(x[1])+'</b><br><span style="color:#94a3b8;font-size:11px">'+(ci?'Valores: se revisa a ciegas contra la hoja o la fuente':'Lista de chequeo con el registro a la vista')+'</span></span><label style="white-space:nowrap"><input type="checkbox" class="sc_on" data-k="'+E(k)+'"'+(on?' checked':'')+'> En uso</label></div>'+
+        (ci?'':'<textarea class="sc_pt" data-k="'+E(k)+'" style="width:100%;box-sizing:border-box;min-height:54px;margin-top:6px;background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:6px;font-family:inherit;font-size:12px">'+E(puntosDe(k).join('\n'))+'</textarea><div style="font-size:10.5px;color:#94a3b8">Un punto por línea.</div>')+'</div>';});
+    h+='<button onclick="supConfigGuardar()" style="width:100%;margin-top:8px;'+BTN+'background:#059669;padding:12px">Guardar configuración</button>';
+    o.innerHTML=h;
+  };
+  window.supConfigGuardar=function(){
+    var g=function(id){return (document.getElementById(id)||{}).value;},v={n:+g('sc_n')||2,tolT:+g('sc_tolT'),tolCpct:+g('sc_tolCpct'),tolCmin:+g('sc_tolCmin'),pen:+g('sc_pen'),tope:+g('sc_tope'),pabOn:g('sc_pab')==='1',on:{},puntos:{}};
+    if([v.tolT,v.tolCpct,v.tolCmin,v.pen,v.tope].some(function(x){return isNaN(x)||x<0;})){alert('Revisa los números: deben ser 0 o más.');return;}
+    document.querySelectorAll('.sc_on').forEach(function(c){if(!c.checked)v.on[c.dataset.k]=false;});
+    document.querySelectorAll('.sc_pt').forEach(function(t){var L=t.value.split('\n').map(function(s){return s.trim();}).filter(Boolean);var def=(PUNTOS0[t.dataset.k]||[]).join('\n');if(L.length&&L.join('\n')!==def)v.puntos[t.dataset.k]=L;});
+    sedeRef('supTareasCfg').set(v).then(function(){CFG.n=v.n;CFG.tolT=v.tolT;CFG.tolCpct=v.tolCpct;CFG.tolCmin=v.tolCmin;CFG.pen=v.pen;CFG.tope=v.tope;CFG.pabOn=v.pabOn;CFG.on=v.on;CFG.puntos=v.puntos;alert('✓ Configuración guardada. Rige desde el próximo sorteo semanal.');window.supInforme();});
+  };
+  // ── Informe de la jefatura (con nombres) ──
+  function filasInforme(w){
+    var S=SOR[w.ini]||{},R=[];
+    Object.keys(S).forEach(function(id){var it=S[id],r=revDe(w.ini,id),p=((PEN[w.ini]||{})[id])||null,e=estado(w,id,it);
+      R.push({id:id,persona:it.persona,tarea:txtItem(it),fecha:it.fecha,estado:e==='rev'?(r.dif?'Con diferencias':'Coincide'):e==='pend'?'Por revisar':e==='espera'?'Esperando registro':'No registrada',auditor:r?r.auditor+(r.porPedidoDe?' (a pedido de '+r.porPedidoDe+')':''):'',pct:r?r.pct:null,obs:r?(r.obs||''):'',pen:p});});
+    return R.sort(function(a,b){return a.persona.localeCompare(b.persona)||(a.fecha<b.fecha?-1:1);});
+  }
+  window.supInforme=function(sid){
+    if(!adminUnlocked)return;var o=ov();ST.vista='inf';
+    var ids=Object.keys(semanas||{}).sort(function(a,b){return semanas[b].ini<semanas[a].ini?-1:1;});sid=sid||W;var w=semanas[sid];if(!w){alert('Sin semana.');return;}ST.sem=sid;
+    var go=function(){
+      var R=filasInforme(w),rev=R.filter(function(r){return r.estado==='Coincide'||r.estado==='Con diferencias';}),okN=R.filter(function(r){return r.estado==='Coincide';}).length;
+      var h='<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><div style="font-size:17px;font-weight:800;color:#6ee7b7">🔎 Informe de supervisión de tareas</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="supAbrir()" style="'+BTN+'background:#059669">Supervisar</button><button onclick="supConfig()" style="'+BTN+'background:#475569">⚙️ Configurar</button><button onclick="supPdf()" style="'+BTN+'background:#2563eb">📄 PDF</button><button onclick="supCerrar()" style="'+BTN+'background:rgba(255,255,255,.1)">✕ Cerrar</button></div></div>';
+      h+='<select onchange="supInforme(this.value)" style="margin:10px 0;padding:7px;border-radius:8px">'+ids.slice(0,12).map(function(i){return '<option value="'+i+'"'+(i===sid?' selected':'')+'>Semana '+fdm(semanas[i].ini)+' al '+fdm(semanas[i].fin)+'</option>';}).join('')+'</select>';
+      h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+[[R.length,'sorteadas'],[rev.length,'revisadas'],[rev.length?Math.round(okN/rev.length*100)+'%':'—','coinciden'],[R.filter(function(r){return r.estado==='No registrada';}).length,'no registradas']].map(function(k){return '<div style="flex:1;min-width:110px;background:rgba(255,255,255,.06);border-radius:12px;padding:10px"><div style="font-size:22px;font-weight:900">'+k[0]+'</div><div style="font-size:11px;color:#94a3b8">'+k[1]+'</div></div>';}).join('')+'</div>';
+      if(!R.length)h+='<div style="color:rgba(255,255,255,.55)">Aún no hay sorteo para esta semana. Se crea cuando alguien abre la supervisión.</div>';
+      R.forEach(function(r){var c=r.estado==='Coincide'?'#6ee7b7':r.estado==='Con diferencias'?'#fcd34d':'#94a3b8';
+        h+='<div style="background:#16233d;border-radius:10px;padding:8px 10px;margin-bottom:5px;font-size:12.5px"><b>'+E(r.persona)+'</b> · '+E(r.tarea)+' · <span style="color:'+c+'">'+E(r.estado)+'</span>'+(r.auditor?'<br><span style="font-size:11px;color:#94a3b8">Revisó '+E(r.auditor)+(r.pct!=null?' · '+r.pct+'%':'')+(r.obs?' · '+E(r.obs):'')+'</span>':'');
+        if(r.pen)h+='<div style="margin-top:4px;font-size:11.5px;color:#fde68a">Ajuste −'+E(r.pen.pts)+' pts · '+E(r.pen.desc)+(r.pen.aclaracion?'<br>Aclaración: '+E(r.pen.aclaracion):'')+' <u style="cursor:pointer;color:#93c5fd" onclick="supRevertir(\''+w.ini+'\',\''+r.id+'\','+(!r.pen.revertida)+')">'+(r.pen.revertida?'volver a aplicar':'revertir')+'</u>'+(r.pen.revertida?' · <i>revertido</i>':'')+'</div>';
+        h+='</div>';});
+      if(CFG.pabOn){var L=Object.values(PABA[w.ini]||{});h+='<div style="font-size:11px;color:#93c5fd;font-weight:700;margin:14px 0 5px">ASEO DE PABELLÓN (EMPRESA)</div><div style="font-size:12.5px">'+(L.length?L.filter(function(x){return x.ok;}).length+' de '+L.length+' usos con registro completo de la empresa.':'Sin usos anotados esta semana.')+'</div>';}
+      h+='<p style="font-size:11.5px;color:rgba(255,255,255,.45);margin-top:14px">Este informe es una herramienta de apoyo para acompañar al equipo.</p>';
+      o.innerHTML=h;
+    };
+    if(sid===W)asegurarSorteo(w).then(go,go);else go();
+  };
+  window.supPdf=function(){
+    var w=semanas[ST.sem||W];if(!w)return;var J=(window.jspdf&&window.jspdf.jsPDF)||window.jsPDF;if(!J){alert('No se pudo cargar el generador de PDF.');return;}
+    var R=filasInforme(w),doc=new J({unit:'pt',format:'a4'}),PW=doc.internal.pageSize.getWidth(),PH=doc.internal.pageSize.getHeight(),M=40,y=50;
+    function L(s){return String(s==null?'':s).replace(/[–—]/g,'-').replace(/[^\x20-\xFF]/g,'');}
+    function chk(n){if(y+n>PH-60){doc.addPage();y=50;}}
+    doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('Informe de supervision de tareas',M,y);y+=18;
+    doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(90,90,90);doc.text(L('Semana '+fdm(w.ini)+' al '+fdm(w.fin)+' | Centro de Salud USS - Valdivia | Uso interno de la jefatura'),M,y);y+=12;
+    var rev=R.filter(function(r){return r.estado==='Coincide'||r.estado==='Con diferencias';}),okN=R.filter(function(r){return r.estado==='Coincide';}).length;
+    doc.text(L(R.length+' tareas sorteadas · '+rev.length+' revisadas · '+(rev.length?Math.round(okN/rev.length*100)+'% coinciden':'sin revisiones')+' · '+R.filter(function(r){return r.estado==='No registrada';}).length+' no registradas'),M,y);y+=20;
+    doc.setTextColor(30,30,30);
+    R.forEach(function(r){var s=doc.splitTextToSize(L(r.persona+' | '+r.tarea+' | '+r.estado+(r.auditor?' | reviso '+r.auditor:'')+(r.pen?' | ajuste -'+r.pen.pts+' pts'+(r.pen.revertida?' (revertido)':'')+': '+r.pen.desc:'')+(r.obs?' | obs: '+r.obs:'')),PW-2*M);chk(s.length*11+4);doc.setFontSize(9);doc.text(s,M,y);y+=s.length*11+4;});
+    if(CFG.pabOn){var P=Object.values(PABA[w.ini]||{});chk(30);y+=8;doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text('Aseo de pabellon (empresa de aseo)',M,y);y+=14;doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(L(P.length?P.filter(function(x){return x.ok;}).length+' de '+P.length+' usos con registro completo.':'Sin usos anotados.'),M,y);y+=12;}
+    chk(110);y+=20;var cx=PW/2;
+    if(typeof firmaJefe!=='undefined'&&firmaJefe&&firmaJefe.img){try{doc.addImage(firmaJefe.img,'PNG',cx-86,y,100,34);}catch(e){}}
+    if(typeof LM_TIMBRE!=='undefined'){try{doc.addImage(LM_TIMBRE,'PNG',cx+20,y-6,76,35);}catch(e){}}
+    y+=40;doc.setDrawColor(30,30,30);doc.line(cx-100,y,cx+100,y);y+=12;doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('Patricio Baeza Aguilar',cx,y,{align:'center'});y+=12;
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Director Tecnico y Enfermero Jefe - Centro de Salud USS - Valdivia',cx,y,{align:'center'});
+    doc.setFontSize(8);doc.setTextColor(120,120,120);doc.text('Documento de apoyo para acompanar al equipo.',M,PH-30);
+    doc.save('supervision_tareas_'+w.ini+'.pdf');
+  };
+})();
 /* ===== AVE v1: Avances del equipo (informe agregado, sin nombres) ===== */
 (function(){
   var META=80,ST={grupo:'todos',R:null,run:0,busy:false,msg:''};
