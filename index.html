@@ -1790,13 +1790,15 @@ body.gx-light .tccf button.si{color:#fff!important}
               <button onclick="selTodosLV('tareaDias')" style="font-size:10px;padding:2px 6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:4px;color:rgba(255,255,255,.5);font-family:inherit;cursor:pointer">L-V</button>
             </div>
             <div class="frow">
-              <select id="tTip"><option value="">Tipo</option><option value="pabellon">🔵 Pabellón</option><option value="pabellon_asig">🏥 Pabellón (asignado pre/post)</option><option value="pedido">🟠 Pedido semanal de su servicio (corte 13:00)</option><option value="botiquin_pab">💊 Botiquín de pabellón (semanal)</option><option value="control_bio">🧬 Control biológico (semanal)</option><option value="bolso_azul">🔑 Bolso clave azul (semanal)</option><option value="reas">♻️ REAS</option><option value="conductividad">💧 Conductividad</option><option value="autoclave">🔥 Autoclave</option><option value="temp_ester">🌡️ Temp. Esterilización</option><option value="temp_pabellon">🔵 Temp. Pabellón</option><option value="temp_box">🚪 Temp. Box</option><option value="temp_refri">🧊 Temp. Refrigeradores</option><option value="radiografias">🩻 Radiografías</option><option value="dispensario_2">💊 Dispensario 2° piso</option><option value="dispensario_3">💊 Dispensario 3° piso</option><option value="inst_recibido">📥 Recepción de contaminado</option><option value="inst_lavado">🧼 Lavado de instrumental</option><option value="inst_empaque">📦 Empaque de instrumental</option><option value="inst_secado">💨 Secado de instrumental</option><option value="entrega_esteril">📤 Entrega de material estéril</option><option value="almacen_ester">🗄️ Almacenamiento de material</option><option value="clinica_privada">🏷️ Clínica privada</option><option value="apoyo_clinico">🩺 Apoyo clínico</option><option value="aseo">🧹 Aseo semanal</option><option value="consentimiento">🟣 Consentimientos</option><option value="tarea">🟢 Tarea especial</option></select>
+              <select id="tTip"><option value="">Tipo</option><option value="pabellon">🔵 Pabellón</option><option value="pabellon_asig">🏥 Pabellón asignado (por cirugía)</option><option value="pedido">🟠 Pedido semanal de su servicio (corte 13:00)</option><option value="botiquin_pab">💊 Botiquín de pabellón (semanal)</option><option value="control_bio">🧬 Control biológico (semanal)</option><option value="bolso_azul">🔑 Bolso clave azul (semanal)</option><option value="reas">♻️ REAS</option><option value="conductividad">💧 Conductividad</option><option value="autoclave">🔥 Autoclave</option><option value="temp_ester">🌡️ Temp. Esterilización</option><option value="temp_pabellon">🔵 Temp. Pabellón</option><option value="temp_box">🚪 Temp. Box</option><option value="temp_refri">🧊 Temp. Refrigeradores</option><option value="radiografias">🩻 Radiografías</option><option value="dispensario_2">💊 Dispensario 2° piso</option><option value="dispensario_3">💊 Dispensario 3° piso</option><option value="inst_recibido">📥 Recepción de contaminado</option><option value="inst_lavado">🧼 Lavado de instrumental</option><option value="inst_empaque">📦 Empaque de instrumental</option><option value="inst_secado">💨 Secado de instrumental</option><option value="entrega_esteril">📤 Entrega de material estéril</option><option value="almacen_ester">🗄️ Almacenamiento de material</option><option value="clinica_privada">🏷️ Clínica privada</option><option value="apoyo_clinico">🩺 Apoyo clínico</option><option value="aseo">🧹 Aseo semanal</option><option value="consentimiento">🟣 Consentimientos</option><option value="tarea">🟢 Tarea especial</option></select>
               <select id="tJornada" style="width:auto"><option value="dia">☀️ Todo el día</option><option value="am">🌅 AM</option><option value="pm">🌇 PM</option></select>
             </div>
             <input type="text" id="tSector" list="dlServicios" placeholder="Servicio / sector (obligatorio en Pedido semanal: elige el servicio de la lista o escribe otro)" style="display:none">
             <textarea class="atxt" id="tTxt" placeholder="Descripción (opcional)..."></textarea>
             <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:rgba(255,255,255,.6);cursor:pointer;margin:-4px 0 8px"><input type="checkbox" id="tTxtOblig" style="accent-color:var(--accent2)"> El colaborador debe leer esto sí o sí antes de continuar</label>
             <div id="tPabHorario" style="display:none;gap:8px;margin-bottom:8px">
+              <div id="tPabNumBox" style="flex:1;display:none"><label style="font-size:11px;color:rgba(255,255,255,.7)">🏥 Pabellón</label>
+                <select id="tPabNum" style="width:100%;font-size:13px;padding:7px"><option value="">Elegir…</option><option value="1">N° 1</option><option value="2">N° 2</option></select></div>
               <div style="flex:1"><label style="font-size:11px;color:rgba(255,255,255,.7)">🏥 Inicio programado</label>
                 <input type="time" id="tPabInicio" style="width:100%;font-size:13px;padding:7px"></div>
               <div style="flex:1"><label style="font-size:11px;color:rgba(255,255,255,.7)">🏥 Término programado</label>
@@ -2298,7 +2300,7 @@ function jornadaLabel(j){
   if(j==='pm')return '<span style="font-size:10px;color:#f472b6;background:rgba(244,114,182,.12);padding:1px 6px;border-radius:4px">🌇 PM</span>';
   return '<span style="font-size:10px;color:#93c5fd;background:rgba(147,197,253,.12);padding:1px 6px;border-radius:4px">☀️ Todo el día</span>';
 }
-var TIPOS={pabellon:{e:'🔵',l:'Pabellón'},pabellon_asig:{e:'🏥',l:'Pabellón (asignado pre/post)'},pedido:{e:'🟠',l:'Pedido semanal de su servicio'},botiquin_pab:{e:'💊',l:'Botiquín de pabellón (semanal)'},control_bio:{e:'🧬',l:'Control biológico (semanal)'},bolso_azul:{e:'🔑',l:'Bolso clave azul (semanal)'},reas:{e:'♻️',l:'REAS'},conductividad:{e:'💧',l:'Conductividad'},autoclave:{e:'🔥',l:'Autoclave'},temp_ester:{e:'🌡️',l:'Temp. Esterilización'},temp_pabellon:{e:'🔵',l:'Temp. Pabellón'},temp_box:{e:'🚪',l:'Temp. Box'},temp_refri:{e:'🧊',l:'Temp. Refrigeradores'},radiografias:{e:'🩻',l:'Radiografías'},dispensario_2:{e:'💊',l:'Dispensario 2° piso'},dispensario_3:{e:'💊',l:'Dispensario 3° piso'},inst_recibido:{e:'📥',l:'Recepción de contaminado'},inst_lavado:{e:'🧼',l:'Lavado de instrumental'},inst_empaque:{e:'📦',l:'Empaque de instrumental'},inst_secado:{e:'💨',l:'Secado de instrumental'},entrega_esteril:{e:'📤',l:'Entrega de material estéril'},almacen_ester:{e:'🗄️',l:'Almacenamiento de material'},clinica_privada:{e:'🏷️',l:'Clínica privada'},apoyo_clinico:{e:'🩺',l:'Apoyo clínico'},aseo:{e:'🧹',l:'Aseo semanal de Esterilización'},sup_tareas:{e:'🔎',l:'Supervisión de tareas'},consentimiento:{e:'🟣',l:'Consentimientos'},tarea:{e:'🟢',l:'Tarea especial'}};
+var TIPOS={pabellon:{e:'🔵',l:'Pabellón'},pabellon_asig:{e:'🏥',l:'Pabellón asignado · instrumental'},pedido:{e:'🟠',l:'Pedido semanal de su servicio'},botiquin_pab:{e:'💊',l:'Botiquín de pabellón (semanal)'},control_bio:{e:'🧬',l:'Control biológico (semanal)'},bolso_azul:{e:'🔑',l:'Bolso clave azul (semanal)'},reas:{e:'♻️',l:'REAS'},conductividad:{e:'💧',l:'Conductividad'},autoclave:{e:'🔥',l:'Autoclave'},temp_ester:{e:'🌡️',l:'Temp. Esterilización'},temp_pabellon:{e:'🔵',l:'Temp. Pabellón'},temp_box:{e:'🚪',l:'Temp. Box'},temp_refri:{e:'🧊',l:'Temp. Refrigeradores'},radiografias:{e:'🩻',l:'Radiografías'},dispensario_2:{e:'💊',l:'Dispensario 2° piso'},dispensario_3:{e:'💊',l:'Dispensario 3° piso'},inst_recibido:{e:'📥',l:'Recepción de contaminado'},inst_lavado:{e:'🧼',l:'Lavado de instrumental'},inst_empaque:{e:'📦',l:'Empaque de instrumental'},inst_secado:{e:'💨',l:'Secado de instrumental'},entrega_esteril:{e:'📤',l:'Entrega de material estéril'},almacen_ester:{e:'🗄️',l:'Almacenamiento de material'},clinica_privada:{e:'🏷️',l:'Clínica privada'},apoyo_clinico:{e:'🩺',l:'Apoyo clínico'},aseo:{e:'🧹',l:'Aseo semanal de Esterilización'},sup_tareas:{e:'🔎',l:'Supervisión de tareas'},consentimiento:{e:'🟣',l:'Consentimientos'},tarea:{e:'🟢',l:'Tarea especial'}};
 // Config visual de un tipo de tarea: predefinido, rol técnico personalizado (ej. DEA) o 'tarea especial'
 function cfgTipo(k){
   if(TIPOS[k])return TIPOS[k];
@@ -2323,7 +2325,7 @@ var ROLES_TECNICOS_BASE={
   // exclusividad de puesto, pero al no tener 'fn' aquí no aparece botón de registro de cantidad,
   // y TIPOS_SIN_MEDICION los excluye del cálculo de cumplimiento (ver más abajo).
   almacen_ester:{emoji:'🗄️',label:'Almacenamiento de material',desc:'Material que sale del autoclave y se guarda en gabetas de estudiantes (diario · T1)',fn:'abrirRegProduccion'},
-  pabellon_asig:{emoji:'🏥',label:'Pabellón (asignado)',desc:'Pre-cx: espacio y material ok · Post-cx: recibe, lava y seca el instrumental (según asignación puntual)',fn:'abrirRegPabellonAsig'},
+  pabellon_asig:{emoji:'🏥',label:'Pabellón (asignado)',desc:'Por cirugía: recibe, lava, seca y entrega a empaque el instrumental del pabellón asignado',fn:'abrirRegPabellonAsig'},
   pedido:{emoji:'🟠',label:'Pedido semanal de su servicio',desc:'1 vez a la semana, debe registrarse antes de las 13:00 AM',fn:'abrirRegPedido'},
   botiquin_pab:{emoji:'💊',label:'Botiquín de pabellón',desc:'Semanal: stock actual de cada medicamento, receta y entrega a Operaciones',fn:'abrirRegBotiquin'},
   bolso_azul:{emoji:'🔑',label:'Bolso clave azul',desc:'Semanal: stock de insumos, equipos y recambio de pilas',fn:'abrirRegBolso'},
@@ -5538,6 +5540,7 @@ window.setSede=function(sede){
   sedeRef('regBolso').on('value',function(s){regBolso=s.val()||{};if(curNombre)renderMisTurnos(curNombre);});
   sedeRef('regControlBio').on('value',function(s){regControlBio=s.val()||{};if(curNombre)renderMisTurnos(curNombre);});
   sedeRef('regPabellonAsig').on('value',function(s){regPabellonAsig=s.val()||{};if(curNombre)renderMisTurnos(curNombre);});
+  sedeRef('pabEntregas').on('value',function(s){pabEntregas=s.val()||{};if(curNombre)renderMisTurnos(curNombre);});
   sedeRef('regLecturaTareas').on('value',function(s){regLecturaTareas=s.val()||{};if(curNombre)renderMisTurnos(curNombre);});
   try{if(window.lidIniciar)lidIniciar();}catch(e){}
   try{if(window.punIniciar)punIniciar();}catch(e){}
@@ -6887,6 +6890,7 @@ function renderMisTurnos(nombre){
   misRoles=misRoles.filter(function(t){var k=t.tipo+'|'+(t.sector||'')+'|'+(t.jornada||'dia');if(rolesVistos[k])return false;rolesVistos[k]=1;return true;});
   try{if(window.audTarjetaPedido)html+=audTarjetaPedido(nombre);}catch(e){}
   try{if(window.supTarjetas)html+=supTarjetas(nombre);}catch(e){}
+  try{if(window.pabEntTarjetas)html+=pabEntTarjetas(nombre);}catch(e){}
   if(misRoles.length){
     // Confirmación diaria de lectura de tareas (adopción de la app) — 1 tap, cuenta para el puntaje del día
     var hoyLT=hoyStr();
@@ -6904,7 +6908,7 @@ function renderMisTurnos(nombre){
           var r=ROLES_TECNICOS_BASE[t.tipo];
           var dEt=(t.dia&&t.dia!==diaHoyRol&&({botiquin_pab:1,control_bio:1,bolso_azul:1}[t.tipo]))?' <span style="font-size:10px;color:#94a3b8">· asignado '+t.dia+'</span>':'';
           if(t.tipo==='autoclave')return '<button onclick="abrirCierreAutoclave()" style="'+rowStyle+'"><span style="flex:1">🔥 Autoclave · cierre de jornada (total de cargas) '+jornadaLabel(t.jornada)+'</span>'+estBadge+'</button>';
-          return '<button onclick="'+r.fn+'(\''+t.tipo+'\')" style="'+rowStyle+'"><span style="flex:1">'+r.emoji+' '+r.label+' '+jornadaLabel(t.jornada)+dEt+'</span>'+estBadge+'</button>'+(t.tipo==='autoclave'?'<button onclick="abrirCierreAutoclave()" style="'+rowStyle+';background:rgba(13,148,136,.15)"><span style="flex:1">🔒 Cierre de jornada · total de cargas</span><span style="font-size:10px;color:#0f766e">Al terminar tu turno</span></button>':'');
+          return '<button onclick="'+r.fn+'(\''+t.tipo+'\')" style="'+rowStyle+'"><span style="flex:1">'+r.emoji+' '+r.label+(t.tipo==='pabellon_asig'&&t.pabNum&&t.sector?' · '+esc(t.sector):' '+jornadaLabel(t.jornada))+dEt+'</span>'+estBadge+'</button>'+(t.tipo==='autoclave'?'<button onclick="abrirCierreAutoclave()" style="'+rowStyle+';background:rgba(13,148,136,.15)"><span style="flex:1">🔒 Cierre de jornada · total de cargas</span><span style="font-size:10px;color:#0f766e">Al terminar tu turno</span></button>':'');
         } else {
           var rc=rolesTecnicos[t.tipo];
           return '<button onclick="abrirRegCustom(\''+t.tipo+'\',\''+esc(t.sector||'').replace(/'/g,'')+'\')" style="'+rowStyle+'"><span style="flex:1">'+esc(rc.emoji)+' '+esc(rc.nombre)+(t.sector?' · '+esc(String(t.sector).replace(/^\S+\s/,'')):'')+' '+jornadaLabel(t.jornada)+((t.dia&&t.dia!==diaHoyRol&&rc.frecuencia==='semanal')?' <span style="font-size:10px;color:#94a3b8">· asignado '+t.dia+'</span>':'')+'</span>'+estBadge+'</button>';
@@ -10037,7 +10041,7 @@ var TA_CATALOGO=[
   ['botiquin_pab','💊 Botiquín de pabellón','semanal','k'],
   ['bolso_azul','🔑 Bolso clave azul','semanal','k'],
   ['control_bio','🧬 Control biológico','semanal','k'],
-  ['pabellon_asig','🏥 Pabellón asignado','pre y post','k'],
+  ['pabellon_asig','🏥 Pabellón asignado','por cirugía · instrumental','k'],
   ['pabellon','🔵 Pabellón','puesto','k'],
   ['almacen_ester','🗄️ Almacenamiento de material','hecho / no hecho','k'],
   ['clinica_privada','🏷️ Clínica privada','hecho / no hecho','k']]]
@@ -20807,7 +20811,151 @@ window.guardarRegPedido=function(){
 };
 
 // ── REGISTRO DE PABELLÓN ASIGNADO (pre-cx y post-cx, misma jornada) ──
+// ── PABELLÓN ASIGNADO v2: una asignación por cirugía (N° de pabellón + horario), retorno del instrumental,
+//    entrega de pabellón con aceptación. Las asignaciones antiguas (sin N° de pabellón) siguen con pre/post.
+var pabEntregas={};
+function pabSector(n,ini,ter){return 'Pabellón N° '+n+' · '+(ini||'?')+(ter?'–'+ter:'');}
+function pabPk(t){return 'p'+String(t.pabNum||'')+'_'+String(t.pabInicio||'').replace(/[^0-9]/g,'');}
+function pabEsV2(t){return !!(t&&t.tipo==='pabellon_asig'&&t.pabNum);}
+function pabEntDe(fecha,pk){var o=(pabEntregas[fecha]||{})[pk]||{};return Object.keys(o).map(function(k){var e=o[k];if(e&&typeof e==='object'){e._k=k;return e;}return null;}).filter(Boolean).sort(function(a,b){return (a.ts||0)-(b.ts||0);});}
+// Quién es responsable ahora de esa cirugía (asignado → entregas aceptadas en cadena)
+function pabCadena(t,fecha){
+  var pk=pabPk(t),L=pabEntDe(fecha,pk),resp=t.nombre,pend=null,rech=[];
+  L.forEach(function(e){if(e.de!==resp)return;if(e.estado==='ACEPTADA'){resp=e.a;pend=null;}else if(e.estado==='PENDIENTE')pend=e;else if(e.estado==='RECHAZADA')rech.push(e);});
+  return {pk:pk,resp:resp,pend:pend,rech:rech,lista:L};
+}
+function pabRegDe(t,fecha,quien){
+  var pk=pabPk(t),out=null;
+  Object.values(regPabellonAsig||{}).forEach(function(r){if(r&&r.v===2&&r.fecha===fecha&&r.pk===pk&&(!quien||r.quien===quien)&&(!out||(r.ts||0)>(out.ts||0)))out=r;});
+  return out;
+}
+window.pabAsigCumple=function(fecha,t){
+  var c=pabCadena(t,fecha);
+  if(c.resp!==t.nombre)return {cumplido:true,detalle:'Entregó el pabellón (entrega aceptada)'};
+  var r=pabRegDe(t,fecha,t.nombre);
+  if(r)return {cumplido:true,detalle:r.cajas+' caja(s) · recibido '+r.horaRec+' · a empaque '+(r.horaEmp||'—')+(r.completo===false?' · faltó: '+r.falta:'')};
+  if(c.pend)return {cumplido:false,detalle:'Entrega esperando aceptación'};
+  return {cumplido:false,detalle:'Sin registro del retorno del instrumental'};
+};
+// Para la supervisión: responsable real y su registro
+window.pabAsigSup=function(t,fecha){var c=pabCadena(t,fecha);return {resp:c.resp,reg:pabRegDe(t,fecha,c.resp),entrega:c.lista.filter(function(e){return e.estado==='ACEPTADA';})};};
+function pabTareasHoy(){var h=hoyStr(),d=diaDeDate(h);return Object.values(tareas||{}).filter(function(t){return pabEsV2(t)&&t.dia===d;}).sort(function(a,b){return String(a.pabInicio||'').localeCompare(String(b.pabInicio||''))||String(a.pabNum).localeCompare(String(b.pabNum));});}
+function pabEnTurnoHoy(excluir){var hoy=diaDeDate(hoyStr()),set={};Object.values(bloques||{}).forEach(function(b){if(b&&b.nombre&&b.dia===hoy&&!b.libre&&!b.sinAtencion&&b.nombre!==excluir&&b.nombre!=='__sa__'&&b.nombre.trim().toLowerCase()!=='patricio baeza')set[b.nombre]=1;});return Object.keys(set).sort();}
+function pabHoraAhora(){var a=new Date();return ('0'+a.getHours()).slice(-2)+':'+('0'+a.getMinutes()).slice(-2);}
+function pabOv(id){var ov=document.getElementById(id);if(ov)ov.remove();ov=document.createElement('div');ov.id=id;ov.style.cssText='position:fixed;inset:0;background:rgba(8,15,30,.94);z-index:99995;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto';document.body.appendChild(ov);return ov;}
+var PAB_CIR={noini:'No iniciada',curso:'En curso',term:'Terminada'};
+var PAB_INS={pab:'En pabellón',rec:'Recibido',lav:'En lavado',emp:'Entregado a empaque'};
+function pabEstadoTxt(e){return 'Cirugía: '+(PAB_CIR[e.cir]||'—')+' · Instrumental: '+(PAB_INS[e.instr]||'—')+(e.corto?' · cortopunzantes retirados':' · cortopunzantes sin confirmar')+(e.pend?' · Pendiente: '+e.pend:'');}
+
 window.abrirRegPabellonAsig=function(){
+  var h=hoyStr(),yo=curNombre||'';
+  var T=pabTareasHoy(),mias=[],entregadas=[];
+  T.forEach(function(t){var c=pabCadena(t,h);if(c.resp===yo)mias.push({t:t,c:c});else if(t.nombre===yo)entregadas.push({t:t,c:c});});
+  var legacy=Object.values(tareas||{}).some(function(t){return t&&t.tipo==='pabellon_asig'&&!t.pabNum&&t.nombre===yo&&t.dia===diaDeDate(h);});
+  if(!mias.length&&!entregadas.length&&legacy)return window.abrirRegPabellonAsigV1();
+  var ov=pabOv('regPabellonAsigOv'),lb='font-size:12px;color:rgba(255,255,255,.7);display:block;margin-top:8px',inp='width:100%;font-size:13px;padding:8px;box-sizing:border-box';
+  var x='<div style="background:#16233d;border-radius:16px;padding:18px;max-width:440px;width:100%;margin-top:14px;color:#fff">'+
+    '<div style="font-size:15px;font-weight:700">🏥 Pabellón asignado · retorno del instrumental</div>'+
+    '<div style="font-size:11px;color:rgba(255,255,255,.5);margin-bottom:10px">'+h+' · un registro por cada cirugía</div>';
+  if(!mias.length)x+='<div style="background:rgba(255,255,255,.05);border-radius:10px;padding:10px;font-size:13px;margin-bottom:8px">Hoy no tienes cirugías a tu cargo.</div>';
+  mias.forEach(function(m,i){
+    var t=m.t,r=pabRegDe(t,h,yo),rec=t.nombre!==yo;
+    x+='<div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px;margin-bottom:10px">'+
+      '<div style="font-size:14px;font-weight:700">'+esc(t.sector||pabSector(t.pabNum,t.pabInicio,t.pabTermino))+'</div>'+
+      (rec?'<div style="font-size:11px;color:#7c3aed;margin-top:2px">Recibiste este pabellón por entrega</div>':'');
+    if(r){x+='<div style="font-size:12.5px;color:#6ee7b7;margin-top:6px">✓ Registrado a las '+esc(r.hora)+': '+esc(r.cajas)+' caja(s) · recibido '+esc(r.horaRec)+' · a empaque '+esc(r.horaEmp||'—')+(r.completo===false?' · faltó: '+esc(r.falta):'')+'</div></div>';return;}
+    if(m.c.pend){x+='<div style="font-size:12.5px;color:#fcd34d;margin-top:6px">⏳ Entrega a '+esc(m.c.pend.a)+' esperando que la acepte. Mientras no la acepte, sigue a tu cargo.</div>';}
+    x+='<div style="display:flex;gap:8px"><div style="flex:1"><label style="'+lb+'">Hora de recepción</label><input type="time" id="pR'+i+'" value="'+pabHoraAhora()+'" style="'+inp+'"></div>'+
+      '<div style="flex:1"><label style="'+lb+'">N° de cajas o kits</label><input type="number" min="1" step="1" id="pC'+i+'" style="'+inp+'"></div></div>'+
+      '<div style="font-size:13px;margin-top:10px">¿Llegó completo? <label style="margin-left:8px"><input type="radio" style="width:auto;display:inline-block;vertical-align:middle;margin:0 5px 0 0" name="pK'+i+'" value="si" onchange="document.getElementById(\'pFw'+i+'\').style.display=\'none\'"> Sí</label> <label style="margin-left:8px"><input type="radio" style="width:auto;display:inline-block;vertical-align:middle;margin:0 5px 0 0" name="pK'+i+'" value="no" onchange="document.getElementById(\'pFw'+i+'\').style.display=\'block\'"> No</label></div>'+
+      '<div id="pFw'+i+'" style="display:none"><label style="'+lb+'">¿Qué faltó?</label><input id="pF'+i+'" style="'+inp+'"></div>'+
+      '<div style="font-size:13px;line-height:2;margin-top:6px"><label><input type="checkbox" style="width:auto;display:inline-block;vertical-align:middle;margin:0 5px 0 0" id="pL'+i+'"> Lavado</label><br><label><input type="checkbox" style="width:auto;display:inline-block;vertical-align:middle;margin:0 5px 0 0" id="pS'+i+'"> Secado</label><br>'+
+      '<label><input type="checkbox" style="width:auto;display:inline-block;vertical-align:middle;margin:0 5px 0 0" id="pE'+i+'"> Entregado a empaque</label> · hora <input type="time" id="pEh'+i+'" value="'+pabHoraAhora()+'" style="width:auto;display:inline-block;font-size:13px;padding:4px"></div>'+
+      '<label style="'+lb+'">Observación (opcional)</label><input id="pO'+i+'" style="'+inp+'">'+
+      '<button class="btn-add" onclick="guardarRegPabellonAsig2('+i+')" style="background:linear-gradient(135deg,#7c3aed,#a78bfa);margin-top:10px">💾 Guardar esta cirugía</button>'+
+      (m.c.pend?'':'<button onclick="pabEntAbrir(\''+m.c.pk+'\')" style="width:100%;margin-top:6px;background:#7c3aed !important;color:#fff !important;border:none;border-radius:8px;padding:9px;font-family:inherit;font-weight:700;cursor:pointer">🔁 Entregar este pabellón (tengo que salir)</button>')+
+      '</div>';
+  });
+  entregadas.forEach(function(m){x+='<div style="background:rgba(16,185,129,.08);border-radius:10px;padding:10px;margin-bottom:8px;font-size:12.5px;color:#a7f3d0">'+esc(m.t.sector||'')+' · entregado a '+esc(m.c.resp)+' (aceptado). Ya no está a tu cargo.</div>';});
+  if(legacy)x+='<button onclick="abrirRegPabellonAsigV1()" style="width:100%;margin-top:4px;background:rgba(255,255,255,.08);color:#fff;border:none;border-radius:8px;padding:8px;font-family:inherit;cursor:pointer">Registro antiguo (pre / post)</button>';
+  x+='<button onclick="document.getElementById(\'regPabellonAsigOv\').remove()" style="width:100%;margin-top:6px;background:rgba(255,255,255,.08);color:#fff;border:none;border-radius:8px;padding:8px;font-family:inherit;cursor:pointer">Cerrar</button></div>';
+  ov.innerHTML=x;window.__pabMias=mias;
+};
+window.guardarRegPabellonAsig2=function(i){
+  var m=(window.__pabMias||[])[i];if(!m)return;var t=m.t,g=function(id){return document.getElementById(id+i);};
+  var cajas=+(g('pC').value||0),k=document.querySelector('input[name="pK'+i+'"]:checked');
+  if(!g('pR').value){alert('Indica la hora en que recibiste el instrumental.');return;}
+  if(!(cajas>=1)||Math.round(cajas)!==cajas){alert('Indica cuántas cajas o kits recibiste (número entero).');return;}
+  if(!k){alert('Indica si el instrumental llegó completo.');return;}
+  if(k.value==='no'&&!g('pF').value.trim()){alert('Indica qué faltó.');return;}
+  if(!g('pL').checked||!g('pS').checked||!g('pE').checked){alert('Para registrar, el instrumental debe quedar lavado, secado y entregado a empaque.\n\nSi no alcanzas a terminar, usa «Entregar este pabellón».');return;}
+  var h=hoyStr(),reg={v:2,pk:pabPk(t),pab:t.sector||pabSector(t.pabNum,t.pabInicio,t.pabTermino),pabNum:t.pabNum,pabInicio:t.pabInicio||'',pabTermino:t.pabTermino||'',asignado:t.nombre,
+    horaRec:g('pR').value,cajas:cajas,completo:k.value==='si',falta:k.value==='no'?g('pF').value.trim():'',lavado:true,secado:true,empaque:true,horaEmp:g('pEh').value||'',
+    obs:g('pO').value.trim(),quien:curNombre||'—',hora:pabHoraAhora(),fecha:h,ts:Date.now()};
+  sedeRef('regPabellonAsig/'+reg.ts).set(reg).then(function(){regPabellonAsig[reg.ts]=reg;alert('✓ Registrado: '+reg.pab);window.abrirRegPabellonAsig();});
+};
+
+// ── Entrega de pabellón (desde la pestaña Pabellón o desde el registro) ──
+window.pabEntAbrir=function(pkSel){
+  var h=hoyStr(),yo=curNombre||'';
+  if(!yo){alert('Abre tu sesión en Mis turnos para entregar un pabellón.');return;}
+  var L=pabTareasHoy().map(function(t){return {t:t,c:pabCadena(t,h)};}).filter(function(m){return m.c.resp===yo&&!m.c.pend&&!pabRegDe(m.t,h,yo);});
+  var ov=pabOv('pabEntOv'),lb='font-size:12px;color:rgba(255,255,255,.7);display:block;margin-top:9px',inp='width:100%;font-size:13px;padding:8px;box-sizing:border-box';
+  var x='<div style="background:#16233d;border-radius:16px;padding:18px;max-width:440px;width:100%;margin-top:14px;color:#fff"><div style="font-size:15px;font-weight:700">🔁 Entrega de pabellón</div>'+
+    '<div style="font-size:11px;color:rgba(255,255,255,.5);margin-bottom:6px">Quien recibe debe aceptarla en su teléfono. Desde ese momento el retorno del instrumental y su supervisión quedan a su nombre.</div>';
+  // Entregas de hoy (mías o hacia mí) para ver el estado
+  var hist=[];Object.keys(pabEntregas[h]||{}).forEach(function(pk){pabEntDe(h,pk).forEach(function(e){if(e.de===yo||e.a===yo)hist.push(e);});});
+  if(!L.length)x+='<div style="background:rgba(255,255,255,.05);border-radius:10px;padding:10px;font-size:13px;margin:8px 0">No tienes cirugías a tu cargo para entregar hoy (o ya las registraste).</div>';
+  else{
+    x+='<label style="'+lb+'">Cirugía que entregas</label><select id="peCir" style="'+inp+'">'+L.map(function(m){return '<option value="'+m.c.pk+'"'+(m.c.pk===pkSel?' selected':'')+'>'+esc(m.t.sector||'')+'</option>';}).join('')+'</select>'+
+      '<label style="'+lb+'">Recibe</label><select id="peA" style="'+inp+'"><option value="">Elige a alguien de turno hoy…</option>'+pabEnTurnoHoy(yo).map(function(n){return '<option>'+esc(n)+'</option>';}).join('')+'</select>'+
+      '<label style="'+lb+'">Motivo de salida</label><input id="peMot" placeholder="Ej.: apoyo en box 4" style="'+inp+'">'+
+      '<div style="font-size:13px;margin-top:10px">Cirugía: '+Object.keys(PAB_CIR).map(function(k){return '<label style="margin-right:8px;white-space:nowrap"><input type="radio" style="width:auto;display:inline-block;vertical-align:middle;margin:0 5px 0 0" name="peC" value="'+k+'"> '+PAB_CIR[k]+'</label>';}).join('')+'</div>'+
+      '<div style="font-size:13px;margin-top:6px">Instrumental: '+Object.keys(PAB_INS).map(function(k){return '<label style="margin-right:8px;white-space:nowrap"><input type="radio" style="width:auto;display:inline-block;vertical-align:middle;margin:0 5px 0 0" name="peI" value="'+k+'"> '+PAB_INS[k]+'</label>';}).join('')+'</div>'+
+      '<label style="font-size:13px;display:block;margin-top:8px"><input type="checkbox" style="width:auto;display:inline-block;vertical-align:middle;margin:0 5px 0 0" id="peCorto"> Cortopunzantes y desechos retirados</label>'+
+      '<label style="'+lb+'">Pendientes</label><input id="pePend" placeholder="Lo que queda por hacer" style="'+inp+'">'+
+      '<button class="btn-add" onclick="pabEntGuardar()" style="background:linear-gradient(135deg,#7c3aed,#a78bfa);margin-top:12px">🔁 Entregar</button>';
+  }
+  if(hist.length){x+='<div style="font-size:11px;color:#93c5fd;font-weight:700;margin-top:14px">ENTREGAS DE HOY</div>';hist.forEach(function(e){var col=e.estado==='ACEPTADA'?'#6ee7b7':e.estado==='RECHAZADA'?'#fca5a5':'#fcd34d';x+='<div style="font-size:12px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07)">'+esc(e.pab)+' · '+esc(e.de)+' → '+esc(e.a)+' · <span style="color:'+col+'">'+(e.estado==='ACEPTADA'?'aceptada':e.estado==='RECHAZADA'?'no aceptada':'esperando')+'</span></div>';});}
+  x+='<button onclick="document.getElementById(\'pabEntOv\').remove()" style="width:100%;margin-top:8px;background:rgba(255,255,255,.08);color:#fff;border:none;border-radius:8px;padding:8px;font-family:inherit;cursor:pointer">Cerrar</button></div>';
+  ov.innerHTML=x;window.__pabEntL=L;
+};
+window.pabEntGuardar=function(){
+  var pk=(document.getElementById('peCir')||{}).value,m=(window.__pabEntL||[]).filter(function(z){return z.c.pk===pk;})[0];
+  var a=document.getElementById('peA').value,mot=document.getElementById('peMot').value.trim(),c=document.querySelector('input[name="peC"]:checked'),ins=document.querySelector('input[name="peI"]:checked');
+  if(!m){alert('Elige la cirugía.');return;}
+  if(!a){alert('Elige a quién le entregas el pabellón.');return;}
+  if(!mot){alert('Indica el motivo de salida.');return;}
+  if(!c||!ins){alert('Indica el estado de la cirugía y del instrumental.');return;}
+  var h=hoyStr(),e={de:curNombre,a:a,motivo:mot,cir:c.value,instr:ins.value,corto:document.getElementById('peCorto').checked,pend:document.getElementById('pePend').value.trim(),
+    pab:m.t.sector||'',asignado:m.t.nombre,estado:'PENDIENTE',ts:Date.now(),hora:pabHoraAhora()};
+  sedeRef('pabEntregas/'+h+'/'+pk+'/'+e.ts).set(e).then(function(){alert('✓ Entrega enviada a '+a+'.\n\nSigue a tu cargo hasta que la acepte en su teléfono.');var o=document.getElementById('pabEntOv');if(o)o.remove();var r=document.getElementById('regPabellonAsigOv');if(r)r.remove();});
+};
+window.pabEntResponder=function(fecha,pk,k,acepta){
+  var e=((pabEntregas[fecha]||{})[pk]||{})[k];if(!e||e.a!==curNombre||e.estado!=='PENDIENTE')return;
+  var mot='';
+  if(!acepta){mot=prompt('¿Por qué no puedes recibirlo? (opcional)')||'';if(!confirm('El pabellón seguirá a cargo de '+e.de+'. ¿Confirmas que no lo recibes?'))return;}
+  sedeRef('pabEntregas/'+fecha+'/'+pk+'/'+k).update({estado:acepta?'ACEPTADA':'RECHAZADA',tsResp:Date.now(),horaResp:pabHoraAhora(),motivoRech:mot}).then(function(){
+    if(acepta)alert('✓ Recibiste '+e.pab+'.\n\nAhora el retorno del instrumental queda a tu cargo: regístralo en «Pabellón asignado».');
+  });
+};
+// Tarjetas en Mis turnos (quien recibe y quien entrega)
+window.pabEntTarjetas=function(nombre){
+  var h=hoyStr(),out='',card='border-radius:10px;padding:11px 13px;margin-bottom:10px;font-size:12.5px;line-height:1.5';
+  Object.keys(pabEntregas[h]||{}).forEach(function(pk){pabEntDe(h,pk).forEach(function(e){
+    if(e.a===nombre&&e.estado==='PENDIENTE')out+='<div style="'+card+';background:#ede9fe !important;border:1px solid #a78bfa;color:#4c1d95 !important"><b style="color:#4c1d95 !important">🔁 '+esc(e.de)+' te entrega '+esc(e.pab)+'</b><br>Motivo: '+esc(e.motivo)+'<br>'+esc(pabEstadoTxt(e))+
+      '<div style="display:flex;gap:6px;margin-top:8px"><button onclick="pabEntResponder(\''+h+'\',\''+pk+'\',\''+e._k+'\',true)" style="flex:1;background:#059669 !important;color:#fff !important;border:none;border-radius:8px;padding:9px;font-family:inherit;font-weight:700;cursor:pointer">Recibo el pabellón</button>'+
+      '<button onclick="pabEntResponder(\''+h+'\',\''+pk+'\',\''+e._k+'\',false)" style="flex:1;background:#fff !important;color:#4c1d95 !important;border:1px solid #a78bfa;border-radius:8px;padding:9px;font-family:inherit;cursor:pointer">No puedo</button></div></div>';
+    else if(e.de===nombre&&e.estado==='PENDIENTE')out+='<div style="'+card+';background:#fef3c7 !important;border:1px solid #f59e0b;color:#78350f !important">⏳ Entregaste '+esc(e.pab)+' a '+esc(e.a)+'. Sigue a tu cargo hasta que lo acepte.</div>';
+    else if(e.de===nombre&&e.estado==='RECHAZADA')out+='<div style="'+card+';background:#fee2e2 !important;border:1px solid #f87171;color:#7f1d1d !important">Tu entrega de '+esc(e.pab)+' no fue aceptada por '+esc(e.a)+(e.motivoRech?' ('+esc(e.motivoRech)+')':'')+'. El pabellón sigue a tu cargo.</div>';
+  });});
+  // Recibidos sin registrar todavía
+  pabTareasHoy().forEach(function(t){if(t.nombre===nombre)return;var c=pabCadena(t,h);if(c.resp!==nombre||pabRegDe(t,h,nombre))return;
+    out+='<button onclick="abrirRegPabellonAsig()" style="display:block;width:100%;text-align:left;'+card+';background:#ede9fe !important;border:1px solid #a78bfa;color:#4c1d95 !important;font-family:inherit;cursor:pointer">🏥 Recibiste '+esc(t.sector||'')+' · registra el retorno del instrumental →</button>';});
+  return out;
+};
+
+window.abrirRegPabellonAsigV1=function(){
   var ov=document.getElementById('regPabellonAsigOv');if(ov)ov.remove();
   ov=document.createElement('div');ov.id='regPabellonAsigOv';
   ov.style.cssText='position:fixed;inset:0;background:rgba(8,15,30,.92);z-index:9100;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto';
@@ -21764,6 +21912,7 @@ function verificarCumplimiento(tipo,fecha,tarea){
   try{
     if(tipo==='reas'&&tarea&&tarea.sector==='General'&&window.audCumple)return window.audCumple(fecha);
     if(tipo==='sup_tareas'&&window.supCumple)return window.supCumple(fecha);
+    if(tipo==='pabellon_asig'&&tarea&&tarea.pabNum&&window.pabAsigCumple)return window.pabAsigCumple(fecha,tarea);
     if(tipo==='reas'&&tarea&&tarea.sector){
       var okU=Object.values(invReas||{}).some(function(r){return r&&r.fecha===fecha&&r.unidad===tarea.sector;});
       return {cumplido:okU,detalle:okU?'REAS '+tarea.sector+' registrado':'Sin registro de REAS en '+tarea.sector};
@@ -21938,7 +22087,7 @@ var TIPOS_SIN_MEDICION={inst_recibido:1,inst_lavado:1,inst_empaque:1,inst_secado
 // Puestos/actividades que se pueden COMPARTIR entre varias personas en la misma jornada
 // (no exigen exclusividad — cualquier cantidad de personas puede tener el mismo tipo+día+jornada).
 // Se diferencian entre sí por el campo libre "sector" (texto), no por el bloqueo de tareaYaAsignada.
-var TIPOS_COMPARTIDOS_JORNADA={inst_empaque:1,inst_recibido:1,inst_lavado:1,inst_secado:1,entrega_esteril:1,aseo:1,reas:1,pedido:1};
+var TIPOS_COMPARTIDOS_JORNADA={pabellon_asig:1,inst_empaque:1,inst_recibido:1,inst_lavado:1,inst_secado:1,entrega_esteril:1,aseo:1,reas:1,pedido:1};
 
 // ══════════════ QUIÉN NO TIENE ASIGNACIONES ══════════════
 // Cruza el equipo (nombres) con turnos, tareas/roles y subbodegas.
@@ -24498,6 +24647,15 @@ document.getElementById('addTareaBtn').addEventListener('click',function(){
   if(!n||!dias.length||!t){alert('Selecciona persona, al menos un día y tipo.');return;}
   if(t==='pedido'&&!sector){alert('Indica para qué servicio es el pedido semanal (campo Servicio / sector).');return;}
   if(oblig&&!x){alert('Marcaste la descripción como obligatoria: escribe qué debe leer el colaborador.');return;}
+  var pabNum='';
+  if(t==='pabellon_asig'){
+    pabNum=(document.getElementById('tPabNum')||{}).value||'';
+    var _pi=document.getElementById('tPabInicio').value,_pt2=document.getElementById('tPabTermino').value;
+    if(!pabNum||!_pi){alert('Para «Pabellón asignado» indica el N° de pabellón y la hora de inicio de la cirugía (una asignación por cirugía).');return;}
+    sector=pabSector(pabNum,_pi,_pt2);
+    var _dupP=Object.values(tareas||{}).some(function(z){return z&&z.tipo==='pabellon_asig'&&dias.indexOf(z.dia)>=0&&String(z.pabNum||'')===pabNum&&(z.pabInicio||'')===_pi;});
+    if(_dupP){alert('⛔ Esa cirugía (pabellón N° '+pabNum+' a las '+_pi+') ya está asignada en alguno de los días elegidos.');return;}
+  }
   // ── VALIDACIÓN DE EXCLUSIVIDAD POR JORNADA ──
   // Solo aplica a tipos medibles (los que son "puestos" únicos). Las tareas genéricas no se bloquean.
   if(TIPOS_MEDIBLES[t]){
@@ -24520,6 +24678,7 @@ document.getElementById('addTareaBtn').addEventListener('click',function(){
     if(oblig)tarea.obligatoria=true;
     if(pabIni)tarea.pabInicio=pabIni;
     if(pabTer)tarea.pabTermino=pabTer;
+    if(pabNum)tarea.pabNum=pabNum;
     if(sector)tarea.sector=sector;
     return sRef('tareas').push(tarea);
   })).then(function(){
@@ -24532,6 +24691,7 @@ document.getElementById('addTareaBtn').addEventListener('click',function(){
     if(document.getElementById('tTxtOblig'))document.getElementById('tTxtOblig').checked=false;
     if(document.getElementById('tPabInicio'))document.getElementById('tPabInicio').value='';
     if(document.getElementById('tPabTermino'))document.getElementById('tPabTermino').value='';
+    if(document.getElementById('tPabNum'))document.getElementById('tPabNum').value='';
     if(document.getElementById('tPabHorario'))document.getElementById('tPabHorario').style.display='none';
     document.querySelectorAll('#tareaDias input[type=checkbox]').forEach(function(cb){cb.checked=false;});
     showSaved('tareaSaved');
@@ -24699,7 +24859,8 @@ document.getElementById('tTip').addEventListener('change',function(){
   var box=document.getElementById('tPabHorario');
   if(box)box.style.display=(this.value==='pabellon'||this.value==='pabellon_asig')?'flex':'none';
   var secBox=document.getElementById('tSector');
-  if(secBox)secBox.style.display=TIPOS_COMPARTIDOS_JORNADA[this.value]?'block':'none';
+  if(secBox)secBox.style.display=(TIPOS_COMPARTIDOS_JORNADA[this.value]&&this.value!=='pabellon_asig')?'block':'none';
+  var pnb=document.getElementById('tPabNumBox');if(pnb)pnb.style.display=this.value==='pabellon_asig'?'block':'none';
 });
 document.getElementById('addPendBtn').addEventListener('click',function(){var d=document.getElementById('pD').value,a=document.getElementById('pA').value,h=document.getElementById('pH').value;if(!d||!a||!h)return;sRef('pendientes').push({dia:d,area:a,horario:h,auto:false}).then(function(){['pD','pA','pH'].forEach(function(id){document.getElementById(id).value='';});showSaved('pendSaved');renderPendList();});});
 try{salInit();renderSalidas();}catch(e){}
@@ -30231,7 +30392,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     botiquin_pab:['El stock de una muestra de medicamentos coincide con lo declarado','Si se marcó entregada, la receta llegó a Operaciones','Sin medicamentos vencidos'],
     control_bio:['El indicador está archivado','Equipo y lote coinciden con lo registrado','El resultado coincide','Si fue positivo, hubo aviso'],
     pedido:['El pedido llegó a Bodega u Operaciones ese día'],
-    pabellon_asig:['Pre: el pabellón estaba listo al llegar el equipo','Post: el instrumental aparece recibido en Esterilización'],
+    pabellon_asig:['Cajas empaquetadas, selladas y rotuladas, o en ciclo de autoclave','No quedó instrumental en pabellón','Tiempos razonables respecto del término de la cirugía','Solo si lo alcanzaste a ver antes del empaque (si no, marca NE): limpio, sin restos visibles, y seco'],
     almacen_ester:['Material ordenado en su gaveta','Paquetes rotulados','Material vigente (sin vencer)'],
     _ronda:['Los puntos marcados como «bien» realmente están bien'],
     _gen:['La tarea se hizo','Lo registrado coincide con lo observado']
@@ -30249,7 +30410,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function fechaDia(w,dia){var i=DIAS.indexOf(dia);return i<0?null:addD(w.ini,i);}
   function cerrada(w){var h=hoyStr();if(h>w.fin)return true;if(h<w.fin)return false;var d=new Date();return d.getHours()*60+d.getMinutes()>=14*60;}
   function clase(tipo){
-    if(TEMP[tipo])return 'temp';if(tipo==='conductividad')return 'cond';if(tipo==='autoclave')return 'auto';
+    if(TEMP[tipo])return 'temp';if(tipo==='conductividad')return 'cond';if(tipo==='pabellon_asig')return 'pab';if(tipo==='autoclave')return 'auto';
     if(typeof PRODUCCION_TIPOS!=='undefined'&&PRODUCCION_TIPOS[tipo]&&!PRODUCCION_TIPOS[tipo].sinCantidad)return 'prod';
     var r=typeof rolesTecnicos!=='undefined'&&rolesTecnicos&&rolesTecnicos[tipo];
     if(r&&r.tipoRegistro==='conteos')return 'cnt';
@@ -30279,12 +30440,14 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     }catch(e){}
   };
   // ── Tarea real (del turno) que corresponde a un ítem sorteado ──
-  function tareaDe(it){var r=null;Object.values(tareas||{}).forEach(function(t){if(t&&t.nombre===it.persona&&t.tipo===it.tipo&&t.dia===it.dia&&(t.sector||'')===(it.sector||'')&&(t.jornada||'dia')===(it.jornada||'dia'))r=t;});return r||{nombre:it.persona,tipo:it.tipo,dia:it.dia,sector:it.sector||'',jornada:it.jornada||'dia'};}
-  function registrado(it){try{if(it.fecha>hoyStr())return false;var v=verificarCumplimiento(it.tipo,it.fecha,tareaDe(it));return !!(v&&v.cumplido);}catch(e){return false;}}
-  function detalleReg(it){try{var v=verificarCumplimiento(it.tipo,it.fecha,tareaDe(it));return (v&&v.detalle)||'';}catch(e){return '';}}
+  function tareaDe(it){var r=null,asg=it.asig||it.persona;Object.values(tareas||{}).forEach(function(t){if(t&&t.nombre===asg&&t.tipo===it.tipo&&t.dia===it.dia&&(t.sector||'')===(it.sector||'')&&(t.jornada||'dia')===(it.jornada||'dia'))r=t;});return r||{nombre:asg,tipo:it.tipo,dia:it.dia,sector:it.sector||'',jornada:it.jornada||'dia',pabNum:it.pabNum,pabInicio:it.pabInicio,pabTermino:it.pabTermino};}
+  function pabV2(it){return it&&it.tipo==='pabellon_asig'&&it.pabNum&&window.pabAsigSup;}
+  function registrado(it){try{if(it.fecha>hoyStr())return false;if(pabV2(it))return !!pabAsigSup(tareaDe(it),it.fecha).reg;var v=verificarCumplimiento(it.tipo,it.fecha,tareaDe(it));return !!(v&&v.cumplido);}catch(e){return false;}}
+  function detalleReg(it){try{if(pabV2(it)){var ps=pabAsigSup(tareaDe(it),it.fecha),pr=ps.reg;return pr?pr.cajas+' caja(s) · recibido '+pr.horaRec+' · a empaque '+(pr.horaEmp||'—')+(pr.completo===false?' · faltó: '+pr.falta:''):'';}var v=verificarCumplimiento(it.tipo,it.fecha,tareaDe(it));return (v&&v.detalle)||'';}catch(e){return '';}}
   // Registro original (para comparar); nunca se muestra quién lo hizo
   function regDe(it){
     var f=it.fecha,n=it.persona,ty=it.tipo,out=null;
+    if(pabV2(it))return pabAsigSup(tareaDe(it),f).reg||null;
     function mine(r){var q=r&&(r.quien||r.autor||r.por)||'';return !q||q==='—'||q===n;}
     if(ty==='conductividad'){var c=conductividad&&conductividad[f];return c&&mine(c)?c:null;}
     if(ty==='autoclave'){try{var cs=autoclaveCierresDe(f).filter(mine);return cs[0]||null;}catch(e){return null;}}
@@ -30304,6 +30467,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     else if(c==='cond'){if(r.osmosis!=null)o.push({k:'osmosis',l:'Osmosis (µS/cm)',v:+r.osmosis});if(r.ultra!=null)o.push({k:'ultra',l:'Ultra (µS/cm)',v:+r.ultra});}
     else if(c==='auto'){var a=r.a||{};[1,2,3].forEach(function(i){o.push({k:'a'+i,l:'Autoclave '+i+' · cargas',v:+(a[i]||0)});});}
     else if(c==='prod'){['cantidad','contactados','agendados'].forEach(function(k){if(r[k]!=null)o.push({k:k,l:k.charAt(0).toUpperCase()+k.slice(1),v:+r[k]});});}
+    else if(c==='pab'){if(r.cajas!=null)o.push({k:'cajas',l:'N° de cajas o kits de esa cirugía',v:+r.cajas});}
     else if(c==='cnt'){var vv=r.valores||{};Object.keys(vv).forEach(function(k){o.push({k:k,l:k,v:+vv[k]});});}
     return o;
   }
@@ -30328,7 +30492,9 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       if(EXCL[t.tipo])return;try{if(!medibleTarea(t.tipo)||TIPOS_SIN_MEDICION[t.tipo])return;}catch(e){return;}
       if(!activoSup(t.tipo))return;
       var f=fechaDia(w,t.dia);if(!f)return;
-      (out[t.nombre]=out[t.nombre]||[]).push({persona:t.nombre,tipo:t.tipo,sector:t.sector||'',dia:t.dia,jornada:t.jornada||'dia',fecha:f});
+      var it0={persona:t.nombre,tipo:t.tipo,sector:t.sector||'',dia:t.dia,jornada:t.jornada||'dia',fecha:f};
+      if(t.tipo==='pabellon_asig'&&t.pabNum&&window.pabAsigSup){it0.pabNum=t.pabNum;it0.pabInicio=t.pabInicio||'';if(t.pabTermino)it0.pabTermino=t.pabTermino;var rs=pabAsigSup(t,f).resp;if(rs&&rs!==t.nombre){it0.asig=t.nombre;it0.persona=rs;}}
+      (out[it0.persona]=out[it0.persona]||[]).push(it0);
     });
     Object.keys(out).forEach(function(n){var v={};out[n]=out[n].filter(function(x){var k=clave(x);if(v[k])return false;v[k]=1;return true;});});
     return out;
@@ -30489,7 +30655,8 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     h+=cab('🔎 Revisar · '+E(etiq(it.tipo)),E(txtItem(it)),ST.solo?'supCerrar()':'supAbrir()');
     if(ciego(it.tipo)){
       var cs=camposCiegos(it,r);
-      h+='<div style="background:#16233d;border-radius:12px;padding:10px 11px;margin:8px 0;font-size:12.5px;line-height:1.5"><b>Anota lo que dice '+(cl==='temp'?'la hoja del espacio':cl==='cnt'?'la fuente (AUDITHOR o la página del laboratorio)':cl==='prod'?'SMILE o la agenda de ese día':'la bitácora o el equipo')+'</b>, no una medición nueva. Lo registrado en GESTHOR se muestra después de comparar.</div>';
+      if(cl==='pab'){var psE=pabV2(it)?pabAsigSup(tareaDe(it),it.fecha).entrega:[];h+='<div style="background:#16233d;border-radius:12px;padding:10px 11px;margin:8px 0;font-size:12.5px;line-height:1.5"><b>Ve a Esterilización y cuenta las cajas o kits de esa cirugía.</b> Lo registrado se muestra después de comparar.'+(psE.length?'<div style="margin-top:6px;color:#c4b5fd">🔁 Con entrega de pabellón. Estado entregado: '+E(pabEstadoTxt(psE[psE.length-1]))+'</div>':'')+'</div>';}
+      else h+='<div style="background:#16233d;border-radius:12px;padding:10px 11px;margin:8px 0;font-size:12.5px;line-height:1.5"><b>Anota lo que dice '+(cl==='temp'?'la hoja del espacio':cl==='cnt'?'la fuente (AUDITHOR o la página del laboratorio)':cl==='prod'?'SMILE o la agenda de ese día':'la bitácora o el equipo')+'</b>, no una medición nueva. Lo registrado en GESTHOR se muestra después de comparar.</div>';
       if(!cs.length)h+='<div style="color:#fcd34d;font-size:12px">No se encontraron valores en el registro original: revisa con la lista de abajo.</div>';
       h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px">';
       cs.forEach(function(c){var x=D.ciego[c.k],cmp='';
@@ -30497,6 +30664,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
         h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07)"><span style="font-size:12.5px">'+E(c.l)+cmp+'</span><input type="number" step="0.1" value="'+(x==null?'':E(x))+'" '+(D.visto?'disabled ':'')+'oninput="supCiego(\''+c.k+'\',this.value)" style="width:86px;padding:6px;border-radius:6px;border:1px solid #94a3b8;background:#fff;color:#0f172a;text-align:center;font-weight:700"></div>';});
       h+='</div>';
       if(cl==='temp'){h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px;margin-top:8px">'+filaChk('hoja','Está anotado en la hoja de registro',D.res.hoja)+filaChk('colores','Colores correctos: rojo la máxima, azul la mínima, verde la ambiental si corresponde',D.res.colores)+'</div>';}
+      else if(cl==='pab'){h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px;margin-top:8px">';puntosDe(it.tipo).forEach(function(p,i){h+=filaChk('p'+i,p,D.res['p'+i]);});h+='</div>';}
       else h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px;margin-top:8px">'+filaChk('fuente','Hay una fuente que respalda el registro (hoja, bitácora o sistema)',D.res.fuente)+'</div>';
       if(!D.visto)h+='<button onclick="supComparar()" style="width:100%;margin-top:8px;'+BTN+'background:#0891b2;padding:11px">Comparar con lo registrado</button>';
       else h+='<div style="font-size:11px;color:#94a3b8;margin-top:6px">Tolerancia: '+(cl==='temp'?'±'+CFG.tolT+' °C':cl==='cond'?'±'+CFG.tolCpct+' % (mínimo ±'+CFG.tolCmin+' µS/cm)':'exacto')+'.</div>';
@@ -30529,7 +30697,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   window.supGuardar=function(){
     var w=semAct(),id=ST.id,D=ST.d,it=(SOR[w.ini]||{})[id];if(!w||!it||!D)return;
     var dif=hayDiferencia(it),faltan=0,ok=0,tot=0;
-    var claves=ciego(it.tipo)?(clase(it.tipo)==='temp'?['hoja','colores']:['fuente']):puntosDe(it.tipo).map(function(p,i){return 'p'+i;});
+    var claves=(ciego(it.tipo)&&clase(it.tipo)!=='pab')?(clase(it.tipo)==='temp'?['hoja','colores']:['fuente']):puntosDe(it.tipo).map(function(p,i){return 'p'+i;});
     claves.forEach(function(c){var v=D.res[c];if(v===undefined)faltan++;else if(v===1||v==='1'){ok++;tot++;}else if(v===0||v==='0')tot++;});
     if(ciego(it.tipo)){camposCiegos(it,regDe(it)).forEach(function(c){tot++;var x=D.ciego[c.k];if(x!==''&&x!=null&&!isNaN(+x)&&tolera(it,c,+x))ok++;});}
     if(dif){var dd=D.disc||{};if(!dd.tipo||!(dd.desc||'').trim()){alert('Indica qué encontraste y describe lo que viste.');return;}}
@@ -31875,7 +32043,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function navVistas(){
     var n=pendientes(),v=ST.vista||'casos';
     var T=[['casos','Casos'],['agenda','Agenda'],['tabla','Tabla'],['sol','Solicitudes'+(n?' · '+n:'')]];
-    return '<div style="margin:8px 0;display:flex;gap:6px;flex-wrap:wrap">'+T.map(function(t){return '<button style="'+bX(v===t[0]?'#0891b2':(t[0]==='sol'&&n?'#1d4ed8':''))+'" onclick="pabVista(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>';
+    return '<div style="margin:8px 0;display:flex;gap:6px;flex-wrap:wrap">'+T.map(function(t){return '<button style="'+bX(v===t[0]?'#0891b2':(t[0]==='sol'&&n?'#1d4ed8':''))+'" onclick="pabVista(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+(window.pabEntAbrir?'<button style="'+bX('#7c3aed')+'" onclick="pabEntAbrir()">🔁 Entrega de pabellón</button>':'')+'</div>';
   }
   window.pabVista=function(v){ST.vista=v;pintarLista();};
   function vistaExtra(){var v=ST.vista;return v==='agenda'?vistaAgenda():v==='tabla'?vistaTabla():vistaSol();}
@@ -32384,6 +32552,7 @@ function pintar(){
     h+='<div class="av-sh"><div class="av-sh-h"><b>➕ Nueva asignación</b><small>'+esc(A.nombre||'Sin persona')+(A.dias&&A.dias.length?' · '+esc(A.dias.map(function(d){return d.slice(0,3);}).join(', ')):'')+'</small></div>'+
       '<div class="av-l">PERSONA</div><select class="av-sel" onchange="avAdd(\'nombre\',this.value)"><option value="">Elige persona…</option>'+personas().map(function(n){return '<option value="'+esc(n)+'"'+(A.nombre===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select><div class="av-l">QUÉ ASIGNAR</div><select class="av-sel" onchange="avAdd(\'tipo\',this.value)"><option value="">Elige tarea o rol…</option>'+Mt.map(function(x){return '<option value="'+x+'"'+(A.tipo===x?' selected':'')+'>'+esc(cfgTipo(x).e+' '+cfgTipo(x).l)+'</option>';}).join('')+'</select>'+
       (A.tipo==='pedido'?'<div class="av-l">SERVICIO DEL PEDIDO (obligatorio)</div><input class="av-in" list="dlServicios" value="'+esc(A.sector||'')+'" placeholder="Ej: Esterilización" oninput="AV_ADD_SECTOR(this.value)">':'')+
+      (A.tipo==='pabellon_asig'?'<div class="av-l">CIRUGÍA (una asignación por cirugía)</div><select class="av-sel" onchange="AV_ADD_PAB(\'pabNum\',this.value)"><option value="">Pabellón…</option>'+['1','2'].map(function(n){return '<option value="'+n+'"'+(A.pabNum===n?' selected':'')+'>Pabellón N° '+n+'</option>';}).join('')+'</select><div style="display:flex;gap:6px;margin-top:6px"><input class="av-in" type="time" value="'+esc(A.pabInicio||'')+'" oninput="AV_ADD_PAB(\'pabInicio\',this.value)" title="Inicio"><input class="av-in" type="time" value="'+esc(A.pabTermino||'')+'" oninput="AV_ADD_PAB(\'pabTermino\',this.value)" title="Término"></div>':'')+
       (A.tipo==='reas'?'<div class="av-l">UNIDAD DE REAS (obligatorio)</div><select class="av-sel" onchange="avAdd(\'sector\',this.value)"><option value="">Elige unidad…</option>'+REAS_UNIDADES.map(function(u){return '<option value="'+esc(u)+'"'+(A.sector===u?' selected':'')+'>'+esc(u)+'</option>';}).join('')+'</select>':'')+
       (esR?'<div class="av-l">UNIDAD DE LA RONDA (obligatorio)</div><select class="av-sel" onchange="avAdd(\'sector\',this.value)"><option value="">Elige unidad…</option>'+rondaUnidades().map(function(b){return '<option value="'+rondaCorto(b)+'"'+(A.sector===rondaCorto(b)?' selected':'')+'>'+esc(rondaCorto(b))+'</option>';}).join('')+'</select>':'')+
       '<div class="av-l">JORNADA</div><div>'+['am','pm','dia'].map(function(j){return pl(A.jornada===j,'avAdd(\'jornada\',\''+j+'\')',JOR[j]);}).join('')+'</div>'+
@@ -32460,6 +32629,7 @@ window.avAdd=function(c,v){if(!AV.add)return;
   AV.add[c]=v;if(c==='tipo')AV.add.sector='';pintar();};
 window.avDiasSet=function(k){if(!AV.add)return;AV.add.dias=k==='lv'?DIAS.slice(0,5):k==='ls'?DIAS.slice():[];AV.add.dia=AV.add.dias[0]||'';pintar();};
 window.AV_ADD_SECTOR=function(v){if(AV.add)AV.add.sector=v;};
+window.AV_ADD_PAB=function(k,v){if(AV.add)AV.add[k]=v;};
 window.avAgregar=function(){
   var A=AV.add;if(!A)return;
   if(!A.nombre){alert('Elige a quién se la asignas.');return;}
@@ -32469,6 +32639,12 @@ window.avAgregar=function(){
   var sector=(A.sector||'').trim();
   if(A.tipo==='pedido'&&!sector){alert('Indica para qué servicio es el pedido semanal.');return;}
   if(A.tipo==='reas'&&!sector){alert('Indica la unidad de REAS.');return;}
+  if(A.tipo==='pabellon_asig'){
+    if(!A.pabNum||!A.pabInicio){alert('Indica el N° de pabellón y la hora de inicio de la cirugía.');return;}
+    sector=pabSector(A.pabNum,A.pabInicio,A.pabTermino);
+    var dP=dias.filter(function(dia){return Object.keys(AV.data).some(function(o){var x=AV.data[o];return x&&x.tipo==='pabellon_asig'&&x.dia===dia&&String(x.pabNum||'')===String(A.pabNum)&&(x.pabInicio||'')===A.pabInicio;});});
+    if(dP.length){alert('⛔ Esa cirugía ya está asignada el '+dP.join(', ')+'.');return;}
+  }
   var rr=window.rolesTecnicos&&rolesTecnicos[A.tipo];
   if(rr&&rr.tipoRegistro==='ronda'&&!sector){alert('Indica la unidad de la ronda.');return;}
   var comp=window.TIPOS_COMPARTIDOS_JORNADA||{},bloq=[],aviso=[],nuevos=[];
@@ -32493,6 +32669,7 @@ window.avAgregar=function(){
   nuevos.forEach(function(dia){
     var o={dia:dia,nombre:A.nombre,tipo:A.tipo,texto:'',jornada:A.jornada};
     if(sector)o.sector=sector;
+    if(A.tipo==='pabellon_asig'){o.pabNum=String(A.pabNum);o.pabInicio=A.pabInicio;if(A.pabTermino)o.pabTermino=A.pabTermino;}
     escribir('new',null,o,function(){left--;if(left===0){AV.add=null;pintar();}});
   });
 };
