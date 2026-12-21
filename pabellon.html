@@ -59,7 +59,6 @@ label.ar.pa.on,label.ar.al.on{background:rgba(251,191,36,.14);border-color:#7835
 <div id="app"><div class="card">Cargando…</div></div>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
 <script>
 (function(){
 'use strict';
@@ -73,6 +72,9 @@ function db(){if(!DB){try{firebase.app();}catch(e){firebase.initializeApp(CFG);}
 function E(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function $(i){return document.getElementById(i);}
 function TS(){return (window.firebase&&firebase.database&&firebase.database.ServerValue&&firebase.database.ServerValue.TIMESTAMP)||{'.sv':'timestamp'};}
+var HOY_MIN=60;
+function ahoraMin(){var p=new Date().toLocaleTimeString('en-GB',{timeZone:'America/Santiago',hour12:false}).split(':');return (+p[0])*60+(+p[1]);}
+function minHoy(){return ahoraMin()+HOY_MIN;}
 function hoyIso(){return new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiago'});}
 function addDias(iso,n){var d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
 function dow(iso){return new Date(iso+'T12:00:00Z').getUTCDay();}
@@ -113,13 +115,14 @@ function cerrado(f,m,p){
   return false;
 }
 function estSlot(f,m){
+  if(f===hoyIso()&&m<minHoy())return 'oc';
   var ab=PABS.filter(function(p){return !cerrado(f,m,p);});if(!ab.length)return 'ce';
   var n=0,now=Date.now(),k,o,a,b;
   for(k in OC){o=OC[k];if(!o||o.f!==f||!activo(o,now))continue;a=+o.h;b=a+(+o.d||60);if(a<m+30&&b>m)n++;}
   return n>=ab.length?'oc':'lib';
 }
 function libreRango(f,m,d){var v=ventana(TIPO,f);if(!v||m<v[0]||m+d>v[1])return false;for(var x=m;x<m+d;x+=30){if(estSlot(f,x)!=='lib')return false;}return true;}
-function elegibles(){var hoy=hoyIso(),max=EXC?90:7,l=[];for(var i=1;i<=max;i++){var iso=addDias(hoy,i);if(ventana(TIPO,iso))l.push(iso);}return l;}
+function elegibles(){var hoy=hoyIso(),max=EXC?90:7,l=[];for(var i=(EXC?0:1);i<=max;i++){var iso=addDias(hoy,i),v=ventana(TIPO,iso);if(!v)continue;if(i===0){var hay=false;for(var m=v[0];m+30<=v[1];m+=30){if(m>=minHoy()&&estSlot(iso,m)==='lib'){hay=true;break;}}if(!hay)continue;}l.push(iso);}return l;}
 function lunesDe(iso){var w=dow(iso);return addDias(iso,w===0?-6:1-w);}
 function semanas(){var s=[];elegibles().forEach(function(d){var m=lunesDe(d);if(s.indexOf(m)<0)s.push(m);});return s;}
 function pintaBloques(){
@@ -149,7 +152,7 @@ function pintaBloques(){
   q('[data-m]',function(b){var m=+b.dataset.m,d=SEL.d;while(d>30&&!libreRango(SEL.f,m,d))d-=30;SEL.h=m;SEL.d=d;pintaBloques();});
   q('[data-d]',function(b){SEL.d=+b.dataset.d;pintaBloques();});
 }
-function textoVent(){return VENT_TXT[TIPO]+(EXC?' Con su código de excepción puede elegir fechas más adelante.':' Se puede solicitar con hasta 7 días de anticipación.');}
+function textoVent(){return VENT_TXT[TIPO]+(EXC?' Con su código de excepción puede elegir fechas más adelante o este mismo día, con al menos 1 hora de anticipación.':' Se puede solicitar con hasta 7 días de anticipación.');}
 function cambiaTipo(){SEL={f:'',h:-1,d:60};SEMI=0;if($('vtxt'))$('vtxt').textContent=textoVent();if($('bDoc'))$('bDoc').style.display=TIPO==='Privado'?'none':'';pintaBloques();}
 /* ---------- antecedentes ---------- */
 function antHtml(){
@@ -204,7 +207,7 @@ function validarExc(){
     var v=s.val();
     if(!v){EXC=null;m.innerHTML='<div class="msg err">No encontramos ese código. Revíselo o consulte con el equipo.</div>';}
     else if(v.usado){EXC=null;m.innerHTML='<div class="msg err">Ese código ya fue usado.</div>';}
-    else{EXC={code:c};m.innerHTML='<div class="msg okm">Código válido. Ya puede elegir fechas más adelante.</div>';}
+    else{EXC={code:c};m.innerHTML='<div class="msg okm">Código válido. Ya puede elegir fechas más adelante o para hoy (con al menos 1 hora de anticipación).</div>';}
     cambiaTipo();
   }).catch(function(){m.innerHTML='<div class="msg err">No pudimos revisar el código. Intente de nuevo.</div>';});
 }
@@ -222,7 +225,7 @@ function enviar(){
   var ant=antSel(),ai=antInfo(ant);
   if(ai.bloq.length){antMsg();$('antM').scrollIntoView({block:'center'});return falla('Revise los antecedentes de su paciente: hay una situación que impide agendar por ahora.');}
   var v=ventana(TIPO,fecha);if(!v||SEL.h<v[0]||SEL.h+dur>v[1])return falla('Esa hora no está dentro del horario de su tipo de solicitud.');
-  var maxF=addDias(hoyIso(),EXC?90:7);if(fecha<=hoyIso()||fecha>maxF)return falla('La fecha está fuera del plazo. Si es muy necesario, pida un código de excepción al equipo.');
+  var maxF=addDias(hoyIso(),EXC?90:7);if(fecha<hoyIso()||fecha>maxF||(fecha===hoyIso()&&(!EXC||SEL.h<minHoy())))return falla(fecha===hoyIso()&&EXC?'Para hoy debe elegir una hora con al menos 1 hora de anticipación.':'La fecha está fuera del plazo. Si es muy necesario, pida un código de excepción al equipo.');
   var b=$('bEnv');b.disabled=true;b.textContent='Enviando…';
   var libera=function(){b.disabled=false;b.textContent='Enviar solicitud';};
   cargaDisp().then(function(){
@@ -387,32 +390,38 @@ var DOCTX='Declaro haber explicado al paciente el procedimiento, sus alternativa
 function sha(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2);}).join('');});}
 function idTxt(rol,ctok,a,b){return ctok+'|'+(rol==='pac'?(rutOk(a)||'')+'|'+b:String(a||'').trim().toLowerCase());}
 function tokC(){return token();}
-function stg(){if(window.__PABLIC_STG)return window.__PABLIC_STG;db();return firebase.app().storage();}
+function leeB64(b){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result);};r.onerror=function(){rej();};r.readAsDataURL(b);});}
 function comprime(file){
   return new Promise(function(res,rej){
     if(!/^image\//.test(file.type))return res(file);
     var img=new Image(),u=URL.createObjectURL(file);
-    img.onload=function(){var mx=1800,w=img.width,h=img.height,k=Math.min(1,mx/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?res(b):rej();},'image/jpeg',0.82);};
+    img.onload=function(){
+      var mx=1500,q=.72,w=img.width,h=img.height,k=Math.min(1,mx/Math.max(w,h));
+      var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+      var paso=function(){c.toBlob(function(b){if(!b)return rej();if(b.size<=MAXIMG||q<=.4)return res(b);q-=.1;if(q<.5&&c.width>900){var c2=document.createElement('canvas');c2.width=Math.round(c.width*.8);c2.height=Math.round(c.height*.8);c2.getContext('2d').drawImage(c,0,0,c2.width,c2.height);c=c2;}paso();},'image/jpeg',q);};
+      paso();};
     img.onerror=function(){URL.revokeObjectURL(u);rej(new Error('No se pudo leer la imagen.'));};
     img.src=u;
   });
 }
+var MAXIMG=320*1024,MAXPDF=600*1024;
 function subirExamenes(tok,files){
   var m={set innerHTML(h){var e=$('xM');if(e)e.innerHTML=h;}},list=[].slice.call(files||[]);if(!list.length)return;
   var okT=/^(application\/pdf|image\/(jpeg|png|heic|heif|webp))$/;
-  var bad=list.filter(function(f){return !okT.test(f.type)||f.size>12*1024*1024;});
-  if(bad.length){m.innerHTML='<div class="msg err">Solo se aceptan PDF o fotos (JPG o PNG) de hasta 12 MB. Revise: '+E(bad.map(function(f){return f.name;}).join(', '))+'</div>';return;}
-  var b={set disabled(v){}};var n=0;
+  var bad=list.filter(function(f){return !okT.test(f.type)||f.size>20*1024*1024||(f.type==='application/pdf'&&f.size>MAXPDF);});
+  if(bad.length){m.innerHTML='<div class="msg err">Solo se aceptan fotos (JPG o PNG) o PDF livianos (hasta 600 KB). Si su PDF pesa más, tómele una foto clara. Revise: '+E(bad.map(function(f){return f.name;}).join(', '))+'</div>';return;}
+  var n=0;
   var uno=function(){
-    var f=list[n];if(!f){b.disabled=false;m.innerHTML='<div class="msg okm">Listo. El equipo revisará sus exámenes.</div>';return;}
+    var f=list[n];if(!f){m.innerHTML='<div class="msg okm">Listo. El equipo revisará sus exámenes.</div>';return;}
     m.innerHTML='<div class="msg inf">Subiendo '+(n+1)+' de '+list.length+'…</div>';
     comprime(f).then(function(blob){
-      var id=Date.now().toString(36)+n,nm=String(f.name||'examen').replace(/[^\w.\-]+/g,'_').slice(-60),path='pab/ex/'+tok+'/'+id+'_'+nm,tipo=blob.type||f.type;
-      var ref=stg().ref(path);
-      return ref.put(blob,{contentType:tipo}).then(function(){return ref.getDownloadURL();}).then(function(url){
-        return db().ref('pab/sol/'+tok+'/exm/'+id).set({n:f.name||nm,t:tipo,sz:blob.size,url:url,path:path,en:TS(),estado:'RECIBIDO'});
+      if(blob.size>(blob.type==='application/pdf'?MAXPDF:MAXIMG*1.6))throw new Error('grande');
+      return leeB64(blob).then(function(d){
+        var id=Date.now().toString(36)+n,nm=String(f.name||'examen').replace(/[^\w.\-]+/g,'_').slice(-60),tipo=blob.type||f.type;
+        return db().ref('pab/exd/'+tok+'/'+id).set(d).then(function(){
+          return db().ref('pab/sol/'+tok+'/exm/'+id).set({n:f.name||nm,t:tipo,sz:blob.size,en:TS(),estado:'RECIBIDO'});});
       });
-    }).then(function(){n++;uno();}).catch(function(){b.disabled=false;m.innerHTML='<div class="msg err">No pudimos subir el archivo. Revise su conexión e intente de nuevo.</div>';});
+    }).then(function(){n++;uno();}).catch(function(e){m.innerHTML='<div class="msg err">'+(e&&e.message==='grande'?'El archivo es muy pesado. Tómele una foto clara e inténtelo de nuevo.':'No pudimos subir el archivo. Revise su conexión e intente de nuevo.')+'</div>';});
   };
   uno();
 }
