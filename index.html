@@ -26139,7 +26139,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.95 · 21-dic 13:20';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.97 · 21-dic 19:50';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -30337,7 +30337,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   var CFG={apiKey:"AIzaSyAMo0h0YQbtiWuFIb0CWRj0WfNBwRFSl5I",authDomain:"gesthor-firmas.firebaseapp.com",databaseURL:"https://gesthor-firmas-default-rtdb.firebaseio.com",projectId:"gesthor-firmas",storageBucket:"gesthor-firmas.firebasestorage.app",messagingSenderId:"1032830195329",appId:"1:1032830195329:web:d99fbf796b2d82cf8ddf80"};
   var AUTH_LIB='https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js';
   var VIG_MS=365*24*3600*1000;
-  var ST={view:'lista',id:null,tab:'datos',casos:{},caso:null,firmas:{},offList:null,offCaso:null,cierre:{},cfg:{},cons:{},synced:false,verAnulados:false,filtro:'hoy',draft:{},otra:false,cxExtra:0};
+  var ST={view:'lista',id:null,tab:'datos',casos:{},caso:null,firmas:{},offList:null,offCaso:null,cierre:{},cfg:{},cons:{},encT:{},encR:{},synced:false,verAnulados:false,filtro:'hoy',draft:{},otra:false,cxExtra:0};
   var _fapp=null,_db=null;
 
   /* ---------- texto legal (versión inmutable) ---------- */
@@ -30624,6 +30624,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
         var fs2=function(s){ST.sol=s.val()||{};if(ST.view==='lista')pintarLista();else if(ST.view==='solDet')pintarSolDet();if(!ST.synced){ST.synced=true;setTimeout(sincTodo,500);}setTimeout(sincConsent,400);};
         ST.synced=false;rs.on('value',fs2);var rc=R('cierre'),fc=function(x){ST.cierre=x.val()||{};},rf=R('cfg'),ff=function(x){ST.cfg=x.val()||{};aplicaCfg();};
         rc.on('value',fc);rf.on('value',ff);
+        var ret=R('encT'),fet=function(x){ST.encT=x.val()||{};if(ST.view==='solDet')pintarSolDet();};ret.on('value',fet);var rer=R('encR'),fer=function(x){ST.encR=x.val()||{};};rer.on('value',fer);
         var rcn=R('cons'),fcn=function(x){ST.cons=x.val()||{};if(ST.view==='solDet')pintarSolDet();setTimeout(sincConsent,300);};rcn.on('value',fcn);
         ST.offSol=function(){rs.off('value',fs2);rc.off('value',fc);rf.off('value',ff);rcn.off('value',fcn);};
         pintarLista();
@@ -31247,6 +31248,68 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       return R('cons/'+c).set(n).then(function(){return R('sol/'+id+'/cons/doc').set(c);}).then(function(){return R('cons/'+old).remove().catch(function(){});});
     }).then(function(){aviso('Listo: el profesional ya puede firmar desde su enlace nuevo (en su página de seguimiento).');}).catch(falla);
   };
+  var ENC_Q=['Información previa','Trato del equipo','Cercanía de enfermería','Pabellón limpio y cómodo','Puntualidad','Indicaciones posteriores','Recomendaría el centro'];
+  function encUrl(e){return e?pubBase()+'pabellon.html?e='+e:'';}
+  var GUIAS={exo:['Exodoncia','exodoncia.pdf'],imp:['Implante dental','implantes.pdf']};
+  function guiaDe(s){var g=s.guiaTipo;if(g==='no')return '';if(g&&GUIAS[g])return g;var t=s.cx&&s.cx.tipo,x=String((s.cx&&s.cx.txt)||'').toLowerCase();
+    if(t==='imp')return 'imp';if(t==='m3')return 'exo';if(/exodon|extracci|cordal|muela del juicio|tercer molar/.test(x))return 'exo';if(/implant/.test(x))return 'imp';return '';}
+  function guiaUrl(k){return pubBase()+'guias/'+GUIAS[k][1];}
+  function encMsg(s,u){var k=guiaDe(s);
+    if(!k)return 'Estimado/a: gracias por atenderse en el Centro de Salud USS - Valdivia. Nos gustaría conocer su opinión sobre su atención. Son 7 preguntas breves y es anónima: '+u+' . Muchas gracias.';
+    return 'Estimado/a: gracias por confiar en el Centro de Salud USS - Valdivia. Le enviamos la guía con los cuidados que debe seguir después de su procedimiento: '+guiaUrl(k)+' . Cuando se sienta recuperado/a, le agradeceremos que responda una breve encuesta anónima, que nos ayuda a mejorar nuestra atención: '+u+' . Ante cualquier duda, comuníquese con nosotros.';}
+  window.pabGuiaTipo=function(id,v){R('sol/'+id+'/guiaTipo').set(v).catch(falla);};
+  window.pabGuiaMarca=function(id){var s=ST.sol[id];if(!s||!guiaDe(s)||s.guia)return;R('sol/'+id+'/guia').set({por:yo(),en:TS(),t:guiaDe(s)}).catch(function(){});};
+  window.pabEncPrep=function(id){
+    var A='abcdefghijklmnopqrstuvwxyz0123456789',u=new Uint8Array(26),e='';crypto.getRandomValues(u);for(var i=0;i<26;i++)e+=A[u[i]%36];
+    R('encT/'+e).set({creado:TS(),por:yo()}).then(function(){return R('sol/'+id+'/enc').set(e);}).then(function(){aviso('Encuesta lista para enviar.');}).catch(falla);
+  };
+  window.pabEncCopia=function(id){var s=ST.sol[id];if(!s||!s.enc)return;var u=encMsg(s,encUrl(s.enc));pabGuiaMarca(id);try{navigator.clipboard.writeText(u).then(function(){aviso('Mensaje copiado.');});}catch(e){prompt('Copie el mensaje:',u);}};
+  function mesLab(m){var n=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],p=m.split('-');return n[+p[1]-1]+' '+p[0];}
+  function encDatos(mes){
+    var rs=Object.keys(ST.encR||{}).map(function(k){return ST.encR[k];}).filter(function(r){return r&&r.p&&(!mes||r.mes===mes);});
+    var enviadas=Object.keys(ST.sol||{}).filter(function(k){var s=ST.sol[k];return s&&s.enc&&ST.encT&&ST.encT[s.enc]&&(!mes||(ST.encT[s.enc].creado&&new Date(ST.encT[s.enc].creado).toLocaleDateString('en-CA',{timeZone:'America/Santiago'}).slice(0,7)===mes));}).length;
+    var prom=ENC_Q.map(function(_,i){var v=rs.map(function(r){return +r.p[i];}).filter(function(x){return x>=1&&x<=5;});return v.length?v.reduce(function(a,b){return a+b;},0)/v.length:null;});
+    var ok=prom.filter(function(x){return x!=null;}),gen=ok.length?ok.reduce(function(a,b){return a+b;},0)/ok.length:null;
+    return {n:rs.length,env:enviadas,prom:prom,gen:gen,com:rs.map(function(r){return r.c;}).filter(Boolean)};
+  }
+  function f1(x){return x==null?'–':(Math.round(x*10)/10).toFixed(1).replace('.',',');}
+  window.pabEnc=function(mes){
+    var meses={};Object.keys(ST.encR||{}).forEach(function(k){var r=ST.encR[k];if(r&&r.mes)meses[r.mes]=1;});
+    var hoy=new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiago'}).slice(0,7);meses[hoy]=1;
+    var ls=Object.keys(meses).sort().reverse();mes=(typeof mes==='string'&&meses[mes])?mes:ls[0];
+    var d=encDatos(mes),poco=d.n<5;
+    var body='<div style="font-weight:800;margin-bottom:6px">Satisfacción de pacientes</div><select id="encMes" style="'+inp+'" onchange="pabEnc(this.value)">'+ls.map(function(m){return '<option value="'+m+'"'+(m===mes?' selected':'')+'>'+mesLab(m)+'</option>';}).join('')+'</select>'+
+      '<div style="font-size:13px;margin:8px 0">Respuestas: <b>'+d.n+'</b> de '+d.env+' enviadas</div>';
+    if(!d.n)body+='<div style="font-size:12px;color:#94a3b8">Aún no hay respuestas este mes.</div>';
+    else if(poco)body+='<div style="font-size:12px;color:#fcd34d">Hay '+d.n+' respuesta(s). Para cuidar el anonimato, el detalle se muestra desde las 5 respuestas.</div>';
+    else{
+      body+='<div style="display:flex;gap:8px;margin-bottom:8px"><div style="flex:1;background:#0f1a30;border-radius:8px;padding:8px"><div style="font-size:11px;color:#94a3b8">Promedio general</div><div style="font-size:20px;font-weight:800">'+f1(d.gen)+'</div></div><div style="flex:1;background:#0f1a30;border-radius:8px;padding:8px"><div style="font-size:11px;color:#94a3b8">Recomienda</div><div style="font-size:20px;font-weight:800">'+f1(d.prom[6])+'</div></div></div>';
+      ENC_Q.forEach(function(q,i){var v=d.prom[i],col=v>=4?'#34d399':'#fbbf24';body+='<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid rgba(148,163,184,.15);font-size:12px"><span style="flex:1.5">'+q+'</span><b style="width:34px;text-align:right">'+f1(v)+'</b><div style="flex:1;height:8px;background:#0f1a30;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+Math.round((v||0)/5*100)+'%;background:'+col+'"></div></div></div>';});
+      if(d.com.length)body+='<div style="font-size:12px;color:#94a3b8;margin:10px 0 2px">Comentarios, sin nombres</div>'+d.com.map(function(c){return '<div style="font-size:12px;border-top:1px solid rgba(148,163,184,.15);padding:6px 0">'+E(c)+'</div>';}).join('');
+      body+='<div style="font-size:11px;color:#94a3b8;margin-top:6px">Verde: 4,0 o más (80%). Ámbar: bajo 4,0.</div>';
+    }
+    body+='<div style="margin-top:10px">'+(d.n>=5?'<button style="'+btnP+'" onclick="pabEncPDF(\''+mes+'\')">Descargar resumen en PDF</button>':'')+'<button style="'+btn+'" onclick="pabCierraModal()">Cerrar</button></div>';
+    modal(body);
+  };
+  window.pabEncPDF=function(mes){
+    var J=(window.jspdf&&window.jspdf.jsPDF)||window.jsPDF;if(!J){aviso('No se pudo cargar el generador de PDF.',true);return;}
+    var d=encDatos(mes);if(d.n<5)return;
+    var doc=new J({unit:'pt',format:'letter'}),W=612,M=54,y=54;
+    var tx=function(x,a,b,o){doc.text(String(x),a,b,o);};
+    doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(15,60,90);tx('Centro de Salud USS - Valdivia',M,y);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);tx('Pabellón de cirugía menor',W-M,y,{align:'right'});y+=30;
+    doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(30,30,30);tx('Satisfacción de pacientes',M,y);y+=18;
+    doc.setFont('helvetica','normal');doc.setFontSize(10.5);tx(mesLab(mes)+'  ·  Respuestas: '+d.n+' de '+d.env+' enviadas  ·  Promedio general: '+f1(d.gen)+' de 5',M,y);y+=24;
+    ENC_Q.forEach(function(q,i){var v=d.prom[i];doc.setFontSize(10.5);doc.setTextColor(30,30,30);tx(q,M,y);tx(f1(v),M+215,y,{align:'right'});doc.setFillColor(226,232,240);doc.rect(M+235,y-8,200,8,'F');if(v>=4)doc.setFillColor(5,150,105);else doc.setFillColor(217,119,6);doc.rect(M+235,y-8,200*(v/5),8,'F');y+=22;});
+    doc.setFontSize(8.5);doc.setTextColor(100,110,120);tx('Verde: 4,0 o más (meta 80%). Ámbar: bajo 4,0. Encuesta anónima; escala de 1 a 5.',M,y);y+=24;
+    if(d.com.length){doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(30,30,30);tx('Comentarios (sin nombres)',M,y);y+=16;doc.setFont('helvetica','normal');doc.setFontSize(10);
+      d.com.forEach(function(c){doc.splitTextToSize('• '+c,W-2*M).forEach(function(l){if(y>650){doc.addPage();y=60;}tx(l,M,y);y+=13;});y+=3;});}
+    if(y>640){doc.addPage();y=70;}y=Math.max(y+30,690);var cx=W/2;
+    try{if(typeof firmaJefe!=='undefined'&&firmaJefe&&firmaJefe.img)doc.addImage(firmaJefe.img,'PNG',cx-150,y-52,140,48);}catch(er){}
+    try{if(typeof LM_TIMBRE!=='undefined')doc.addImage(LM_TIMBRE,'PNG',cx+10,y-56,100,46);}catch(er){}
+    doc.setDrawColor(30,30,30);doc.line(cx-110,y,cx+110,y);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(30,30,30);tx('Patricio Baeza Aguilar',cx,y+14,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(10);tx('Director Técnico',cx,y+27,{align:'center'});
+    doc.save('Encuesta_satisfaccion_'+mes+'.pdf');
+  };
   window.pabPDFRepro=function(){
     var c=ST.caso,rp=c&&c.repro;if(!rp)return;
     var J=(window.jspdf&&window.jspdf.jsPDF)||window.jsPDF;if(!J){aviso('No se pudo cargar el generador de PDF.',true);return;}
@@ -31444,7 +31507,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function vistaSol(){
     var L=solLista(),f=ST.solF||'pend';
     var G={pend:L.filter(function(s){return s.estado==='PENDIENTE';}),apro:L.filter(function(s){return s.estado==='APROBADA';}),cer:L.filter(function(s){return ['PENDIENTE','APROBADA'].indexOf(s.estado)<0;})};
-    var h='<div style="margin:6px 0"><button style="'+bX('#334155')+'" onclick="pabExcPanel()">Códigos de excepción</button><button style="'+bX('#334155')+'" onclick="pabQR()">QR para pegar en el pabellón</button><button style="'+btn+';background:#334155" onclick="pabCierres()">Cerrar días o pabellones</button><button style="'+btn+';background:#334155" onclick="pabParams()">Parámetros clínicos</button></div>';
+    var h='<div style="margin:6px 0"><button style="'+bX('#334155')+'" onclick="pabExcPanel()">Códigos de excepción</button><button style="'+bX('#334155')+'" onclick="pabQR()">QR para pegar en el pabellón</button><button style="'+btn+';background:#334155" onclick="pabCierres()">Cerrar días o pabellones</button><button style="'+btn+';background:#334155" onclick="pabParams()">Parámetros clínicos</button><button style="'+btn+';background:#334155" onclick="pabEnc()">Encuesta</button></div>';
     h+='<div style="margin:6px 0">'+[['pend','Por aprobar'],['apro','Aprobadas'],['cer','Cerradas']].map(function(t){return '<button style="'+bX(f===t[0]?'#0891b2':'')+'" onclick="pabSolF(\''+t[0]+'\')">'+t[1]+' · '+G[t[0]].length+'</button>';}).join('')+'</div>';
     var lista=G[f].sort(function(a,b){var x=a.fecha+a.hora,y=b.fecha+b.hora;return f==='cer'?(x<y?1:-1):(x<y?-1:1);});
     if(!lista.length)h+='<div style="'+card+';color:#94a3b8">'+(f==='pend'?'No hay solicitudes por aprobar.':f==='apro'?'No hay solicitudes aprobadas.':'No hay solicitudes cerradas.')+'</div>';
@@ -31484,6 +31547,12 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     if(nv2(s)&&(s.estado==='APROBADA'||s.exm)){var exk=s.exm?Object.keys(s.exm).sort():[];
       h+='<div style="'+card+'"><div style="font-size:12px;font-weight:800;color:#7dd3fc;margin-bottom:4px">Exámenes subidos por el estudiante</div>'+(exk.length?exk.map(function(k){var e=s.exm[k];return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid rgba(255,255,255,.08)"><div style="flex:1;min-width:140px;font-size:13px">'+E(e.n)+'<div style="font-size:11px;color:#94a3b8">'+(e.sz?Math.round(e.sz/1024)+' KB · ':'')+E(e.estado==='OK'?'Revisado':e.estado==='REVISAR'?'Devuelto: '+(e.nota||''):'Por revisar')+'</div></div><button style="'+btn+'" onclick="pabExmAbrir(\''+id+'\',\''+k+'\')">Abrir</button><button style="'+btn+';background:#065f46" onclick="pabExmOk(\''+id+'\',\''+k+'\')">Revisado</button><button style="'+btn+';background:#92400e" onclick="pabExmDev(\''+id+'\',\''+k+'\')">Devolver</button></div>';}).join(''):'<div style="font-size:12px;color:#94a3b8">Aún no sube archivos.</div>')+'<div style="font-size:11px;color:#94a3b8;margin-top:6px">Compare con los valores escritos en la ficha. Al marcar «ejecutada» los archivos se borran.</div></div>';}
     if(s.cons){var cr=consRemoto(s);h+='<div style="'+card+'"><div style="font-size:12px;font-weight:800;color:#7dd3fc;margin-bottom:4px">Consentimiento firmado a distancia</div>'+[['Paciente',cr.pac],[s.docente?'Docente':'Profesional',cr.doc]].map(function(x){return '<div style="display:flex;gap:8px;align-items:center;padding:4px 0"><div style="flex:1;font-size:13px">'+x[0]+'</div>'+(x[1]?chip(x[1].dec==='ACEPTA'?'Firmó':'No acepta',x[1].dec==='ACEPTA'?'g':'r')+'<img alt="firma" src="'+E(x[1].img)+'" style="height:34px;background:#f8fafc;border-radius:6px">':chip('Pendiente','a'))+'</div>';}).join('')+((!s.docente&&!cr.doc&&ST.cons&&ST.cons[s.cons.doc]&&!ST.cons[s.cons.doc].pr)?'<div style="font-size:11px;color:#fcd34d;margin-top:6px">El enlace del profesional se generó antes de la corrección y no le permite firmar.</div><button style="'+btn+';margin-top:4px" onclick="pabConsDocFix(\''+id+'\')">Rehacer enlace del profesional</button>':'')+(cr.pac?'<button style="'+btn+';margin-top:6px" onclick="pabPDFConsent(\''+id+'\')">Descargar PDF del consentimiento'+(s.consPdf?' (ya descargado)':'')+'</button>':'')+'<div style="font-size:11px;color:#94a3b8;margin-top:4px">'+(cr.ok?'Ambos firmaron: la casilla de consentimiento queda marcada. Confirme la identidad del paciente al ingreso.':'Cuando ambos firmen, la casilla se marca sola.')+'</div></div>';}
+    if(s.estado==='EJECUTADA'){var et=s.enc,ev=et&&ST.encT&&ST.encT[et],eu=encUrl(et),gk=guiaDe(s),mm=(ev&&ev.usado&&gk)?'Estimado/a: gracias por confiar en el Centro de Salud USS - Valdivia. Le enviamos la guía con los cuidados que debe seguir después de su procedimiento: '+guiaUrl(gk)+' . Ante cualquier duda, comuníquese con nosotros.':encMsg(s,eu),gsel='<select onchange="pabGuiaTipo(\''+id+'\',this.value)" style="width:auto;display:inline-block;margin:0 0 0 4px;background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:4px 8px;font-family:inherit;font-size:12px">'+[['exo','Exodoncia'],['imp','Implante dental'],['no','Sin guía']].map(function(o){return '<option value="'+o[0]+'"'+((gk||'no')===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';
+      h+='<div style="'+card+'"><div style="font-size:12px;font-weight:800;color:#7dd3fc;margin-bottom:6px">Después de la cirugía</div>'+
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0"><div style="flex:1;min-width:140px;font-size:13px">Guía de cuidados:'+gsel+'</div>'+(gk?(s.guia?chip('Enviada','g'):chip('Por enviar','a')):chip('No aplica','n'))+'</div>'+
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;border-top:1px solid rgba(255,255,255,.08)"><div style="flex:1;min-width:140px;font-size:13px">Encuesta de satisfacción</div>'+(ev&&ev.usado?chip('Respondida','g'):et?chip('Pendiente','a'):chip('Sin preparar','n'))+'</div>'+
+        (!et?'<div style="font-size:12px;color:#94a3b8;margin:6px 0">La encuesta es anónima: el enlace no lleva datos del paciente.</div><button style="'+btnP+'" onclick="pabEncPrep(\''+id+'\')">Preparar envío</button>':
+        (ev&&ev.usado&&s.guia?'<div style="font-size:12px;color:#94a3b8;margin-top:4px">Por anonimato no se muestra lo que respondió.</div>':'<div style="margin-top:6px"><a style="'+btn+';text-decoration:none;display:inline-block" target="_blank" rel="noopener" onclick="pabGuiaMarca(\''+id+'\')" href="https://wa.me/?text='+encodeURIComponent(mm)+'">WhatsApp</a><a style="'+btn+';text-decoration:none;display:inline-block" onclick="pabGuiaMarca(\''+id+'\')" href="mailto:?subject='+encodeURIComponent((gk?'Cuidados después de su procedimiento y su opinión':'Su opinión sobre su atención')+' · Centro de Salud USS - Valdivia')+'&body='+encodeURIComponent(mm)+'">Correo</a><button style="'+btn+'" onclick="pabEncCopia(\''+id+'\')">Copiar mensaje</button></div>'))+'</div>';}
     /* acciones por estado */
     if(pe){
       h+='<div style="'+card+'"><div style="font-size:12px;font-weight:800;color:#7dd3fc">Aprobación</div><label style="'+lab+'">Pabellón asignado</label>'+selH('sPab',[['1','Pabellón N° 1'],['2','Pabellón N° 2']],a.pabellon,'Elegir…')+
@@ -31511,6 +31580,8 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     o.innerHTML=h;if(keep&&$('mTxt'))$('mTxt').value=keep;
   }
   function falla(e){aviso('No se pudo guardar: '+(e&&e.message||e),true);}
+  (function(){if(document.getElementById('pabMdCss'))return;var st=document.createElement('style');st.id='pabMdCss';
+    st.textContent='body.gx-light #pabMd{color:#102a43!important}body.gx-light #pabMd [style*="color:#94a3b8"],body.gx-light #pabMd [style*="color: #94a3b8"]{color:#486581!important}body.gx-light #pabMd [style*="color:#7dd3fc"]{color:#0b6e8a!important}body.gx-light #pabMd [style*="color:#fcd34d"]{color:#92400e!important}body.gx-light #pabMd [style*="color:#fca5a5"]{color:#b91c1c!important}body.gx-light #pabMd [style*="color:#cbd5e1"]{color:#334e68!important}';document.head.appendChild(st);})();
   function modal(html){cierraModal();var m=document.createElement('div');m.id='pabMd';m.style.cssText='position:fixed;inset:0;z-index:9700;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px;color:#e5e7eb;font-family:inherit;font-size:14px';m.innerHTML='<div style="background:#16233d;border-radius:14px;padding:16px;max-width:440px;width:100%;max-height:90vh;overflow:auto">'+html+'</div>';document.body.appendChild(m);return m;}
   function cierraModal(){var m=$('pabMd');if(m)m.remove();}
   window.pabCierraModal=cierraModal;
