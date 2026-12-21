@@ -444,17 +444,17 @@ function consHtml(s){
     var v=CS[c],f=v&&v.firma,chip=f?(f.dec==='ACEPTA'?'<span class="chip cg">Firmó</span>':'<span class="chip cr">No acepta</span>'):'<span class="chip ca">Pendiente</span>';
     var url=consLink(c),msg=rol==='pac'?'Estimado/a '+nom+': el Centro de Salud USS - Valdivia le solicita revisar y firmar su consentimiento informado para su cirugía del '+fLab(s.fecha)+'. Puede hacerlo desde su celular en este enlace: '+url+'. Si tiene dudas, consúltelas con su profesional tratante.':'Estimado/a '+nom+': le solicitamos revisar y firmar la declaración del profesional del consentimiento informado de la cirugía del '+fLab(s.fecha)+'. Puede hacerlo aquí: '+url+'. Muchas gracias.';
     var wa='https://wa.me/?text='+encodeURIComponent(msg),ml='mailto:?subject='+encodeURIComponent('Consentimiento informado · '+fLab(s.fecha))+'&body='+encodeURIComponent(msg);
-    return '<div class="ck"><div style="flex:1"><div>'+(rol==='pac'?'Paciente':'Docente')+' · '+E(nom)+'</div>'+(f?'<div class="s">'+E(f.dec==='ACEPTA'?'Firmado':'Registró que no acepta')+'</div>':'<div style="margin-top:6px"><a class="btn" target="_blank" rel="noopener" href="'+E(wa)+'">WhatsApp</a><a class="btn" href="'+E(ml)+'">Correo</a><button class="btn" data-cp="'+E(url)+'">Copiar enlace</button></div>')+'</div>'+chip+'</div>';
+    return '<div class="ck"><div style="flex:1"><div>'+(rol==='pac'?'Paciente':((s.docente&&s.docente.correo)?'Docente':'Profesional (usted)'))+' · '+E(nom)+'</div>'+(f?'<div class="s">'+E(f.dec==='ACEPTA'?'Firmado':'Registró que no acepta')+'</div>':'<div style="margin-top:6px"><a class="btn" target="_blank" rel="noopener" href="'+E(wa)+'">WhatsApp</a><a class="btn" href="'+E(ml)+'">Correo</a><button class="btn" data-cp="'+E(url)+'">Copiar enlace</button></div>')+'</div>'+chip+'</div>';
   };
-  h+=fila('pac',(fi.paciente&&fi.paciente.nombre)||'su paciente',s.cons.pac)+fila('doc',(s.docente&&s.docente.nombre)||'su docente',s.cons.doc);
+  h+=fila('pac',(fi.paciente&&fi.paciente.nombre)||'su paciente',s.cons.pac)+fila('doc',(s.docente&&s.docente.nombre)||s.nombre||'usted',s.cons.doc);
   return h+'<div class="s" style="margin-top:8px">Cuando ambos firmen, el equipo lo verá marcado. El día de la cirugía se confirma la identidad del paciente.</div></div>';
 }
 function creaCons(tok,s){
   var fi=s.ficha,b=$('bCons');b.disabled=true;
-  var cp=tokC(),cd=tokC(),dn=(s.docente&&s.docente.nombre)||'';
-  Promise.all([sha(idTxt('pac',cp,fi.paciente.rut,fi.paciente.fnac)),sha(idTxt('doc',cd,s.docente&&s.docente.correo))]).then(function(h){
+  var cp=tokC(),cd=tokC(),prv=!(s.docente&&s.docente.correo),prof=prv?{nombre:s.nombre,correo:s.correo}:s.docente,dn=(prof&&prof.nombre)||'';
+  Promise.all([sha(idTxt('pac',cp,fi.paciente.rut,fi.paciente.fnac)),sha(idTxt('doc',cd,prof&&prof.correo))]).then(function(h){
     var base0={ver:'v1',creado:TS(),pn:fi.paciente.nombre,proc:cxNom(s.cx&&s.cx.tipo)+(s.cx&&s.cx.txt?' · '+s.cx.txt:''),dn:dn,fecha:s.fecha};
-    var a=Object.assign({rol:'pac',hv:h[0]},base0),d=Object.assign({rol:'doc',hv:h[1]},base0);
+    var a=Object.assign({rol:'pac',hv:h[0]},base0),d=Object.assign({rol:'doc',hv:h[1]},base0);if(prv)d.pr=1;
     return db().ref('pab/cons/'+cp).set(a).then(function(){return db().ref('pab/cons/'+cd).set(d);}).then(function(){return db().ref('pab/sol/'+tok+'/cons').set({pac:cp,doc:cd});});
   }).catch(function(){b.disabled=false;$('cM').innerHTML='<div class="msg err">No pudimos preparar los enlaces. Intente de nuevo.</div>';});
 }
@@ -483,7 +483,7 @@ function firmar(c){
     if(v.firma){app.innerHTML=top()+'<h1>Gracias</h1><div class="msg okm">Este consentimiento ya quedó registrado'+(v.firma.dec==='ACEPTA'?'':' (usted indicó que no acepta)')+'. No necesita hacer nada más.</div>';return;}
     var pac=v.rol==='pac';
     app.innerHTML=top()+'<h1>'+(pac?'Consentimiento informado':'Declaración del profesional')+'</h1><p class="sub">Centro de Salud USS - Valdivia</p>'+
-      '<div class="card" id="cId"><h2>1. Confirme su identidad</h2>'+(pac?'<label>RUT del paciente</label><input id="iR" placeholder="12.345.678-5"><label>Fecha de nacimiento</label><input id="iF" type="date">':'<label>Correo con el que fue registrado como docente</label><input id="iC" type="email" inputmode="email">')+'<button class="btn p w" id="bId" style="margin-top:10px">Continuar</button><div id="iM"></div></div>';
+      '<div class="card" id="cId"><h2>1. Confirme su identidad</h2>'+(pac?'<label>RUT del paciente</label><input id="iR" placeholder="12.345.678-5"><label>Fecha de nacimiento</label><input id="iF" type="date">':'<label>'+(v.pr?'Correo con el que hizo la solicitud':'Correo con el que fue registrado como docente')+'</label><input id="iC" type="email" inputmode="email">')+'<button class="btn p w" id="bId" style="margin-top:10px">Continuar</button><div id="iM"></div></div>';
     $('bId').onclick=function(){
       var a=pac?$('iR').value:$('iC').value,b2=pac?$('iF').value:'';
       sha(idTxt(v.rol,c,a,b2)).then(function(h){
