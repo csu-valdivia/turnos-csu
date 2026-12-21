@@ -72,7 +72,7 @@ function db(){if(!DB){try{firebase.app();}catch(e){firebase.initializeApp(CFG);}
 function E(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function $(i){return document.getElementById(i);}
 function TS(){return (window.firebase&&firebase.database&&firebase.database.ServerValue&&firebase.database.ServerValue.TIMESTAMP)||{'.sv':'timestamp'};}
-var HOY_MIN=60;
+var HOY_MIN=0;
 function ahoraMin(){var p=new Date().toLocaleTimeString('en-GB',{timeZone:'America/Santiago',hour12:false}).split(':');return (+p[0])*60+(+p[1]);}
 function minHoy(){return ahoraMin()+HOY_MIN;}
 function hoyIso(){return new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiago'});}
@@ -152,7 +152,7 @@ function pintaBloques(){
   q('[data-m]',function(b){var m=+b.dataset.m,d=SEL.d;while(d>30&&!libreRango(SEL.f,m,d))d-=30;SEL.h=m;SEL.d=d;pintaBloques();});
   q('[data-d]',function(b){SEL.d=+b.dataset.d;pintaBloques();});
 }
-function textoVent(){return VENT_TXT[TIPO]+(EXC?' Con su código de excepción puede elegir fechas más adelante o este mismo día, con al menos 1 hora de anticipación.':' Se puede solicitar con hasta 7 días de anticipación.');}
+function textoVent(){return VENT_TXT[TIPO]+(EXC?' Con su código de excepción puede elegir fechas más adelante o este mismo día (horas que aún no han comenzado).':' Se puede solicitar con hasta 7 días de anticipación.');}
 function cambiaTipo(){SEL={f:'',h:-1,d:60};SEMI=0;if($('vtxt'))$('vtxt').textContent=textoVent();if($('bDoc'))$('bDoc').style.display=TIPO==='Privado'?'none':'';pintaBloques();}
 /* ---------- antecedentes ---------- */
 function antHtml(){
@@ -207,7 +207,7 @@ function validarExc(){
     var v=s.val();
     if(!v){EXC=null;m.innerHTML='<div class="msg err">No encontramos ese código. Revíselo o consulte con el equipo.</div>';}
     else if(v.usado){EXC=null;m.innerHTML='<div class="msg err">Ese código ya fue usado.</div>';}
-    else{EXC={code:c};m.innerHTML='<div class="msg okm">Código válido. Ya puede elegir fechas más adelante o para hoy (con al menos 1 hora de anticipación).</div>';}
+    else{EXC={code:c};m.innerHTML='<div class="msg okm">Código válido. Ya puede elegir fechas más adelante o para hoy (horas que aún no han comenzado).</div>';}
     cambiaTipo();
   }).catch(function(){m.innerHTML='<div class="msg err">No pudimos revisar el código. Intente de nuevo.</div>';});
 }
@@ -225,7 +225,7 @@ function enviar(){
   var ant=antSel(),ai=antInfo(ant);
   if(ai.bloq.length){antMsg();$('antM').scrollIntoView({block:'center'});return falla('Revise los antecedentes de su paciente: hay una situación que impide agendar por ahora.');}
   var v=ventana(TIPO,fecha);if(!v||SEL.h<v[0]||SEL.h+dur>v[1])return falla('Esa hora no está dentro del horario de su tipo de solicitud.');
-  var maxF=addDias(hoyIso(),EXC?90:7);if(fecha<hoyIso()||fecha>maxF||(fecha===hoyIso()&&(!EXC||SEL.h<minHoy())))return falla(fecha===hoyIso()&&EXC?'Para hoy debe elegir una hora con al menos 1 hora de anticipación.':'La fecha está fuera del plazo. Si es muy necesario, pida un código de excepción al equipo.');
+  var maxF=addDias(hoyIso(),EXC?90:7);if(fecha<hoyIso()||fecha>maxF||(fecha===hoyIso()&&(!EXC||SEL.h<minHoy())))return falla(fecha===hoyIso()&&EXC?'Para hoy debe elegir una hora que aún no haya comenzado.':'La fecha está fuera del plazo. Si es muy necesario, pida un código de excepción al equipo.');
   var b=$('bEnv');b.disabled=true;b.textContent='Enviando…';
   var libera=function(){b.disabled=false;b.textContent='Enviar solicitud';};
   cargaDisp().then(function(){
