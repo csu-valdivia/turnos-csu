@@ -533,6 +533,30 @@ function docente(tok){
   }).catch(function(){app.innerHTML=top()+'<div class="msg err">No pudimos abrir la solicitud. Revise su conexión.</div>';});
 }
 
+/* ---------- encuesta de satisfacción (anónima) ---------- */
+var QE=['La información que recibió antes de su cirugía fue clara.','El trato y la amabilidad del equipo fueron buenos.','Sintió cercanía y acompañamiento del equipo de enfermería.','El pabellón estaba limpio y era cómodo.','Fue atendido/a a la hora acordada.','Las indicaciones para después de la cirugía fueron claras.','Recomendaría el centro a otras personas.'];
+function encuesta(et){
+  app.innerHTML=top()+'<div class="card"><div class="s">Cargando…</div></div>';
+  var fin=function(t,m){app.innerHTML=top()+'<h1>'+t+'</h1><div class="card"><div class="s" style="font-size:15px;line-height:1.5">'+m+'</div></div>';};
+  db().ref('pab/encT/'+et).once('value').then(function(sn){
+    var v=sn.val();
+    if(!v)return fin('Enlace no válido','No pudimos abrir esta encuesta. Revise que el enlace esté completo.');
+    if(v.usado)return fin('Muchas gracias','Ya recibimos su opinión. Nos ayuda a seguir mejorando la atención.');
+    var R={};
+    var h=top()+'<h1>Su opinión nos ayuda</h1><p class="sub">Centro de Salud USS - Valdivia. Son 7 preguntas breves y es anónima. 1 es lo más bajo y 5 lo más alto.</p><div class="card">';
+    QE.forEach(function(q,i){h+='<div style="padding:10px 0;'+(i?'border-top:1px solid rgba(148,163,184,.2)':'')+'"><div style="font-size:14px;line-height:1.4;margin-bottom:7px">'+(i+1)+'. '+E(q)+'</div><div style="display:flex;gap:6px" data-q="'+i+'">'+[1,2,3,4,5].map(function(n){return '<button class="btn" style="flex:1;margin:0" data-n="'+n+'">'+n+'</button>';}).join('')+'</div></div>';});
+    h+='<label>Comentario (opcional)</label><textarea id="eC" rows="3" maxlength="500" placeholder="Si desea, cuéntenos algo más. Por favor no escriba su nombre."></textarea><button class="btn p w" id="bE" style="margin-top:10px">Enviar mi opinión</button><div id="eM"></div></div>';
+    app.innerHTML=h;
+    [].forEach.call(app.querySelectorAll('[data-q]'),function(g){g.onclick=function(e){var b=e.target.closest?e.target.closest('[data-n]'):null;if(!b)return;var i=+g.getAttribute('data-q');R[i]=+b.getAttribute('data-n');[].forEach.call(g.querySelectorAll('[data-n]'),function(x){x.className=(x===b)?'btn p':'btn';});};});
+    $('bE').onclick=function(){
+      for(var i=0;i<7;i++)if(!R[i]){$('eM').innerHTML='<div class="msg err">Falta responder la pregunta '+(i+1)+'.</div>';return;}
+      var bt=$('bE');bt.disabled=true;
+      var mes=new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiago'}).slice(0,7),rid=token(),c=($('eC').value||'').trim().slice(0,500);
+      var o={p:[R[0],R[1],R[2],R[3],R[4],R[5],R[6]],mes:mes,ver:'v1'};if(c)o.c=c;
+      db().ref('pab/encR/'+rid).set(o).then(function(){return db().ref('pab/encT/'+et+'/usado').set(true);}).then(function(){fin('Muchas gracias','Recibimos su opinión. Nos ayuda a seguir mejorando la atención.');}).catch(function(){bt.disabled=false;$('eM').innerHTML='<div class="msg err">No pudimos enviar su opinión. Revise su conexión e intente de nuevo.</div>';});
+    };
+  }).catch(function(){fin('No pudimos abrir la encuesta','Revise su conexión e intente de nuevo.');});
+}
 /* ---------- ruteo ---------- */
 function ruta(){
   var q=new URLSearchParams(location.search);
@@ -540,6 +564,7 @@ function ruta(){
     if(q.get('s'))seguimiento(q.get('s'));
     else if(q.get('d'))docente(q.get('d'));
     else if(q.get('c'))firmar(q.get('c'));
+    else if(q.get('e'))encuesta(q.get('e'));
     else home();
   }catch(e){app.innerHTML='<div class="card"><div class="msg err">No se pudo abrir la página. Recárguela. ('+E(e.message)+')</div></div>';}
 }
