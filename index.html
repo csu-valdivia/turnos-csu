@@ -26320,7 +26320,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.100 · 22-dic 10:05';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.101 · 22-dic 15:30';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -31485,7 +31485,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       }).catch(function(e){var o2=ov();o2.innerHTML=cab('🏥 Pabellón')+'<div style="'+card+'">'+(e&&e.message==='cancelado'?'Acceso cancelado.':'No se pudo conectar: '+E(e&&e.message||e))+'</div>';});
     }).catch(function(){});
   };
-  function estadoCI(c){var ci=c&&c.ci;if(!ci)return {t:'Consentimiento: pendiente',c:'a'};if(ci.estado==='REVOCADO')return {t:'Consentimiento: REVOCADO',c:'r'};if(ci.estado==='NO_ACEPTA')return {t:'NO ACEPTA',c:'r'};return {t:'Consentimiento firmado',c:'g'};}
+  function estadoCI(c){var ci=c&&c.ci;if(!ci)return {t:'Consentimiento: pendiente',c:'a'};if(ci.estado==='REVOCADO')return {t:'Consentimiento: REVOCADO',c:'r'};if(ci.estado==='NO_ACEPTA')return {t:'NO ACEPTA',c:'r'};if(ci.via==='PAPEL')return {t:'Consentimiento en papel',c:'g'};return {t:'Consentimiento firmado',c:'g'};}
   function etapa(c){
     if(c.estado==='ANULADO')return {t:'ANULADO',c:'r'};
     if(c.estado==='REPROGRAMADA')return {t:'Reprogramada',c:'n'};
@@ -31635,6 +31635,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     if(keep!==false)guardarBorrador();
     var d=c.datos||{},et=etapa(c);
     var h=cab(E(c.codigo)+' · '+E(d.cirugia||''),'pabVolver()')+'<div style="color:#94a3b8;font-size:12px;margin-bottom:2px">'+E((d.paciente&&d.paciente.nombre)||'')+' · '+E(dmy(d.fecha))+(d.pabellon?' · Pabellón N° '+E(d.pabellon):'')+' · '+chip(et.t,et.c)+'</div>'+tabs();
+    h+='<div style="margin:8px 0 4px"><button style="'+btn+'" onclick="pabInformeSmile()">Informe para SMILE (PDF)</button></div>';
     if(ST.tab==='datos')h+=tabDatos(c);else if(ST.tab==='ing')h+=tabIng(c);else if(ST.tab==='ci')h+=tabCI(c);else if(ST.tab==='pe')h+=tabPE(c);else if(ST.tab==='pp')h+=tabPP(c);else if(ST.tab==='cx')h+=tabCx(c);else if(ST.tab==='alta')h+=tabAlta(c);else if(ST.tab==='repro')h+=tabRepro(c);
     o.innerHTML=h;restaurarBorrador();
     if(ST.tab==='ci'&&!c.ci)iniciarPads(['fPac','fDoc','fTest']);
@@ -31654,7 +31655,8 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
 
   /* ---------- consentimiento ---------- */
   function textoHtml(v){var t=TEXTOS[v]||TEXTOS[TEXTO_ACTUAL];return '<div style="background:#0b1220;border:1px solid #334155;border-radius:10px;padding:10px;font-size:12.5px;line-height:1.5;max-height:240px;overflow:auto">'+t.parrafos.map(function(p){return '<p style="margin:0 0 8px">'+E(p)+'</p>';}).join('')+'</div>';}
-  function tabCI(c){
+  function tabCI(c){if(c.ci&&c.ci.via==='PAPEL')return vistaCIpapel(c);var h0=tabCI0(c);return c.ci?h0:h0+cardCIpapel(c);}
+  function tabCI0(c){
     var d=c.datos||{},p=d.paciente||{},ci=c.ci,ed=edadDe(p.fnac);
     if(ci)return vistaCI(c);
     var menor=ed!=null&&ed<18;
@@ -31915,7 +31917,8 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
 
   /* ---------- cirugía ---------- */
   function puedeCx(c){var e=ingEstado(c);return e.apto||(e.decision&&e.decision.tipo==='AUTORIZA');}
-  function tabCx(c){
+  function tabCx(c){return tabCx0(c)+(c.cx&&c.cx.inicio?cardProto(c):'');}
+  function tabCx0(c){
     var d=c.datos||{},dm=d.dm==='SI',cx=c.cx||{},v=vigilancia(c),h=cardRiesgo(c);
     if(!puedeCx(c))return h+fueraDeCaso('Primero se registra el control de ingreso, y debe cumplir los criterios del protocolo (pestaña Ingreso).');
     if(!cx.inicio){
@@ -31995,6 +31998,103 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     if(dec==='Se da de alta con autorización del docente'&&doc.length<4)return aviso('Escriba el nombre del docente que autoriza.',true);
     v.estadoPac=$('al_est').value.trim();v.despide=$('al_des').value.trim()||yo();if(dec)v.decision=dec;if(doc)v.docente=doc;
     R('casos/'+ST.id+'/alta').set(v).then(function(){return evento(ST.id,'ALTA',v.s+'/'+v.d+' FC '+v.fc+' SAT '+v.spo2+(dec?' · '+dec:''));}).then(function(){ST.draft={};aviso('Control de alta guardado.');pintarCaso(false);}).catch(function(er){aviso('No se pudo guardar: '+(er&&er.message||er),true);});
+  };
+
+
+  /* ---------- documentos en papel e informe para SMILE ---------- */
+  var DOC_IMG_MAX=320*1024,DOC_PDF_MAX=600*1024,DOC_MAXN=6;
+  function docsDe(c,tipo){var d=(c&&c.docs)||{};return Object.keys(d).map(function(k){var x=d[k];x.id=k;return x;}).filter(function(x){return x.tipo===tipo;}).sort(function(a,b){return (a.en||0)-(b.en||0);});}
+  function kbT(n){return Math.round(n/1024)+' KB';}
+  function comprimeDoc(file){return new Promise(function(ok,no){
+    if(file.type==='application/pdf'){
+      if(file.size>DOC_PDF_MAX){no(new Error('El PDF pesa '+kbT(file.size)+' y el máximo es '+kbT(DOC_PDF_MAX)+'. Saque una foto de cada página.'));return;}
+      var fr=new FileReader();fr.onload=function(){ok({url:fr.result,t:'application/pdf',sz:file.size});};fr.onerror=function(){no(new Error('No se pudo leer el archivo.'));};fr.readAsDataURL(file);return;}
+    if(!/^image\//.test(file.type)){no(new Error('Use una foto (JPG o PNG)'+(file.type?'':' o un PDF')+'.'));return;}
+    var im=new Image(),u=URL.createObjectURL(file);
+    im.onload=function(){
+      var k=Math.min(1,1500/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
+      var g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);
+      var q=.8,url=cv.toDataURL('image/jpeg',q);
+      while(url.length*0.75>DOC_IMG_MAX&&q>.4){q-=.1;url=cv.toDataURL('image/jpeg',q);}
+      if(url.length*0.75>DOC_IMG_MAX){var c2=document.createElement('canvas');c2.width=Math.round(cv.width*.7);c2.height=Math.round(cv.height*.7);var g2=c2.getContext('2d');g2.fillStyle='#fff';g2.fillRect(0,0,c2.width,c2.height);g2.drawImage(cv,0,0,c2.width,c2.height);url=c2.toDataURL('image/jpeg',.6);}
+      ok({url:url,t:'image/jpeg',sz:Math.round(url.length*0.75)});};
+    im.onerror=function(){URL.revokeObjectURL(u);no(new Error('No se pudo abrir la imagen.'));};im.src=u;});}
+  window.pabSubirDoc=function(tipo){
+    var c=ST.caso;if(!c||!ST.id)return;var n=docsDe(c,tipo).length;
+    if(n>=DOC_MAXN){aviso('Máximo '+DOC_MAXN+' archivos en este documento.',true);return;}
+    var inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept=tipo==='po'?'image/*':'image/*,application/pdf';
+    inp.onchange=function(){
+      var fs=[].slice.call(inp.files||[]);if(!fs.length)return;
+      if(n+fs.length>DOC_MAXN){aviso('Puede subir hasta '+DOC_MAXN+' archivos en total.',true);return;}
+      aviso('Subiendo…');var id0=ST.id,seq=Promise.resolve();
+      fs.forEach(function(f){seq=seq.then(function(){return comprimeDoc(f).then(function(r){var did=R('casos/'+id0+'/docs').push().key;
+        return R('cdoc/'+id0+'/'+did).set(r.url).then(function(){return R('casos/'+id0+'/docs/'+did).set({tipo:tipo,n:String(f.name||'archivo').slice(0,80),t:r.t,sz:r.sz,por:yo(),en:TS()});});});});});
+      seq.then(function(){
+        if(tipo==='ci'&&!(ST.caso&&ST.caso.ci))return R('casos/'+id0+'/ci').set({estado:'ACEPTA',via:'PAPEL',textoVersion:'papel',pacEn:TS(),docEn:TS(),por:yo(),doc:{nombre:''},diag:'',proc:''}).then(function(){return evento(id0,'CONSENTIMIENTO_PAPEL','subido');});
+      }).then(function(){aviso('Archivo subido.');setTimeout(function(){if(ST.id===id0&&ST.view==='caso')pintarCaso(false);},500);}).catch(function(e){aviso('No se pudo subir: '+(e&&e.message||e),true);});
+    };
+    inp.click();};
+  window.pabVerDoc=function(did){
+    var w=window.open('','_blank');
+    R('cdoc/'+ST.id+'/'+did).once('value').then(function(s){var u=s.val();if(!u){if(w)w.close();aviso('El archivo ya no está.',true);return;}
+      return fetch(u).then(function(r){return r.blob();}).then(function(b){var url=URL.createObjectURL(b);if(w)w.location=url;else window.open(url,'_blank');});
+    }).catch(function(e){if(w)w.close();aviso('No se pudo abrir: '+(e&&e.message||e),true);});};
+  window.pabQuitarDoc=function(did){
+    var c=ST.caso,x=c&&c.docs&&c.docs[did];if(!x||!confirm('¿Quitar este archivo? No se puede recuperar.'))return;var id0=ST.id;
+    R('cdoc/'+id0+'/'+did).remove().then(function(){return R('casos/'+id0+'/docs/'+did).remove();}).then(function(){
+      var rest=docsDe(ST.caso,'ci').filter(function(y){return y.id!==did;});
+      if(x.tipo==='ci'&&!rest.length&&ST.caso.ci&&ST.caso.ci.via==='PAPEL')return R('casos/'+id0+'/ci').remove();
+    }).then(function(){setTimeout(function(){if(ST.id===id0&&ST.view==='caso')pintarCaso(false);},500);}).catch(function(e){aviso('No se pudo quitar: '+(e&&e.message||e),true);});};
+  function listaDocs(c,tipo){var L=docsDe(c,tipo);return L.map(function(x,i){return '<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13px"><div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(tipo==='po'?'Página '+(i+1)+' · ':'')+E(x.n||'archivo')+' <span style="color:#94a3b8">('+kbT(x.sz||0)+')</span></div><button style="'+btn+'" onclick="pabVerDoc(\''+x.id+'\')">Ver</button><button style="'+btn+'" onclick="pabQuitarDoc(\''+x.id+'\')">Quitar</button></div>';}).join('');}
+  function cardCIpapel(c){return '<div style="'+card+'"><div style="font-size:14px;font-weight:800">¿Se firmó en papel?</div><div style="font-size:12px;color:#94a3b8;margin:2px 0 8px">Si no se pudo firmar en pantalla, suba la foto o el PDF del Anexo 8 firmado. Queda registrado como consentimiento firmado y permite continuar con el caso.</div><button style="'+btnP+'" onclick="pabSubirDoc(\'ci\')">Subir foto o PDF del consentimiento</button></div>';}
+  function vistaCIpapel(c){var ci=c.ci,n=docsDe(c,'ci').length;
+    return '<div style="'+card+'"><div>'+chip('ACEPTADO','g')+chip('firmado en papel','n')+'</div><div style="font-size:12px;color:#94a3b8;margin-top:6px">Archivo subido por '+E(ci.por||'')+' · '+fHora(ci.pacEn)+'</div>'+listaDocs(c,'ci')+(n<DOC_MAXN?'<div style="margin-top:8px"><button style="'+btn+'" onclick="pabSubirDoc(\'ci\')">Agregar otra página</button></div>':'')+'<div style="font-size:12px;color:#94a3b8;margin-top:8px">Este consentimiento va aparte del informe para SMILE: use «Ver» para imprimirlo.</div></div>';}
+  function cardProto(c){var n=docsDe(c,'po').length;return '<div style="'+card+'"><div style="font-size:14px;font-weight:800">Protocolo operatorio (papel)</div><div style="font-size:12px;color:#94a3b8;margin:2px 0 6px">Fotografíe cada página del protocolo llenado a mano. Las fotos se agregan al final del informe para SMILE.</div>'+listaDocs(c,'po')+(n<DOC_MAXN?'<div style="margin-top:8px"><button style="'+btnP+'" onclick="pabSubirDoc(\'po\')">'+(n?'Agregar otra página':'Subir fotos del protocolo')+'</button></div>':'')+'</div>';}
+  function vsTxt(v){return (v.hora||'')+' · PA '+v.s+'/'+v.d+' (PAM '+v.pam+') · FC '+v.fc+' · Sat '+v.spo2+'%'+(v.hgt!=null?' · HGT '+v.hgt:'');}
+  function fIso(f){var m=String(f||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:(f||'');}
+  window.pabInformeSmile=function(){
+    var c=ST.caso,id0=ST.id;if(!c)return;var J=(window.jspdf&&window.jspdf.jsPDF)||window.jsPDF;if(!J){aviso('No se pudo cargar el generador de PDF.',true);return;}
+    var po=docsDe(c,'po').filter(function(x){return /^image\//.test(x.t||'image/jpeg');});
+    aviso('Armando el informe…');
+    Promise.all(po.map(function(x){return R('cdoc/'+id0+'/'+x.id).once('value').then(function(s){return s.val();});})).then(function(imgs){
+      var d=c.datos||{},p=d.paciente||{},e=d.equipo||{},ing=c.ing||{},cx=c.cx||{},al=c.alta,ci=c.ci,dm=d.dm==='SI';
+      var doc=new J({unit:'pt',format:'letter'}),W=612,M=50,y=70;
+      var tx=function(s,a,b,o){doc.text(String(s==null?'':s),a,b,o);};
+      var enc=function(){doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(15,60,90);tx('Centro de Salud USS - Valdivia',M,40);doc.setFont('helvetica','normal');doc.setFontSize(9);tx('Pabellón de cirugía menor',W-M,40,{align:'right'});doc.setDrawColor(200);doc.line(M,48,W-M,48);};
+      var ck=function(h){if(y+h>725){doc.addPage();enc();y=70;}};
+      var tit=function(s){ck(34);y+=8;doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(15,60,90);tx(s,M,y);y+=4;doc.setDrawColor(15,60,90);doc.line(M,y,W-M,y);y+=14;doc.setTextColor(30,30,30);};
+      var ln=function(s,b){doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(10);doc.setTextColor(30,30,30);doc.splitTextToSize(String(s),W-2*M).forEach(function(l){ck(14);tx(l,M,y);y+=13;});};
+      var kv=function(k,v){if(v===''||v==null)return;ln(k+': '+v);};
+      enc();doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(30,30,30);tx('Informe de cirugía en pabellón',M,y);y+=18;
+      doc.setFont('helvetica','normal');doc.setFontSize(10);tx('Caso '+(c.codigo||'')+'  ·  '+fIso(d.fecha),M,y);y+=6;
+      tit('Identificación');kv('Procedimiento',d.cirugia);kv('Pabellón','N° '+(d.pabellon||'—'));kv('Solicita',(d.solicita||'')+(d.solTipo?' ('+d.solTipo+')':''));kv('Anestesia',d.anestesia);kv('Duración estimada',d.durEst?d.durEst+' min':'');kv('N° de presupuesto',d.ppto);
+      tit('Paciente');kv('Nombre',p.nombre);kv('RUT',p.rut?rutPuntos(p.rut):'');var ed=edadDe(p.fnac,null);kv('Edad',ed!=null?ed+' años':'');kv('Diabético',d.dm==='SI'?'Sí'+(d.hba1c?' · HbA1c '+d.hba1c:''):d.dm==='NO'?'No':'');kv('Hipertenso',d.hta==='SI'?'Sí':d.hta==='NO'?'No':'');kv('Clasificación ASA',d.asa);kv('Exámenes preoperatorios',d.exFecha?fIso(d.exFecha):'');
+      var eq=EQ.filter(function(q){return e[q[0]];}).map(function(q){return q[1]+': '+e[q[0]];});
+      if(eq.length){tit('Equipo quirúrgico');eq.forEach(function(l){ln(l);});}
+      tit('Consentimiento informado');
+      if(!ci)ln('Pendiente.');else if(ci.via==='PAPEL')ln('Firmado en papel. Registrado por '+(ci.por||'')+' el '+fHora(ci.pacEn)+'. El documento se entrega aparte.');
+      else{ln((ci.estado==='ACEPTA'?'Aceptado':ci.estado==='REVOCADO'?'Revocado':'No aceptado')+' · firmado en pantalla el '+fHora(ci.pacEn)+(ci.doc&&ci.doc.nombre?' · profesional: '+ci.doc.nombre:''));if(ci.huella)ln('Huella del documento: '+huellaTxt(ci.huella));}
+      var pe=c.pausaE;tit('Pausa de seguridad · check list de equipamiento');
+      if(!pe)ln('No registrada.');else{var no=[];CHECK_ENTRADA.forEach(function(t,i){var r=(pe.items||[])[i];if(r!=='SI')no.push(t+': '+(r==='NO'?'No':'N/A'));});ln(CHECK_ENTRADA.length-no.length+' de '+CHECK_ENTRADA.length+' criterios cumplidos.');no.forEach(function(l){ln('• '+l);});if(pe.obs)ln('Observaciones: '+pe.obs);ln('Responsable: '+(pe.resp||'')+' · '+fHora(pe.en));}
+      var tm=ing.tomas||{},tk=Object.keys(tm).sort();tit('Control de ingreso');
+      if(!tk.length)ln('No registrado.');else tk.forEach(function(k,i){ln('Toma '+(i+1)+': '+vsTxt(tm[k]));});
+      if(ing.decision)ln('Decisión: '+(ing.decision.tipo==='AUTORIZA'?'autorizado por '+ing.decision.docente:ing.decision.tipo||''));
+      var en=ing.entrevista;if(en){kv('Alergias',en.alergias);kv('Medicamentos de uso habitual',en.medic);kv('Pieza o cuadrante',en.pieza);}
+      var pp=c.pausaP;tit('Pausa de seguridad del paciente');
+      if(!pp)ln('No registrada.');else{[['alerg','Alergias'],['antm','Antecedentes mórbidos'],['eqc','Equipo completo presente'],['nom','Procedimiento verificado']].concat(PP_CONSULTA.map(function(q){return [q[0],q[1]];})).concat(PP_ARS.map(function(q){return [q[0],q[1]];})).forEach(function(q){var v=pp[q[0]];if(v)ln(q[1]+': '+(v.r==='SI'?'Sí':'No')+(v.t?' · '+v.t:''));});ln('Responsable: '+(pp.resp||'')+' · '+fHora(pp.en));}
+      tit('Cirugía');
+      if(!cx.inicio)ln('No iniciada.');else{ln('Inicio '+(cx.inicioHora||'')+(cx.termino?' · término '+(cx.terminoHora||'')+' · duración '+cx.durMin+' min':' · en curso'));var ct=cx.controles||{};Object.keys(ct).sort().forEach(function(k,i){ln('Control '+(i+1)+': '+vsTxt(ct[k])+(ct[k].obs?' · '+ct[k].obs:''));});if(cx.evol)kv('Evolución',cx.evol);if(cx.valor)kv('Valoración',cx.valor);}
+      tit('Control de alta');
+      if(!al)ln('No registrado.');else{ln(vsTxt(al));kv('Estado del paciente',al.estadoPac);kv('Decisión',al.decision?al.decision+(al.docente?' · '+al.docente:''):'');kv('Despide',al.despide);}
+      ck(110);y=Math.max(y+30,y);var cxp=W/2;
+      try{if(typeof firmaJefe!=='undefined'&&firmaJefe&&firmaJefe.img)doc.addImage(firmaJefe.img,'PNG',cxp-150,y,140,48);}catch(er){}
+      try{if(typeof LM_TIMBRE!=='undefined')doc.addImage(LM_TIMBRE,'PNG',cxp+10,y-4,100,46);}catch(er){}
+      y+=56;doc.setDrawColor(30,30,30);doc.line(cxp-110,y,cxp+110,y);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(30,30,30);tx('Patricio Baeza Aguilar',cxp,y+14,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(10);tx('Director Técnico',cxp,y+27,{align:'center'});
+      imgs.forEach(function(u,i){if(!u)return;doc.addPage();enc();doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(15,60,90);tx('Anexo · Protocolo operatorio · página '+(i+1)+' de '+imgs.length,M,70);
+        try{var pr=doc.getImageProperties(u),k=Math.min((W-2*M)/pr.width,640/pr.height);doc.addImage(u,'JPEG',M,82,pr.width*k,pr.height*k);}catch(er){doc.setFont('helvetica','normal');doc.setFontSize(10);tx('No se pudo incluir esta imagen.',M,100);}});
+      var pdfs=po.length<docsDe(c,'po').length;if(pdfs)aviso('Hay archivos PDF del protocolo que no se pueden unir al informe: use «Ver» y descárguelos aparte.',true);
+      doc.save('Informe_SMILE_'+(c.codigo||'caso')+'.pdf');R('casos/'+id0+'/informe').set({por:yo(),en:TS()}).catch(function(){});
+    }).catch(function(e){aviso('No se pudo armar el informe: '+(e&&e.message||e),true);});
   };
 
   /* ---------- reprogramación ---------- */
