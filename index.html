@@ -26322,7 +26322,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.106 · 27-dic 16:50';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.107 · 27-dic 17:20';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -29801,7 +29801,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     h+='</div>';o.innerHTML=h;
   }
   function htmlDraft(){
-    var d=ST.draft,s=d.s,h='<div style="'+card+';border:1px solid rgba(34,211,238,.4)"><b>Propuesta</b> <span style="color:#9ca3af;font-size:11px">aún no visible para el equipo</span>';
+    var d=ST.draft,s=d.s,h='<div id="recDraftBox" style="'+card+';border:1px solid rgba(34,211,238,.4)"><b>Propuesta</b> <span style="color:#9ca3af;font-size:11px">aún no visible para el equipo</span>';
     h+='<div style="margin-top:8px;border-radius:10px;padding:8px 10px;background:'+(d.ok?'rgba(34,197,94,.12)':'rgba(251,191,36,.12)')+';line-height:1.7">'+d.checks.map(function(c){return (c.ok?'✔ ':'⚠ ')+E(c.t);}).join('<br>')+'</div>';
     if(d.avisos.length)h+='<div style="margin-top:8px;font-size:11px;color:#fbbf24;line-height:1.5">⚠ '+d.avisos.slice(0,10).map(E).join('<br>⚠ ')+(d.avisos.length>10?'<br>… y '+(d.avisos.length-10)+' más':'')+'</div>';
     h+='<div style="margin:10px 0 4px"><button style="'+btn+(ST.edit?';background:#d97706':'')+'" onclick="recEdit()">✏ '+(ST.edit?'Terminar de editar tareas':'Editar tareas')+'</button></div>';
@@ -29914,6 +29914,11 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       var orden=t5.map(function(x){return x.n;}).concat(rest.map(function(x){return x.n;}));
       ST.draft={s:s,t5:t5.map(function(x){return x.n;}),rest:rest.map(function(x){return x.n;}),orden:orden,prev:prev,checks:checks,ok:checks.every(function(c){return c.ok;}),avisos:avisos.concat(s.avisos)};
       pintar();
+      // Bajar hasta la propuesta (queda debajo de los botones y no se veía que se había armado)
+      try{var _bx=document.getElementById('recDraftBox');if(_bx&&_bx.scrollIntoView)_bx.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
+    }).catch(function(e){
+      try{console.error(e);}catch(_){}
+      alert('No se pudo armar la propuesta: '+((e&&e.message)||e)+'\nAvísale a soporte con este mensaje.');
     });
   };
   // ── Marcas de la semana: si la semana ya se publicó, se cargan desde recesoTurnos ──
