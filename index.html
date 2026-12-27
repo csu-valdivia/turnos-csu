@@ -6901,7 +6901,7 @@ function renderMisTurnos(nombre){
   var misRoles=Object.values(tareas||{}).filter(function(t){
     var esRol=ROLES_TECNICOS_BASE[t.tipo]||rolesTecnicos[t.tipo];
     if(!esRol||t.nombre!==nombre)return false;
-    if(t.tipo==='sup_tareas'&&window.supTocan&&!window.supTocan(nombre))return false;
+    if(t.tipo==='sup_tareas'&&!adminUnlocked&&window.supTocan&&!window.supTocan(nombre))return false;
     // Roles puntuales (aseo semanal, pedido semanal, pabellón por asignación puntual): solo su día. Rol diario: cualquier día.
     // Semanales (botiquín, control biológico, bolso azul y roles semanales propios): aparecen TODA la semana, con su día asignado
     // en la etiqueta, para que se puedan registrar cuando corresponda y no se pierdan.
@@ -6983,7 +6983,7 @@ function renderMisTurnos(nombre){
     // Colación manual sobrescribe el cálculo automático
     var colKey=nombre.replace(/\s/g,'_')+'_'+dia;
     if(colacionManual[colKey])col=colacionManual[colKey];
-    var tds=Object.values(tareas).filter(function(t){return t.dia===dia&&t.nombre===nombre&&!(t.tipo==='sup_tareas'&&window.supTocan&&!window.supTocan(nombre));});
+    var tds=Object.values(tareas).filter(function(t){return t.dia===dia&&t.nombre===nombre&&!(t.tipo==='sup_tareas'&&!adminUnlocked&&window.supTocan&&!window.supTocan(nombre));});
     var notaObj=notas[nombre.replace(/\s/g,'_')+'_'+dia];
     var notaLista=notaObj?Object.keys(notaObj).map(function(k){var o=notaObj[k];o.pushKey=k;return o;}).sort(function(a,b){return (a.fecha||0)-(b.fecha||0);}):[];
     var cobDia=cobP.find(function(cv){return cv.dia===dia;});
@@ -26324,7 +26324,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.112 · 27-dic 20:10';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.113 · 27-dic 20:20';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -30783,9 +30783,9 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     o.innerHTML=cab('🔎 Segunda mirada','Cargando…','supCerrar()');
     asegurarSorteo(w).then(function(S){
       if(!S){o.innerHTML=cab('🔎 Segunda mirada','Semana '+fdm(w.ini)+' al '+fdm(w.fin),'supCerrar()')+'<div style="background:#16233d;border-radius:12px;padding:12px;font-size:12.5px;line-height:1.5;margin-top:8px">La jefatura todavía no publica la muestra de esta semana. Cuando la publique, aquí aparecerán las tareas que te toca revisar. Mientras tanto, esta asignación no te cuenta como pendiente.</div>'+(adminUnlocked?'<button onclick="supSorteo()" style="width:100%;margin-top:10px;'+BTN+'background:#0F766E;padding:11px">🎲 Ir al sorteo de la semana</button>':'')+(CFG.pabOn?pabSeccion(w):'');return;}
-      var SVa=supervisores(tareas||{}),yo=curNombre||'',esSup=!!SVa[yo];
+      var SVa=supervisores(tareas||{}),yo=curNombre||'',esSup=!!SVa[yo]&&!adminUnlocked; // la jefatura ve todo, de cualquier día
       ST.wIni=w.ini;var antes=JSON.stringify(S);repartir(S,SVa,false);if(JSON.stringify(S)!==antes)sedeRef('supTareasSorteo/'+w.ini).set(S).catch(function(){});
-      var ids=Object.keys(S||{}).filter(function(id){var it=S[id];if(it.fecha>hoyStr())return false;return esSup?(it.rev===yo||(!it.rev&&it.persona===yo)):true;}),grp={rev:[],pend:[],espera:[],noreg:[]};
+      var ids=Object.keys(S||{}).filter(function(id){var it=S[id];if(it.fecha>hoyStr()&&!adminUnlocked)return false;return esSup?(it.rev===yo||(!it.rev&&it.persona===yo)):true;}),grp={rev:[],pend:[],espera:[],noreg:[]};
       var futuros=Object.keys(S).filter(function(id){var it=S[id];return it&&it.fecha>hoyStr()&&(esSup?(it.rev===yo||(!it.rev&&it.persona===yo)):false);}).length;
       var cntSv={};Object.keys(S).forEach(function(id){var r=S[id].rev;if(r)cntSv[r]=(cntSv[r]||0)+1;});
       ids.forEach(function(id){grp[estado(w,id,S[id])].push(id);});
