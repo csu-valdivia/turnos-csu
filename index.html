@@ -20809,7 +20809,8 @@ window.abrirRegPedido=function(){
     (fueraPlazo&&!yaHoy?'<div style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:10px;font-size:12px;color:#fca5a5;margin-bottom:12px">⏰ Ya pasaron las 13:00. Si registras ahora, quedará marcado como <b>fuera de plazo</b> e incumplido en tu puntaje del día y de la semana.</div>':
       '<div style="font-size:11px;color:rgba(255,255,255,.4);margin-bottom:12px">Debe registrarse antes de las 13:00 para contar como cumplido.</div>')+
     (yaHoy?'<div style="background:rgba(16,185,129,.1);border-radius:8px;padding:10px;font-size:12px;color:#6ee7b7;margin-bottom:12px">✓ Ya registraste el pedido hoy.</div>':'')+
-    '<label style="font-size:13px;color:#fff;cursor:pointer;display:block;margin-bottom:12px"><input type="checkbox" id="pedidoHecho" style="vertical-align:middle"> Realicé el pedido semanal de mi servicio en día, horario y forma correcta</label>'+
+    '<label style="font-size:13px;color:#fff;cursor:pointer;display:block;margin-bottom:8px;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:10px 12px"><input type="radio" name="pedidoOpc" id="pedidoHecho" style="vertical-align:middle"> Realicé el pedido semanal de mi servicio en día, horario y forma correcta</label>'+
+    '<label style="font-size:13px;color:#fff;cursor:pointer;display:block;margin-bottom:12px;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:10px 12px"><input type="radio" name="pedidoOpc" id="pedidoSin" style="vertical-align:middle"> <b>No se realizó el pedido:</b> había insumos suficientes</label>'+
     '<label style="font-size:12px;color:rgba(255,255,255,.7)">Observación (opcional)</label>'+
     '<textarea id="pedidoObs" rows="2" style="width:100%;font-size:13px;padding:8px;margin-bottom:12px"></textarea>'+
     '<button class="btn-add" onclick="guardarRegPedido()" style="background:linear-gradient(135deg,#d97706,#fbbf24)">💾 Guardar</button>'+
@@ -20819,13 +20820,15 @@ window.abrirRegPedido=function(){
   document.body.appendChild(ov);
 };
 window.guardarRegPedido=function(){
-  if(!document.getElementById('pedidoHecho').checked){alert('Marca que realizaste el pedido antes de guardar.');return;}
+  var _hecho=document.getElementById('pedidoHecho').checked,_sin=document.getElementById('pedidoSin').checked;
+  if(!_hecho&&!_sin){alert('Elige una opción antes de guardar: realicé el pedido, o no se realizó porque había insumos suficientes.');return;}
   var ahora=new Date();
   var hora=('0'+ahora.getHours()).slice(-2)+':'+('0'+ahora.getMinutes()).slice(-2);
   var servIn=document.getElementById('pedidoServ');
   var serv=window._pedServ||(servIn?servIn.value.trim():'');
   if(!serv){alert('Indica de qué servicio es el pedido.');return;}
   var reg={obs:document.getElementById('pedidoObs').value.trim(),quien:curNombre||'—',servicio:serv,hora:hora,fecha:hoyStr(),ts:Date.now()};
+  if(_sin){reg.sinPedido=true;reg.motivo='Había insumos suficientes';}
   sedeRef('regPedido/'+reg.ts).set(reg).then(function(){
     showSaved('regPedidoSaved');
     setTimeout(function(){var o=document.getElementById('regPedidoOv');if(o)o.remove();},1000);
@@ -22026,7 +22029,8 @@ function verificarCumplimientoBase(tipo,fecha,tarea){
     var regsPed=Object.values(regPedido||{}).filter(function(r){return r.fecha===fecha;});
     if(!regsPed.length)return {cumplido:false,detalle:'Sin registro'};
     var aTiempo=regsPed.some(function(r){return hhmmAMin(r.hora||'23:59')<=hhmmAMin('13:00');});
-    return {cumplido:aTiempo,detalle:aTiempo?'Registrado a tiempo (antes de 13:00)':'Registrado fuera de plazo (después de 13:00)'};
+    var soloSin=regsPed.every(function(r){return r.sinPedido;});
+    return {cumplido:aTiempo,detalle:aTiempo?(soloSin?'Sin pedido: había insumos suficientes (antes de 13:00)':'Registrado a tiempo (antes de 13:00)'):(soloSin?'Sin pedido registrado fuera de plazo (después de 13:00)':'Registrado fuera de plazo (después de 13:00)')};
   }
   if(tipo==='pabellon_asig'){
     // Debe completar AMBOS pasos (pre y post) ese día para considerarse cumplido
@@ -26318,7 +26322,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.105 · 27-dic 13:40';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.106 · 27-dic 16:50';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
