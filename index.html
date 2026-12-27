@@ -8630,8 +8630,8 @@ setInterval(function(){
 function ventanaPreguntasClinico(nombre){
   var dow=new Date().getDay();
   var ap=evalAperturaRonda(nombre);
-  if(dow===0)return false;
-  if(dow===6&&ap==null)return false; // sin preguntas fin de semana, salvo quien tiene ronda de apertura el sábado
+  if(dow===0||dow===6)return false; // sin preguntas el fin de semana (tampoco para quien tiene ronda de apertura el sábado)
+  if(window.vtnPreguntasCerradas&&window.vtnPreguntasCerradas())return false; // la semana ya cerró
   // Desde v10.77: las preguntas saltan apenas se abre la app, sin depender del turno ni de la ronda de apertura (solo rige Lun–Vie 08:00–20:00 de dentroHorarioEvaluacion)
   return true;
   var diaHoy=diaDeDate(hoyStr());
@@ -8704,7 +8704,7 @@ function dentroHorarioEvaluacion(nombre){
   var diaSemana=ahora.getDay(); // 0=Dom,1=Lun,2=Mar,3=Mié,4=Jue,5=Vie,6=Sáb
   var hora=ahora.getHours()*60+ahora.getMinutes();
   var diasValidos=[1,2,3,4,5]; // Lun,Mar,Mié,Jue,Vie (sábado solo para quien tiene ronda de apertura ese día)
-  if(diasValidos.indexOf(diaSemana)===-1&&!(diaSemana===6&&nombre&&evalAperturaRonda(nombre)!=null))return false;
+  if(diasValidos.indexOf(diaSemana)===-1)return false;
   if(hora<480)return false;  // antes de 08:00
   if(hora>=1200)return false; // desde 20:00
   return true;
@@ -9575,7 +9575,8 @@ function diasHabilesSemana(){
   var sem=semanas[W]||{};
   if(!sem.ini||!sem.fin)return 0;
   var hoy=hoyStr();
-  var tope=hoy<sem.fin?hoy:sem.fin;
+  var finEf=window.vtnDiaCierre?window.vtnDiaCierre(sem.fin):sem.fin;
+  var tope=hoy<finEf?hoy:finEf;
   if(tope<sem.ini)return 0;
   return fechasRango(sem.ini,tope).filter(function(f){
     var dow=new Date(f+'T12:00:00').getDay();
@@ -9637,7 +9638,8 @@ function agregarRankingPorPersona(soloInternos){
     var porFecha={};
     var semActual=semanas[W]||{};
     var semIni=semActual.ini||'';
-    var semFin=semActual.fin||'';
+    var semFin=semActual.fin?(window.vtnDiaCierre?window.vtnDiaCierre(semActual.fin):semActual.fin):'';
+    var cierreMs=(semActual.fin&&window.vtnCierreMs)?window.vtnCierreMs(semActual.fin):0;
     Object.values(entradasPersona).forEach(function(e){
       if(!e||!e.nombre)return;
       var nk=e.nombre.trim().toLowerCase();
@@ -9656,6 +9658,7 @@ function agregarRankingPorPersona(soloInternos){
       // Filtrar solo entradas dentro del rango de la semana activa
       if(semIni&&fecha<semIni)return;
       if(semFin&&fecha>semFin)return;
+      if(cierreMs&&fecha===semFin&&e.fecha&&e.fecha>cierreMs)return; // respuestas posteriores a la hora de cierre no cuentan
       // No contar respuestas hechas en día feriado (no descuentan ni suman puntaje)
       if(esFeriado(diaDeDate(fecha)))return;
       if(!porFecha[fecha])porFecha[fecha]=[];
@@ -10504,7 +10507,7 @@ window.mtReimprimir=function(k){var r=(window._mtHist||{})[k];if(r)mtPdfDoc(r);}
 function cumplSemanaDetalle(nombre){
   var sem=semanas[W]||{};if(!sem.ini||!sem.fin)return null;
   var asig=0,cumpl=0,aus=0;
-  var d0=new Date(sem.ini+'T12:00:00'),d1=new Date(sem.fin+'T12:00:00'),hoy=new Date(hoyStr()+'T12:00:00');
+  var d0=new Date(sem.ini+'T12:00:00'),d1=new Date((window.vtnDiaCierre?window.vtnDiaCierre(sem.fin):sem.fin)+'T12:00:00'),hoy=new Date(hoyStr()+'T12:00:00');
   for(var d=new Date(d0);d<=d1&&d<=hoy;d.setDate(d.getDate()+1)){
     var f=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
     var dia=diaDeDate(f);if(esFeriado(dia))continue;
@@ -10986,6 +10989,7 @@ function fmtTemporizador(){
 }
 
 function quienFaltaHoy(){
+  if(window.vtnPreguntasCerradas&&window.vtnPreguntasCerradas())return [];
   // Solo mostrar lista dentro del horario laboral Mar-Vie 08:00-20:00
   if(!dentroHorarioEvaluacion())return [];
   var ahora=Date.now();
@@ -26324,7 +26328,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.114 · 27-dic 20:40';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.115 · 27-dic 21:10';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -28938,7 +28942,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function equipoDe(ini){var e=EQ[ini]||{},o={};['T1','T2'].forEach(function(t){var x=e[t]||{};o[t]={m:arr(x.m),l:x.l||''};});return o;}
   function miEq(nombre,ini){var e=equipoDe(ini);var r=null;['T1','T2'].forEach(function(t){if(e[t].m.indexOf(nombre)>=0)r=t;});return r;}
   function semOrden(){var ids=Object.keys(semanas||{}).filter(function(id){return semanas[id]&&semanas[id].ini;}).sort(function(a,b){return semanas[b].ini<semanas[a].ini?-1:1;});return ids.filter(function(id,i,a){return a.findIndex(function(j){return semanas[j].ini===semanas[id].ini;})===i;});}
-  function fechasSem(w){var out=[];if(!w)return out;var d=new Date(w.ini+'T12:00:00'),hoy=hoyStr();for(var i=0;i<6;i++){var f=ymd(d);if((f<hoy||(f===hoy&&window.vtnCerrada&&window.vtnCerrada(w.fin)))&&f<=w.fin)out.push(f);d.setDate(d.getDate()+1);}return out;}
+  function fechasSem(w){var out=[];if(!w)return out;var d=new Date(w.ini+'T12:00:00'),hoy=hoyStr();var fc=window.vtnDiaCierre?window.vtnDiaCierre(w.fin):w.fin;for(var i=0;i<5;i++){var f=ymd(d);if((f<hoy||(f===hoy&&window.vtnCerrada&&window.vtnCerrada(w.fin)))&&f<=fc)out.push(f);d.setDate(d.getDate()+1);}return out;}
 
   // ── Cálculo: cumplimiento del equipo (tareas + evaluación, mismo criterio del informe) y bono ──
   function calcular(wid,cb){
@@ -29551,19 +29555,28 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
   function nowMin(){var d=new Date();return d.getHours()*60+d.getMinutes();}
   function hh(m){return pad(Math.floor(m/60))+':'+pad(m%60);}
-  // ── Cierre de semana: sábado 14:00 (el sábado de la semana que termina en 'fin') ──
-  function sabadoDe(fin){var d=new Date(fin+'T12:00:00'),g=d.getDay();d.setDate(d.getDate()+(g===0?-1:(6-g)));return iso(d);} // sábado de la semana que termina en 'fin' (lun–vie → el sábado siguiente; dom → el día anterior)
-  window.vtnSabado=sabadoDe;
-  window.vtnCierreMs=function(fin){if(!fin)return 0;return new Date(sabadoDe(fin)+'T14:00:00').getTime();};
+  // ── Cierre de semana: último día de trabajo de la semana (nunca después del viernes), a la hora de término de jornada ──
+  // Hora: por defecto 20:00 (fin de la ventana de preguntas). Se puede fijar por semana con semanas/<id>/cierreHora ('13:00')
+  // o, excepcionalmente, con CIERRE_EXC (jueves 31-12-2026: todo el equipo sale a las 13:00).
+  var CIERRE_EXC={'2026-12-28':'13:00'};
+  function lunesDe(f){var d=new Date(f+'T12:00:00'),g=d.getDay();d.setDate(d.getDate()-(g===0?6:g-1));return iso(d);}
+  function diaCierre(fin){var d=new Date(fin+'T12:00:00'),g=d.getDay();if(g===6)d.setDate(d.getDate()-1);else if(g===0)d.setDate(d.getDate()-2);return iso(d);}
+  function semDeFecha(f){var r=null;Object.keys(semanas||{}).forEach(function(k){var x=semanas[k];if(x&&x.ini&&x.fin&&lunesDe(x.ini)===lunesDe(f))r=x;});return r;}
+  function cierreInfo(f){var x=semDeFecha(f),fin=x?x.fin:f;return {dia:diaCierre(fin),hora:(x&&(x.cierreHora||CIERRE_EXC[x.ini]))||'20:00'};}
+  window.vtnDiaCierre=function(f){return f?cierreInfo(f).dia:f;};
+  window.vtnSabado=window.vtnDiaCierre;
+  window.vtnCierreMs=function(fin){if(!fin)return 0;var c=cierreInfo(fin);return new Date(c.dia+'T'+c.hora+':00').getTime();};
   window.vtnCerrada=function(fin){return !!fin&&Date.now()>=window.vtnCierreMs(fin);};
+  // Preguntas cerradas: la semana ya cerró y aún estamos en esa misma semana calendario
+  window.vtnPreguntasCerradas=function(){var w=semanas&&W&&semanas[W];if(!w||!w.fin)return false;return window.vtnCerrada(w.fin)&&lunesDe(hoyStr())===lunesDe(w.fin);};
   function fdm(f){return f.slice(8,10)+'-'+f.slice(5,7);}
   window.fmtTemporizador=function(){
     if(!W||!semanas[W]||!semanas[W].fin)return '';
-    var fin=semanas[W].fin,sab=sabadoDe(fin),ms=window.vtnCierreMs(fin)-Date.now();
-    if(ms<=0)return '🏁 Semana cerrada el sábado '+fdm(sab)+' a las 14:00';
+    var fin=semanas[W].fin,c=cierreInfo(fin),ms=window.vtnCierreMs(fin)-Date.now(),dn=diaDeDate(c.dia).toLowerCase();
+    if(ms<=0)return '🏁 Semana cerrada el '+dn+' '+fdm(c.dia)+' a las '+c.hora;
     var mins=Math.floor(ms/60000),dias=Math.floor(mins/1440),hrs=Math.floor((mins%1440)/60),mm=mins%60;
-    if(hoyStr()===sab)return '⏱ Cierra hoy a las 14:00 · quedan '+(hrs>0?hrs+' h ':'')+mm+' min';
-    return '⏱ Cierra el sábado '+fdm(sab)+' a las 14:00 · en '+dias+' día'+(dias!==1?'s':'')+' y '+hrs+' h';
+    if(hoyStr()===c.dia)return '⏱ Cierra hoy a las '+c.hora+' · quedan '+(hrs>0?hrs+' h ':'')+mm+' min';
+    return '⏱ Cierra el '+dn+' '+fdm(c.dia)+' a las '+c.hora+' · en '+dias+' día'+(dias!==1?'s':'')+' y '+hrs+' h';
   };
   // ── Turnos ──
   function t1End(dia){return {'Lunes':1020,'Martes':1020,'Miércoles':960,'Jueves':960,'Viernes':900,'Sábado':840}[dia]||null;}
@@ -31096,7 +31109,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   }
   function fechasCerradas(w){
     var out=[],d=new Date(w.ini+'T12:00:00'),hoy=hoyStr();
-    for(var i=0;i<6;i++){var f=ymd(d);if(f<hoy&&f<=w.fin)out.push(f);d.setDate(d.getDate()+1);}
+    var fc=window.vtnDiaCierre?window.vtnDiaCierre(w.fin):w.fin;for(var i=0;i<5;i++){var f=ymd(d);if(f<hoy&&f<=fc)out.push(f);d.setDate(d.getDate()+1);}
     return out;
   }
   function pasoSemana(w,R){
