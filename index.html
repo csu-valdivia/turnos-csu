@@ -26318,7 +26318,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.105 · 27-dic 13:30';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.105 · 27-dic 13:40';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -33081,8 +33081,8 @@ window._avR=AV;
       '.navBu{transform-box:view-box;animation:navPop 4s ease-out 1 both}'+
       '.navFw{position:fixed;top:44px;z-index:99991;pointer-events:none}'+
       '.navGanFw{position:absolute;top:4%;left:50%;margin-left:-120px;pointer-events:none;z-index:5}'+
-      '#navCuenta{position:fixed;top:18px;right:10px;z-index:99991;pointer-events:none;background:rgba(22,35,61,.92);border:.5px solid #b45309;border-radius:99px;padding:4px 11px;font:600 11px/1.3 system-ui,-apple-system,sans-serif;color:#fcd34d;max-width:calc(100vw - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
-      '@media (prefers-reduced-motion: reduce){#navGarl .l,.navBu{animation:none!important}}';
+      '#navCuenta{position:fixed;top:18px;left:10px;z-index:99991;pointer-events:none;background:rgba(22,35,61,.92);border:.5px solid #b45309;border-radius:99px;padding:4px 11px;font:600 11px/1.3 system-ui,-apple-system,sans-serif;color:#fcd34d;max-width:calc(100vw - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+      '@media (min-width:700px){#navCuenta{left:102px}}@media (prefers-reduced-motion: reduce){#navGarl .l,.navBu{animation:none!important}}';
     document.head.appendChild(st);
   }
   function garland(){
