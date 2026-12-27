@@ -6901,7 +6901,7 @@ function renderMisTurnos(nombre){
   var misRoles=Object.values(tareas||{}).filter(function(t){
     var esRol=ROLES_TECNICOS_BASE[t.tipo]||rolesTecnicos[t.tipo];
     if(!esRol||t.nombre!==nombre)return false;
-    if(t.tipo==='sup_tareas'&&!adminUnlocked&&window.supTocan&&!window.supTocan(nombre))return false;
+    if(t.tipo==='sup_tareas'&&!adminUnlocked&&window.supTocan&&!window.supTocan(nombre,t.dia))return false;
     // Roles puntuales (aseo semanal, pedido semanal, pabellón por asignación puntual): solo su día. Rol diario: cualquier día.
     // Semanales (botiquín, control biológico, bolso azul y roles semanales propios): aparecen TODA la semana, con su día asignado
     // en la etiqueta, para que se puedan registrar cuando corresponda y no se pierdan.
@@ -6983,7 +6983,7 @@ function renderMisTurnos(nombre){
     // Colación manual sobrescribe el cálculo automático
     var colKey=nombre.replace(/\s/g,'_')+'_'+dia;
     if(colacionManual[colKey])col=colacionManual[colKey];
-    var tds=Object.values(tareas).filter(function(t){return t.dia===dia&&t.nombre===nombre&&!(t.tipo==='sup_tareas'&&!adminUnlocked&&window.supTocan&&!window.supTocan(nombre));});
+    var tds=Object.values(tareas).filter(function(t){return t.dia===dia&&t.nombre===nombre&&!(t.tipo==='sup_tareas'&&!adminUnlocked&&window.supTocan&&!window.supTocan(nombre,t.dia));});
     var notaObj=notas[nombre.replace(/\s/g,'_')+'_'+dia];
     var notaLista=notaObj?Object.keys(notaObj).map(function(k){var o=notaObj[k];o.pushKey=k;return o;}).sort(function(a,b){return (a.fecha||0)-(b.fecha||0);}):[];
     var cobDia=cobP.find(function(cv){return cv.dia===dia;});
@@ -26324,7 +26324,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.113 · 27-dic 20:20';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.114 · 27-dic 20:40';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -30678,29 +30678,28 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     Object.values(ST.T||{}).forEach(function(t){if(t&&t.nombre&&t.nombre!=='—'&&l.indexOf(t.nombre)<0)l.push(t.nombre);});
     return l.filter(function(n){return String(n).trim().toLowerCase()!=='patricio baeza';}).sort(function(a,b){return a.localeCompare(b);});}
   function repartir(D,SV,full){
-    // Tope: 1 revisión por cada día en que la persona da la segunda mirada
-    var svN=Object.keys(SV),carga={},cap={};svN.forEach(function(n){carga[n]=0;cap[n]=(SV[n]||[]).length;});
+    // Reparto por casillas (persona + día): cada día marcado lleva UNA sola tarea, y la tarea debe ocurrir ese día o antes.
+    var svN=Object.keys(SV),di=function(d){return DIAS.indexOf(d);};
     var ids=Object.keys(D||{}).sort(function(a,b){return (D[a].fecha<D[b].fecha?-1:D[a].fecha>D[b].fecha?1:0)||(a<b?-1:1);});
-    var puede=function(n,it){var di=DIAS.indexOf(it.dia);return n!==it.persona&&SV[n]&&SV[n].some(function(d){return DIAS.indexOf(d)>=di;});};
-    var fijo=function(id){var it=D[id];return !full&&it.rev&&puede(it.rev,it);};
-    var hecho=function(id){return fijo(id)||(REV[ST.wIni||'']||{})[id];};
-    ids.forEach(function(id){if(hecho(id))carga[D[id].rev]=(carga[D[id].rev]||0)+1;});
-    var libres=ids.filter(function(id){return !hecho(id);}),asign={};
-    var cand=function(id){return svN.filter(function(n){return puede(n,D[id]);});};
-    var nEl={};libres.forEach(function(id){nEl[id]=cand(id).length;});
-    function coloca(id,vis){
-      var el=cand(id).sort(function(a,b){return (carga[a]-carga[b])||a.localeCompare(b);});
-      for(var k=0;k<el.length;k++){var n=el[k];if(vis[n])continue;vis[n]=1;
-        if(carga[n]<cap[n]){asign[id]=n;carga[n]++;return true;}
-        var ys=libres.filter(function(y){return asign[y]===n;});
-        for(var q=0;q<ys.length;q++){carga[n]--;delete asign[ys[q]];
-          if(coloca(ys[q],vis)){asign[id]=n;carga[n]++;return true;}
-          asign[ys[q]]=n;carga[n]++;}
-      }
-      return false;
-    }
-    libres.slice().sort(function(a,b){return nEl[a]-nEl[b];}).forEach(function(id){coloca(id,{});});
-    libres.forEach(function(id){if(asign[id])D[id].rev=asign[id];else delete D[id].rev;});
+    var revH=REV[ST.wIni||'']||{},fix={},dueno={};
+    var slotsDe=function(n){return (SV[n]||[]).slice().sort(function(x,y){return di(x)-di(y);});};
+    var hecho=function(id){var it=D[id];if(revH[id]&&it.rev)return true;
+      return !full&&it.rev&&it.revDia&&SV[it.rev]&&SV[it.rev].indexOf(it.revDia)>=0&&it.rev!==it.persona&&di(it.revDia)>=di(it.dia);};
+    ids.forEach(function(id){if(!hecho(id))return;var it=D[id];if(!SV[it.rev])return;
+      var d=(it.revDia&&SV[it.rev].indexOf(it.revDia)>=0&&!fix[it.rev+'|'+it.revDia])?it.revDia:(slotsDe(it.rev).filter(function(x){return di(x)>=di(it.dia)&&!fix[it.rev+'|'+x];})[0]||null);
+      if(d){fix[it.rev+'|'+d]=id;it.revDia=d;}});
+    var libres=ids.filter(function(id){return !hecho(id);});
+    var carga=function(n){var c=0;Object.keys(fix).concat(Object.keys(dueno)).forEach(function(k){if(k.split('|')[0]===n)c++;});return c;};
+    var cand=function(id){var it=D[id],r=[];svN.forEach(function(n){if(n===it.persona)return;slotsDe(n).forEach(function(d){var k=n+'|'+d;if(di(d)>=di(it.dia)&&!fix[k])r.push({k:k,n:n,d:d});});});
+      return r.sort(function(x,y){return (di(x.d)-di(y.d))||(carga(x.n)-carga(y.n))||x.k.localeCompare(y.k);});};
+    var CA={};libres.forEach(function(id){CA[id]=cand(id);});
+    function coloca(id,vis){var c=CA[id].slice().sort(function(p,q){return (di(p.d)-di(q.d))||(carga(p.n)-carga(q.n))||p.k.localeCompare(q.k);});
+      for(var i=0;i<c.length;i++){var k=c[i].k;if(vis[k])continue;vis[k]=1;
+        if(!dueno[k]||coloca(dueno[k],vis)){dueno[k]=id;return true;}}
+      return false;}
+    libres.slice().sort(function(a,b){return CA[a].length-CA[b].length;}).forEach(function(id){coloca(id,{});});
+    libres.forEach(function(id){delete D[id].rev;delete D[id].revDia;});
+    Object.keys(dueno).forEach(function(k){var p=k.split('|');D[dueno[k]].rev=p[0];D[dueno[k]].revDia=p[1];});
     return D;
   }
   function guardarMuestra(w,D){return (SOR[w.ini]?sedeRef('supTareasSorteo/'+w.ini).set(D):sedeRef('supTareasBorrador/'+w.ini).set(D));}
@@ -30711,14 +30710,14 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     if(!ST.dz){ST.dz={};Object.keys(SV).forEach(function(n){ST.dz[n]={};SV[n].forEach(function(d){ST.dz[n][d]=1;});});}
     var sel={};Object.keys(ST.dz).forEach(function(n){var ds=Object.keys(ST.dz[n]).filter(function(d){return ST.dz[n][d];});if(ds.length)sel[n]=ds;});
     var D=JSON.parse(JSON.stringify(SOR[w.ini]||BOR[w.ini]||{}));ST.wIni=w.ini;repartir(D,sel,!SOR[w.ini]);
-    var cnt={};Object.values(D).forEach(function(it){if(it.rev)cnt[it.rev]=(cnt[it.rev]||0)+1;});
+    var cnt={},usad={};Object.values(D).forEach(function(it){if(it.rev){cnt[it.rev]=(cnt[it.rev]||0)+1;(usad[it.rev]=usad[it.rev]||{})[it.revDia]=1;}});
     var o=ov(),h=cab('👥 Quiénes dan la segunda mirada','Semana '+fdm(w.ini)+' al '+fdm(w.fin)+' · marca a las personas y los días en que dan la segunda mirada','supDesigCancelar()');
     h+='<button onclick="supProponer()" style="width:100%;'+BTN+'background:linear-gradient(135deg,#2563eb,#60a5fa);padding:11px;font-size:13px">✨ Proponer revisores (1 tarea por día)</button><div style="font-size:11px;color:#94a3b8;margin:4px 0 10px">Primero quienes tienen menos tareas asignadas esa semana, y solo en los días que trabajan.</div>';
     equipoNombres().forEach(function(n){var on=!!sel[n],k=E(n).replace(/'/g,'&#39;');
       h+='<div style="background:#16233d;border-radius:10px;padding:9px 11px;margin-bottom:6px;'+(on?'border:1.5px solid #60a5fa':'border:1px solid rgba(255,255,255,.08)')+'">'+
         '<label style="font-size:13.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto;margin:0" '+(on?'checked ':'')+'onchange="supDzPersona(\''+k+'\',this.checked)"> '+E(n)+'</label>';
       if(on){h+='<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px">'+dd.map(function(d){var a=!!ST.dz[n][d];return '<button onclick="supDzDia(\''+k+'\',\''+d+'\')" style="border-radius:7px;padding:5px 10px;font-family:inherit;font-weight:700;cursor:pointer;'+(a?'background:#2563eb !important;color:#fff !important;border:none':'background:transparent;color:#93c5fd !important;border:1px solid #60a5fa')+'">'+d.slice(0,3)+'</button>';}).join('')+'</div>'+
-        '<div style="font-size:11.5px;color:#93c5fd;margin-top:6px">Revisará '+(cnt[n]||0)+' tarea'+((cnt[n]||0)===1?'':'s')+' · 1 por día</div>';}
+        '<div style="font-size:11.5px;color:#93c5fd;margin-top:6px">Revisará '+(cnt[n]||0)+' tarea'+((cnt[n]||0)===1?'':'s')+' · 1 por día</div>'+(function(){var libresD=(sel[n]||[]).filter(function(d){return !(usad[n]||{})[d];});return libresD.length?'<div style="font-size:11.5px;color:#fcd34d;margin-top:3px">Sin tarea que revisar: '+libresD.map(function(d){return d.slice(0,3);}).join(', ')+' (no hay tareas de ese día o anteriores que le quepan)</div>':'';})();}
       h+='</div>';});
     var sinRev=Object.values(D).filter(function(it){return !it.rev;}).length;
     if(Object.keys(sel).length&&sinRev)h+='<div style="font-size:12px;color:#fcd34d;margin:6px 0">'+sinRev+' tarea(s) no tienen quién las revise (son de quien da la segunda mirada, nadie la da ese día o después, o no queda cupo: 1 por día): asigna otro día o pídelas a otra persona.</div>';
@@ -30797,7 +30796,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
         else if(b==='pend')der=propia?(dl&&dl.a?'<span style="color:#c4b5fd;font-size:11px">pedida a '+E(dl.a)+'</span>':'<span onclick="supRevisar(\''+id+'\')" style="background:#7c3aed;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer">Pedir ayuda →</span>'):'<span onclick="supRevisar(\''+id+'\')" style="background:#2563eb;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer">Revisar →</span>';
         else if(b==='espera')der='<span onclick="supVer(\''+id+'\')" style="color:#2563eb;font-size:11px;cursor:pointer;text-align:right">esperando registro<br><u>ver qué se revisa</u></span>';
         else der=propia?'<span style="color:#94a3b8;font-size:11px;text-align:right">sin registro</span>':'<span onclick="supRevisar(\''+id+'\')" style="background:#d97706;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer">Falta de datos →</span>';
-        return '<div style="background:#16233d;border-radius:12px;padding:9px 11px;margin-bottom:6px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px;align-items:center"><span>'+E(txtItem(it))+(!esSup&&adminUnlocked?'<br><span style="font-size:11px;color:#60a5fa">'+(it.rev?'Revisa: '+E(it.rev):'Sin segunda mirada asignada')+'</span>':'')+(propia?'<br><span style="font-size:11px;color:#c4b5fd">Esta tarea es tuya: la revisa otra persona</span>':'')+'</span>'+der+'</div>';}
+        return '<div style="background:#16233d;border-radius:12px;padding:9px 11px;margin-bottom:6px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px;align-items:center"><span>'+E(txtItem(it))+(!esSup&&adminUnlocked?'<br><span style="font-size:11px;color:#60a5fa">'+(it.rev?'Revisa: '+E(it.rev)+(it.revDia?' · el '+E(it.revDia.toLowerCase()):''):'Sin segunda mirada asignada')+'</span>':'')+(propia?'<br><span style="font-size:11px;color:#c4b5fd">Esta tarea es tuya: la revisa otra persona</span>':'')+'</span>'+der+'</div>';}
       function sec(t,b){if(!grp[b].length)return '';return '<div style="font-size:11px;color:#93c5fd;font-weight:700;margin:12px 0 5px">'+t+' ('+grp[b].length+')</div>'+grp[b].sort(function(a,c){return S[a].fecha<S[c].fecha?-1:1;}).map(function(id){return fila(id,b);}).join('');}
       if(esSup)h+='<div style="background:#dbeafe;color:#1e3a8a !important;border-radius:10px;padding:9px 11px;font-size:12.5px;margin:6px 0">'+(ids.length?'Te tocan <b style="color:#1e3a8a !important">'+ids.length+' tarea'+(ids.length===1?'':'s')+'</b> para tu segunda mirada esta semana.':(futuros?'Esta semana te '+(futuros===1?'toca <b style="color:#1e3a8a !important">1 tarea</b>':'tocan <b style="color:#1e3a8a !important">'+futuros+' tareas</b>')+' para tu segunda mirada. Se habilitan desde el día de cada tarea, así que hoy aún no hay ninguna por revisar.':'Esta semana no tienes tareas para revisar.'))+'</div>';
       else if(adminUnlocked)h+='<div style="background:#fef3c7;color:#78350f !important;border-radius:10px;padding:9px 11px;font-size:12.5px;margin:6px 0">Vista de jefatura: ves todas las tareas. Cada persona ve solo las suyas'+(Object.keys(cntSv).length?' ('+Object.keys(cntSv).map(function(n){return E(n)+': '+cntSv[n];}).join(' · ')+')':'')+'.'+(Object.keys(SVa).length?'':' <b style="color:#78350f !important">Nadie tiene asignada la segunda mirada esta semana.</b>')+'</div>';
@@ -30972,9 +30971,9 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   // Coincidencia de la semana para el ranking: de las tareas de la persona revisadas por otra, cuántas coincidieron.
   // Las revisiones «falta de datos» no cuentan; una diferencia que la jefatura revierte vuelve a contar como coincidencia.
   // ¿Tiene esta persona tareas para revisar en el sorteo publicado de la semana? (si no, la tarea no se muestra en su día)
-  window.supTocan=function(nombre){
+  window.supTocan=function(nombre,dia){
     try{var w=semAct();if(!w)return false;var S=SOR[w.ini];if(!S)return false;
-      return Object.keys(S).some(function(id){var it=S[id];return it&&(it.rev===nombre||(!it.rev&&it.persona===nombre));});
+      return Object.keys(S).some(function(id){var it=S[id];return it&&it.rev===nombre&&(!dia||!it.revDia||it.revDia===dia);});
     }catch(e){return true;}
   };
   window.supCoincidencia=function(nombre){
