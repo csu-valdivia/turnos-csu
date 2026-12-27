@@ -11055,14 +11055,14 @@ function rkFilaDe(ev,nombre){var x=null;((ev&&ev.filas)||[]).forEach(function(f)
 // El ajuste por revisión (auditoría) solo lo ve la propia persona y la administración
 function rkBonoVisible(r,adm){
   var self=(typeof curNombre!=='undefined'&&curNombre===r.nombre);
-  return String(r.bonoTxt||'').split(' · ').filter(function(t){return /^ajuste por auditor/.test(t.trim())?(adm||self):true;}).join(' · ');
+  return String(r.bonoTxt||'').split(' · ').filter(function(t){var tt=t.trim();if(/^ajuste por segunda mirada/.test(tt))return !!adm;return /^ajuste por auditor/.test(tt)?(adm||self):true;}).join(' · ');
 }
 function rkFila(r,i,medal,tag,infoTxt,adm,f){
   var _pl=function(c,t){var C={g:'#dcfce7;color:#15803d',t:'#e6f6f5;color:#0f766e',rd:'#fee2e2;color:#b91c1c',am:'#fef3c7;color:#92400e',v:'#ede9fe;color:#6d28d9'}[c];return '<span style="display:inline-block;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:99px;margin:5px 4px 0 0;background:'+C+'">'+t+'</span>';};
   var pills='';
   rkBonoVisible(r,adm).split(' · ').forEach(function(t){
     t=t.trim();if(!t)return;
-    if(/^semana pasada/.test(t)){if(!f)pills+=_pl(/✘/.test(t)?'rd':'g','Sem. pasada '+t.replace(/^semana pasada\s*/,'').replace('no opta al premio','· no opta al premio'));}
+    if(/^semana pasada/.test(t)){if(!f&&adm)pills+=_pl(/✘/.test(t)?'rd':'g','Sem. pasada '+t.replace(/^semana pasada\s*/,'').replace('no opta al premio','· no opta al premio'));}
     else if(/^liderazgo/.test(t))pills+=_pl('v','Liderazgo '+t.replace(/^liderazgo\s*/,''));
     else if(/^bono líder/.test(t))pills+=_pl('t','✦ '+t.replace('bono líder','Bono líder'));
     else if(/^ajuste por auditor/.test(t))pills+=_pl('am','Ajuste por revisión REAS '+t.replace(/^ajuste por auditoría\s*/,'').replace('−','−')+' pts · ya incluido');
@@ -11074,7 +11074,7 @@ function rkFila(r,i,medal,tag,infoTxt,adm,f){
   var fl=r.totalFallos>0?'<span style="color:'+(r.totalFallos<=2?'#b45309':'#b91c1c')+'">'+r.totalFallos+' fallo'+(r.totalFallos!==1?'s':'')+'</span>':'sin fallos';
   var admH=adm?'<div style="font-size:10px;color:#94a3b8;margin-top:4px">1°'+Math.round((r.part!=null?r.part:Math.min(1,r.veces/(r.diasHabiles||1)))*100)+'% días · ✅ Cumpl '+(r.comp.cumplimiento==null?'—':Math.round(r.comp.cumplimiento*100)+'%')+' · 🧠'+Math.round(r.comp.conocimiento*100)+'% · <span style="color:'+(r.supImputada?'#b45309':'#6d28d9')+'">👁'+(r.comp.supervision===null?'—':Math.round(r.comp.supervision*100)+'%')+(r.supImputada?' (imputado)':'')+'</span></div>':'';
   var cmp='';
-  if(f){
+  if(f&&adm){
     var cur=f.pct,pa=f.pctAnt,ver=adm||(typeof curNombre!=='undefined'&&curNombre===r.nombre);
     var dl=(cur!=null&&pa!=null)?Math.round(cur-pa):null;
     var arr=dl==null?'<span style="font-weight:700;padding:1px 8px;border-radius:99px;font-size:11.5px;background:#e2e8f0;color:#475569">sin comparar</span>':dl>0?'<span style="font-weight:700;padding:1px 8px;border-radius:99px;font-size:11.5px;background:#dcfce7;color:#15803d">▲ +'+dl+'</span>':dl<0?'<span style="font-weight:700;padding:1px 8px;border-radius:99px;font-size:11.5px;background:#fee2e2;color:#b91c1c">▼ −'+Math.abs(dl)+'</span>':'<span style="font-weight:700;padding:1px 8px;border-radius:99px;font-size:11.5px;background:#e2e8f0;color:#475569">= igual</span>';
@@ -11297,7 +11297,6 @@ function _mostrarGanadorSemana(){
   var _ev=premioEvaluar(ordenado);
   if(_ev.desierto){
     if(W)sedeRef('historialGanadores/'+W).set({nombre:'',desierto:true,semIni:(semanas[W]&&semanas[W].ini)||'',semFin:(semanas[W]&&semanas[W].fin)||'',ts:Date.now()});
-    if(!document.getElementById('ganadorOverlay')){var _o=document.createElement('div');_o.id='ganadorOverlay';_o.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;z-index:300;display:flex;align-items:center;justify-content:center;background:rgba(10,20,50,.93)';_o.innerHTML='<div style="text-align:center;padding:1.5rem 1rem;max-width:320px"><div style="font-size:18px;font-weight:700;color:#fcd34d;margin-bottom:8px">🏆 Premio desierto esta semana</div><div style="font-size:13px;color:rgba(255,255,255,.6);margin-bottom:18px">Nadie alcanzó el mínimo de cumplimiento ('+premioConfig.minPct+'%). ¡La próxima semana es una nueva oportunidad!</div><button onclick="cerrarGanador()" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;padding:12px 28px;border-radius:50px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">Entendido</button></div>';document.body.appendChild(_o);}
     return;
   }
   var ganador=_ev.ganador?_ev.ganador.r:ordenado[0];
@@ -11325,8 +11324,7 @@ function _mostrarGanadorSemana(){
     msg.innerHTML=svgCaricatura(genero)+
       '<div style="font-size:18px;font-weight:700;color:#fcd34d;margin:10px 0 4px">🏆 '+(gan2?'¡Ganadores de la semana!':'¡Ganador de la semana!')+'</div>'+
       '<div style="font-size:24px;font-weight:900;color:#fff;margin-bottom:6px">'+ganador.nombre+(gan2?'<br>'+gan2.nombre:'')+'</div>'+
-      '<div style="font-size:13px;color:rgba(255,255,255,.6);margin-bottom:6px">'+ganador.puntos+' pts · '+ganador.veces+' vez'+(ganador.veces!==1?'ces':'')+' · promedio '+fmtDuracion(ganador.promedioDuracionMs)+'</div>'+
-      (_ev.pasados.length?'<div style="font-size:11px;color:#fcd34d;margin-bottom:8px">🔁 El premio pasó desde '+_ev.pasados.map(function(f){return f.r.nombre;}).join(', ')+' por no alcanzar el mínimo de cumplimiento</div>':'')+
+      '<div style="font-size:13px;color:rgba(255,255,255,.6);margin-bottom:6px">'+ganador.puntos+' pts · '+ganador.veces+' '+(ganador.veces!==1?'veces':'vez')+' · promedio '+fmtDuracion(ganador.promedioDuracionMs)+'</div>'+
       '<div style="font-size:13px;color:rgba(255,255,255,.5);margin-bottom:20px">¡Felicitaciones de todo el equipo CSU Valdivia! 👏</div>'+
       '<button onclick="cerrarGanador()" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;padding:12px 28px;border-radius:50px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">¡Excelente semana! 🎉</button>';
     overlay.appendChild(msg);
@@ -14379,7 +14377,7 @@ function admOrganizar(){
   hub.innerHTML='<div class="admSrch"><span>🔍</span><input id="admQ" type="search" placeholder="Buscar una función… (ej: ausencias, correo, tablero)" oninput="admBuscar(this.value)" autocomplete="off"></div>'+
     '<div id="admAten"></div><div id="admFavBox"></div>'+
     '<p class="admLbl">Acciones rápidas</p><div class="admQuick">'+
-    [['📅','Avance de hoy',"apvAbrir()"],['♻️','Auditoría REAS',"audInforme()"],['🔎','Segunda mirada',"supInforme()"],['📊','Avances del equipo',"aveAbrir()"],['🏥','Pabellón',"pabAbrir()"],['🔑','Cambiar PIN',"pinCambiar()"],['🔐','Acceso de Pabellón',"pabAcceso()"],['🗓','Turnos de hoy',"goTab('panorama');window.scrollTo(0,0)"],['📢','Aviso general',"admIr('Aviso general')"],['📊','Cumplimiento',"abrirTableroCumpl(false)"],['🗓','Ausencias',"admIr('Ausencias (licencia')"],['📒','Directorio',"admDirectorio()"],['🌱','Liderazgo',"abrirLiderazgoAdmin()"],['🧩','Fichas y preguntas',"abrirProtocolosPreguntas()"],['👥','Asignaciones',"avAbrir()"],['🤝','Compromisos',"compPanel('clinico')"],['🏖','Turnos de receso',"var p=tgAbrir();if(p&&p.then)p.then(function(){recAbrir();})"],['🎄','Tema navideño',"navTemaToggle()"]].map(function(q){return '<button onclick="'+q[2]+'"><b>'+q[0]+'</b>'+q[1]+'</button>';}).join('')+'</div>'+
+    [['📅','Avance de hoy',"apvAbrir()"],['📈','Informe de cumplimiento',"infAbrir()"],['♻️','Auditoría REAS',"audInforme()"],['🔎','Segunda mirada',"supInforme()"],['📊','Avances del equipo',"aveAbrir()"],['🏥','Pabellón',"pabAbrir()"],['🔑','Cambiar PIN',"pinCambiar()"],['🔐','Acceso de Pabellón',"pabAcceso()"],['🗓','Turnos de hoy',"goTab('panorama');window.scrollTo(0,0)"],['📢','Aviso general',"admIr('Aviso general')"],['📊','Cumplimiento',"abrirTableroCumpl(false)"],['🗓','Ausencias',"admIr('Ausencias (licencia')"],['📒','Directorio',"admDirectorio()"],['🌱','Liderazgo',"abrirLiderazgoAdmin()"],['🧩','Fichas y preguntas',"abrirProtocolosPreguntas()"],['👥','Asignaciones',"avAbrir()"],['🤝','Compromisos',"compPanel('clinico')"],['🏖','Turnos de receso',"var p=tgAbrir();if(p&&p.then)p.then(function(){recAbrir();})"],['🎄','Tema navideño',"navTemaToggle()"]].map(function(q){return '<button onclick="'+q[2]+'"><b>'+q[0]+'</b>'+q[1]+'</button>';}).join('')+'</div>'+
     '<p class="admLbl">Todo, ordenado</p><div id="admGrupos"></div><div id="admVacio" style="display:none;text-align:center;color:rgba(255,255,255,.5);font-size:13px;padding:18px">Sin resultados</div>';
   P.insertBefore(hub,P.firstChild);
   var cont=hub.querySelector('#admGrupos');
@@ -26320,7 +26318,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.103 · 27-dic 11:55';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.104 · 27-dic 13:00';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -30743,7 +30741,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       var h=cab('🔎 Segunda mirada','Semana '+fdm(w.ini)+' al '+fdm(w.fin)+' · '+grp.rev.length+' de '+tot+' revisadas · muestra sorteada de '+CFG.n+' por persona','supCerrar()');
       function fila(id,b){var it=S[id],r=revDe(w.ini,id),dl=delDe(w.ini,id),propia=it.persona===curNombre&&!adminUnlocked;
         var der='';
-        if(b==='rev')der='<span style="color:'+(r.ok?'#6ee7b7':'#fcd34d')+';font-size:11.5px">'+(r.ok?'✓ coincide':'⚠ con diferencias')+'</span>';
+        if(b==='rev')der=adminUnlocked?'<span style="color:'+(r.dif?'#fcd34d':'#6ee7b7')+';font-size:11.5px">'+(r.dif?'⚠ con diferencias':'✓ coincide')+'</span>':'<span style="color:#6ee7b7;font-size:11.5px">✓ guardada</span>';
         else if(b==='pend')der=propia?(dl&&dl.a?'<span style="color:#c4b5fd;font-size:11px">pedida a '+E(dl.a)+'</span>':'<span onclick="supRevisar(\''+id+'\')" style="background:#7c3aed;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer">Pedir ayuda →</span>'):'<span onclick="supRevisar(\''+id+'\')" style="background:#2563eb;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer">Revisar →</span>';
         else if(b==='espera')der='<span onclick="supVer(\''+id+'\')" style="color:#2563eb;font-size:11px;cursor:pointer;text-align:right">esperando registro<br><u>ver qué se revisa</u></span>';
         else der='<span onclick="supVer(\''+id+'\')" style="color:#94a3b8;font-size:11px;cursor:pointer;text-align:right">no registrada · no cuenta<br><u>ver qué se revisa</u></span>';
@@ -30754,7 +30752,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       if(!ids.length)h+='<div style="color:rgba(255,255,255,.55);font-size:12.5px;padding:10px 0">No hay tareas planificadas esta semana para sortear.</div>';
       h+=sec('POR REVISAR','pend')+sec('ESPERANDO QUE SE REGISTREN','espera')+sec('REVISADAS','rev')+sec('NO REGISTRADAS (no cuentan para ti)','noreg');
       if(CFG.pabOn)h+=pabSeccion(w);
-      h+='<div style="font-size:10.5px;color:#94a3b8;margin-top:12px;line-height:1.5">No se muestra quién hizo cada registro. Las tareas que no se registraron no suman ni restan para ti. Cada persona ve su resultado en tono de apoyo.</div>';
+      h+='<div style="font-size:10.5px;color:#94a3b8;margin-top:12px;line-height:1.5">No se muestra quién hizo cada registro. Las tareas que no se registraron no suman ni restan para ti.</div>';
       o.innerHTML=h;
     }).catch(function(e){o.innerHTML=cab('🔎 Segunda mirada','','supCerrar()')+'<div style="color:#fca5a5">No se pudo cargar: '+E((e&&e.message)||e)+'</div>';});
   };
@@ -30799,7 +30797,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     var dl=delDe(w.ini,id);if(dl&&dl.a&&dl.a!==curNombre&&!adminUnlocked&&solo){alert('Esta revisión se pidió a otra persona.');return;}
     if(!registrado(it)&&!revDe(w.ini,id)){alert('Esta tarea aún no tiene registro.');return;}
     var prev=revDe(w.ini,id);
-    ST.d={res:Object.assign({},(prev&&prev.res)||{}),obs:(prev&&prev.obs)||'',ciego:Object.assign({},(prev&&prev.ciego)||{}),disc:Object.assign({},(prev&&prev.disc)||{}),visto:!!prev};
+    ST.d={res:Object.assign({},(prev&&prev.res)||{}),obs:(prev&&prev.obs)||'',ciego:Object.assign({},(prev&&prev.ciego)||{}),disc:Object.assign({},(prev&&prev.disc)||{}),visto:false};
     pintarRev();
   };
   function pintarPedir(id){
@@ -30818,29 +30816,53 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
   };
   function boton3(id,v){return [['1','✓','#16a34a'],['0','✗','#dc2626'],['ne','NE','#64748b']].map(function(b){var on=String(v)===b[0];return '<button onclick="supMarca(\''+id+'\',\''+b[0]+'\')" style="border:none;border-radius:7px;padding:6px 10px;margin-left:4px;font-family:inherit;font-weight:700;cursor:pointer;color:#fff;background:'+(on?b[2]:'rgba(255,255,255,.12)')+'">'+b[1]+'</button>';}).join('');}
   function filaChk(id,t,v){return '<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07);display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:12.5px">'+E(t)+'</span><span style="white-space:nowrap">'+boton3(id,v)+'</span></div>';}
-  function hayDiferencia(it){
-    var D=ST.d;if(Object.keys(D.res).some(function(k){return D.res[k]===0||D.res[k]==='0';}))return true;
-    if(ciego(it.tipo)&&D.visto){var r=regDe(it);return camposCiegos(it,r).some(function(c){var x=D.ciego[c.k];return x===''||x==null||isNaN(+x)||!tolera(it,c,+x);});}
-    return false;
+  function llena(x){return !(x===''||x==null||isNaN(+x));}
+  function regsDe(it){
+    if(clase(it.tipo)!=='temp')return [regDe(it)].filter(Boolean);
+    var f=it.fecha,n=it.persona,ty=it.tipo,out=[];
+    function mine(r){var q=r&&(r.quien||r.autor||r.por)||'';return !q||q==='—'||q===n;}
+    Object.values(regTemperatura||{}).forEach(function(r){
+      if(!r||typeof r!=='object'||r.fecha!==f||!mine(r))return;
+      if(r.tipo!==undefined&&r.tipo!==ty&&r.rolId!==ty)return;if(r.tipo===undefined&&r.rolId!==undefined&&r.rolId!==ty)return;
+      if(it.jornada&&it.jornada!=='dia'&&r.toma&&r.toma!==it.jornada)return;
+      out.push(r);
+    });
+    return out;
+  }
+  function okCampo(it,c,x){
+    if(tolera(it,c,x))return true;
+    return regsDe(it).some(function(r){return camposCiegos(it,r).some(function(y){return y.k===c.k&&tolera(it,y,x);});});
+  }
+  function listaDif(it){
+    var D=ST.d,out=[];
+    Object.keys(D.res).forEach(function(k){if(D.res[k]===0||D.res[k]==='0')out.push({k:k,tipo:'marca'});});
+    if(ciego(it.tipo)){camposCiegos(it,regDe(it)).forEach(function(c){var x=D.ciego[c.k];if(llena(x)&&!okCampo(it,c,+x)){var vs=[];regsDe(it).forEach(function(r){camposCiegos(it,r).forEach(function(y){if(y.k===c.k&&!isNaN(y.v)&&vs.indexOf(y.v)<0)vs.push(y.v);});});out.push({k:c.k,tipo:'valor',l:c.l,x:+x,v:c.v,vs:vs.length?vs:[c.v]});}});}
+    return out;
+  }
+  function hayDiferencia(it){return listaDif(it).length>0;}
+  function descDif(it,difs){
+    var cl=clase(it.tipo),pts=(cl==='chk'||cl==='pab')?puntosDe(it.tipo):[];
+    return difs.map(function(d){
+      if(d.tipo==='valor')return d.l+': anotado '+d.x+' · registrado '+(d.vs||[d.v]).join(' o ');
+      var m=/^p(\d+)$/.exec(d.k);if(m&&pts[+m[1]])return 'Punto no cumplido: '+pts[+m[1]];
+      return {hoja:'No está anotado en la hoja de registro',colores:'Colores incorrectos en la hoja',fuente:'Sin fuente que respalde el registro'}[d.k]||'Punto no cumplido';
+    }).join(' · ');
   }
   function pintarRev(){
     var w=semAct(),id=ST.id,it=(SOR[w.ini]||{})[id],o=ov(),D=ST.d,r=regDe(it),h='',cl=clase(it.tipo);
     h+=cab('🔎 Revisar · '+E(etiq(it.tipo)),E(txtItem(it)),ST.solo?'supCerrar()':'supAbrir()');
     if(ciego(it.tipo)){
       var cs=camposCiegos(it,r);
-      if(cl==='pab'){var psE=pabV2(it)?pabAsigSup(tareaDe(it),it.fecha).entrega:[];h+='<div style="background:#16233d;border-radius:12px;padding:10px 11px;margin:8px 0;font-size:12.5px;line-height:1.5"><b>Ve a Esterilización y cuenta las cajas o kits de esa cirugía.</b> Lo registrado se muestra después de comparar.'+(psE.length?'<div style="margin-top:6px;color:#c4b5fd">🔁 Con entrega de pabellón. Estado entregado: '+E(pabEstadoTxt(psE[psE.length-1]))+'</div>':'')+'</div>';}
-      else h+='<div style="background:#16233d;border-radius:12px;padding:10px 11px;margin:8px 0;font-size:12.5px;line-height:1.5"><b>Anota lo que dice '+(cl==='temp'?'la hoja del espacio':cl==='cnt'?'la fuente (AUDITHOR o la página del laboratorio)':cl==='prod'?'SMILE o la agenda de ese día':'la bitácora o el equipo')+'</b>, no una medición nueva. Lo registrado en GESTHOR se muestra después de comparar.</div>';
+      if(cl==='pab'){var psE=pabV2(it)?pabAsigSup(tareaDe(it),it.fecha).entrega:[];h+='<div style="background:#16233d;border-radius:12px;padding:10px 11px;margin:8px 0;font-size:12.5px;line-height:1.5"><b>Ve a Esterilización y cuenta las cajas o kits de esa cirugía.</b>'+(psE.length?'<div style="margin-top:6px;color:#c4b5fd">🔁 Con entrega de pabellón. Estado entregado: '+E(pabEstadoTxt(psE[psE.length-1]))+'</div>':'')+'</div>';}
+      else h+='<div style="background:#16233d;border-radius:12px;padding:10px 11px;margin:8px 0;font-size:12.5px;line-height:1.5"><b>Anota lo que dice '+(cl==='temp'?'la hoja del espacio':cl==='cnt'?'la fuente (AUDITHOR o la página del laboratorio)':cl==='prod'?'SMILE o la agenda de ese día':'la bitácora o el equipo')+'</b>, no una medición nueva.</div>';
       if(!cs.length)h+='<div style="color:#fcd34d;font-size:12px">No se encontraron valores en el registro original: revisa con la lista de abajo.</div>';
       h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px">';
       cs.forEach(function(c){var x=D.ciego[c.k],cmp='';
-        if(D.visto){var ok=x!==''&&x!=null&&!isNaN(+x)&&tolera(it,c,+x);cmp='<span style="font-size:11px;color:'+(ok?'#6ee7b7':'#fca5a5')+';margin-left:6px">registrado '+c.v+(ok?' ✓':' ✗')+'</span>';}
-        h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07)"><span style="font-size:12.5px">'+E(c.l)+cmp+'</span><input type="number" step="0.1" value="'+(x==null?'':E(x))+'" '+(D.visto?'disabled ':'')+'oninput="supCiego(\''+c.k+'\',this.value)" style="width:86px;padding:6px;border-radius:6px;border:1px solid #94a3b8;background:#fff;color:#0f172a;text-align:center;font-weight:700"></div>';});
+        h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07)"><span style="font-size:12.5px">'+E(c.l)+cmp+'</span><input type="number" step="0.1" value="'+(x==null?'':E(x))+'" oninput="supCiego(\''+c.k+'\',this.value)" style="width:86px;padding:6px;border-radius:6px;border:1px solid #94a3b8;background:#fff;color:#0f172a;text-align:center;font-weight:700"></div>';});
       h+='</div>';
       if(cl==='temp'){h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px;margin-top:8px">'+filaChk('hoja','Está anotado en la hoja de registro',D.res.hoja)+filaChk('colores','Colores correctos: rojo la máxima, azul la mínima, verde la ambiental si corresponde',D.res.colores)+'</div>';}
       else if(cl==='pab'){h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px;margin-top:8px">';puntosDe(it.tipo).forEach(function(p,i){h+=filaChk('p'+i,p,D.res['p'+i]);});h+='</div>';}
       else h+='<div style="background:#16233d;border-radius:12px;padding:8px 11px;margin-top:8px">'+filaChk('fuente','Hay una fuente que respalda el registro (hoja, bitácora o sistema)',D.res.fuente)+'</div>';
-      if(!D.visto)h+='<button onclick="supComparar()" style="width:100%;margin-top:8px;'+BTN+'background:#0891b2;padding:11px">Comparar con lo registrado</button>';
-      else h+='<div style="font-size:11px;color:#94a3b8;margin-top:6px">Tolerancia: '+(cl==='temp'?'±'+CFG.tolT+' °C':cl==='cond'?'±'+CFG.tolCpct+' % (mínimo ±'+CFG.tolCmin+' µS/cm)':'exacto')+'.</div>';
     }else{
       var det=detalleReg(it);
       h+='<details open style="background:rgba(56,189,248,.08);border:1px solid rgba(125,211,252,.3);border-radius:12px;padding:8px 11px;margin:8px 0"><summary style="font-size:12.5px;font-weight:700;color:#7dd3fc;cursor:pointer">📋 Lo que se registró</summary><div style="font-size:11.5px;margin-top:6px;line-height:1.6">'+(r&&r.hora?'Hora: '+E(r.hora)+'<br>':'')+(det?E(det)+'<br>':'')+(r&&r.obs?'Observación: '+E(r.obs):'')+(!det&&!(r&&r.obs)&&!(r&&r.hora)?'<span style="color:#94a3b8">Registro sin detalle.</span>':'')+'</div></details>';
@@ -30848,32 +30870,22 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       puntosDe(it.tipo).forEach(function(p,i){h+=filaChk('p'+i,p,D.res['p'+i]);});
       h+='</div>';
     }
-    if((!ciego(it.tipo)||D.visto)&&hayDiferencia(it)){var d=D.disc||{};
-      h+='<div style="background:#fef3c7;color:#78350f !important;border-radius:10px;padding:9px 11px;margin:8px 0;font-size:12px"><b style="color:#78350f !important">¿Qué encontraste?</b><br>';
-      [['nohizo','No se hizo'],['medias','Se hizo a medias'],['nocoincide','El registro no coincide con lo observado']].forEach(function(x){h+='<label style="display:block;padding:2px 0;color:#78350f !important"><input type="radio" name="supTipo" '+(d.tipo===x[0]?'checked ':'')+'onchange="supDisc(\'tipo\',\''+x[0]+'\')"> '+x[1]+'</label>';});
-      h+='<div style="color:#92400e !important;font-size:11px;margin-top:6px;font-weight:700">Describe lo que viste (obligatorio)</div><textarea oninput="supDisc(\'desc\',this.value)" style="width:100%;box-sizing:border-box;min-height:46px;background:#fff;color:#0f172a;border:1px solid #d6b26b;border-radius:6px;padding:6px;font-family:inherit">'+E(d.desc||'')+'</textarea>';
-      h+='<div style="font-size:10.5px;color:#92400e !important;margin-top:4px">La app identifica sola a quién corresponde el registro. Esto ajusta su puntaje semanal ('+CFG.pen+' pts, tope '+CFG.tope+') y se puede revertir si hubo un error.</div></div>';}
     h+='<textarea oninput="supObs(this.value)" placeholder="Observación (opcional)" style="width:100%;box-sizing:border-box;min-height:56px;background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:8px;font-family:inherit;margin:8px 0">'+E(D.obs)+'</textarea>';
-    if(!ciego(it.tipo)||D.visto)h+='<button onclick="supGuardar()" style="width:100%;'+BTN+'background:#059669;padding:12px;font-size:14px">Guardar revisión</button>';
+    h+='<button onclick="supGuardar()" style="width:100%;'+BTN+'background:#059669;padding:12px;font-size:14px">Guardar</button>';
     o.innerHTML=h;
   }
   window.supMarca=function(k,v){if(!ST.d)return;var o=document.getElementById('supOv'),st=o?o.scrollTop:0;ST.d.res[k]=(v==='ne'?'ne':(v==='1'?1:0));pintarRev();if(o)o.scrollTop=st;};
-  window.supCiego=function(k,v){if(ST.d&&!ST.d.visto)ST.d.ciego[k]=v;};
+  window.supCiego=function(k,v){if(ST.d)ST.d.ciego[k]=v;};
   window.supObs=function(v){if(ST.d)ST.d.obs=v;};
   window.supDisc=function(k,v){if(!ST.d)return;ST.d.disc=ST.d.disc||{};ST.d.disc[k]=v;};
-  window.supComparar=function(){
-    var w=semAct(),it=(SOR[w.ini]||{})[ST.id],cs=camposCiegos(it,regDe(it));
-    var falta=cs.filter(function(c){var x=ST.d.ciego[c.k];return x===''||x==null||isNaN(+x);});
-    if(falta.length&&!confirm('Faltan '+falta.length+' valor(es). Si no están en la hoja o la fuente, déjalos vacíos: contarán como «no coincide». ¿Comparar igual?'))return;
-    ST.d.visto=true;var o=document.getElementById('supOv'),st=o?o.scrollTop:0;pintarRev();if(o)o.scrollTop=st;
-  };
   window.supGuardar=function(){
     var w=semAct(),id=ST.id,D=ST.d,it=(SOR[w.ini]||{})[id];if(!w||!it||!D)return;
-    var dif=hayDiferencia(it),faltan=0,ok=0,tot=0;
+    var difs=listaDif(it),dif=difs.length>0,faltan=0,ok=0,tot=0;
     var claves=(ciego(it.tipo)&&clase(it.tipo)!=='pab')?(clase(it.tipo)==='temp'?['hoja','colores']:['fuente']):puntosDe(it.tipo).map(function(p,i){return 'p'+i;});
     claves.forEach(function(c){var v=D.res[c];if(v===undefined)faltan++;else if(v===1||v==='1'){ok++;tot++;}else if(v===0||v==='0')tot++;});
-    if(ciego(it.tipo)){camposCiegos(it,regDe(it)).forEach(function(c){tot++;var x=D.ciego[c.k];if(x!==''&&x!=null&&!isNaN(+x)&&tolera(it,c,+x))ok++;});}
-    if(dif){var dd=D.disc||{};if(!dd.tipo||!(dd.desc||'').trim()){alert('Indica qué encontraste y describe lo que viste.');return;}}
+    if(ciego(it.tipo)){camposCiegos(it,regDe(it)).forEach(function(c){var x=D.ciego[c.k];if(!llena(x))return;tot++;if(okCampo(it,c,+x))ok++;});}
+    if(!tot&&!Object.keys(D.res).some(function(k){return D.res[k]===1||D.res[k]==='1'||D.res[k]===0||D.res[k]==='0';})){alert('Anota al menos un valor o marca algún punto antes de guardar.');return;}
+    if(dif)D.disc={tipo:'nocoincide',desc:descDif(it,difs)};
     if(faltan&&!confirm('Quedan '+faltan+' puntos sin marcar. ¿Guardar igual?'))return;
     var dlg=delDe(w.ini,id);
     var reg={item:id,tarea:txtItem(it),tipo:it.tipo,auditor:curNombre||'Jefatura',porPedidoDe:(dlg&&dlg.a===curNombre?dlg.por:''),fecha:hoyStr(),ts:Date.now(),res:D.res,ciego:D.ciego,obs:D.obs||'',ok:ok,tot:tot,pct:tot?Math.round(ok/tot*100):null,dif:dif};
@@ -30901,11 +30913,6 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
       var w=semAct();if(!w||!nombre)return '';var h='',S=SOR[w.ini]||{},d=DEL[w.ini]||{};
       Object.keys(d).forEach(function(id){var v=d[id],it=S[id];if(!v||v.a!==nombre||!it||revDe(w.ini,id))return;
         h+='<div style="background:#ede9fe;border:1px solid #a78bfa;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#4c1d95 !important">🔎 <b>'+E(v.por||'Una compañera')+' te pidió una mano:</b> revisar una tarea ('+E(txtItem(it))+').<br><span onclick="supRevisar(\''+id+'\',true)" style="display:inline-block;margin-top:6px;background:#7c3aed;color:#fff;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Revisar ahora →</span></div>';});
-      var mias=Object.keys(S).filter(function(id){return S[id]&&S[id].persona===nombre&&revDe(w.ini,id);});
-      if(mias.length){var ok=mias.filter(function(id){return !revDe(w.ini,id).dif;}).length;
-        h+='<div style="background:#d1fae5;border:1px solid #6ee7b7;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#065f46 !important">🔎 <b style="color:#065f46 !important">Revisión de tus tareas de la semana:</b> '+ok+' de '+mias.length+' coinciden con lo observado'+(ok===mias.length?' ✓':'')+'</div>';}
-      Object.keys(PEN[w.ini]||{}).forEach(function(k){var x=PEN[w.ini][k];if(!x||x.persona!==nombre||x.revertida)return;
-        h+='<div style="background:#fef3c7;border:1px solid #fbbf24;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.5;color:#78350f !important">📋 En la revisión de <b>'+E(x.tarea)+'</b>, lo observado no coincidió del todo con lo registrado: <i>'+E(x.desc)+'</i>. Por eso se ajustó tu puntaje de la semana en '+E(x.pts)+' pts. Si viste algo distinto, cuéntanos.'+(x.aclaracion?'<br><span style="color:#fde68a">Tu aclaración: '+E(x.aclaracion)+'</span>':'<br><span onclick="supAclarar(\''+w.ini+'\',\''+k+'\')" style="display:inline-block;margin-top:6px;background:rgba(255,255,255,.15);border-radius:8px;padding:5px 10px;cursor:pointer">Escribir aclaración</span>')+'</div>';});
       return h;
     }catch(e){return '';}
   };
