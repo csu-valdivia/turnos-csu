@@ -11076,7 +11076,7 @@ function rkFila(r,i,medal,tag,infoTxt,adm,f){
   var pct=Math.max(0,Math.min(100,r.scoreFinal));
   var num=(String(medal).charCodeAt(0)>=0xD800&&String(medal).charCodeAt(0)<=0xDBFF)?'<span style="font-size:22px">'+medal+'</span>':'<span style="font-size:12.5px;color:#94a3b8;font-weight:700">'+medal+'</span>';
   var fl=r.totalFallos>0?'<span style="color:'+(r.totalFallos<=2?'#b45309':'#b91c1c')+'">'+r.totalFallos+' fallo'+(r.totalFallos!==1?'s':'')+'</span>':'sin fallos';
-  var admH=adm?'<div style="font-size:10px;color:#94a3b8;margin-top:4px">1°'+Math.round((r.part!=null?r.part:Math.min(1,r.veces/(r.diasHabiles||1)))*100)+'% días · ✅ Cumpl '+(r.comp.cumplimiento==null?'—':Math.round(r.comp.cumplimiento*100)+'%')+' · 🧠'+Math.round(r.comp.conocimiento*100)+'% · 🔎'+rkSegPct(r)+' · <span style="color:#6d28d9">👁'+(r.comp.supervision===null?'—':Math.round(r.comp.supervision*100)+'%')+'</span></div>':'';
+  var admH=adm?'<div style="font-size:10px;color:#94a3b8;margin-top:4px">1°'+Math.round((r.part!=null?r.part:Math.min(1,r.veces/(r.diasHabiles||1)))*100)+'% días · ✅ Cumpl '+(r.comp.cumplimiento==null?'—':Math.round(r.comp.cumplimiento*100)+'%')+' · 🧠'+Math.round(r.comp.conocimiento*100)+'% · 🔎'+rkSegPct(r)+' · <span style="color:#6d28d9">👁'+(r.comp.supervision===null?'—':Math.round(r.comp.supervision*100)+'%')+'</span> <span style="color:#0f766e;font-weight:700">· detalle ›</span></div>':'';
   var cmp='';
   if(f&&adm){
     var cur=f.pct,pa=f.pctAnt,ver=adm||(typeof curNombre!=='undefined'&&curNombre===r.nombre);
@@ -11096,15 +11096,78 @@ function rkFila(r,i,medal,tag,infoTxt,adm,f){
     else if(f.est==='bloq'){cmp+=chip('no','🔒 Compromiso de mejora en curso');}
     else {cmp+=chip('sd','Aún sin datos suficientes');}
     if(mot)cmp+='<div style="font-size:11px;color:#b91c1c;margin-top:4px;line-height:1.4">'+mot+'</div>';
-    if(ver&&pa!=null&&pa<80)cmp+='<div style="font-size:11px;color:#0f766e;margin-top:4px;font-weight:600;cursor:pointer" onclick="rkDetallePrev(\''+String(r.nombre).replace(/'/g,"\\'")+'\')">🔎 Ver qué faltó la semana pasada</div>';
+    if(ver&&pa!=null&&pa<80)cmp+='<div style="font-size:11px;color:#0f766e;margin-top:4px;font-weight:600;cursor:pointer" onclick="event.stopPropagation();rkDetallePrev(\''+String(r.nombre).replace(/'/g,"\\'")+'\')">🔎 Ver qué faltó la semana pasada</div>';
   }
-  return '<div style="display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid rgba(100,116,139,.15)">'
+  return '<div'+(adm?' onclick="rkPerfil(\''+String(r.nombre).replace(/'/g,"\\'")+'\')" role="button" tabindex="0" style="cursor:pointer;display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid rgba(100,116,139,.15)"':' style="display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid rgba(100,116,139,.15)"')+'>'
     +'<div style="text-align:center;padding-top:2px">'+num+'</div>'
     +'<div style="min-width:0"><div style="font-weight:700;font-size:14px">'+r.nombre+tag+'</div>'
     +'<div style="font-size:11.5px;color:#64748b;margin-top:2px">'+(infoTxt?infoTxt+' · ':'')+fl+'</div>'+(pills?'<div>'+pills+'</div>':'')+cmp+admH+'</div>'
     +'<div style="text-align:right"><div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1">'+r.scoreFinal+'</div><div style="font-size:10px;color:#94a3b8">pts</div>'+(f?'':'<div style="height:4px;border-radius:9px;background:rgba(100,116,139,.18);margin:5px 0 0 auto;width:64px"><div style="height:100%;border-radius:9px;background:#0f9d9a;width:'+pct+'%"></div></div>')+'</div>'
     +'</div>';
 }
+window.rkPerfil=function(nombre){
+  if(!adminUnlocked)return;
+  var r=null,pos=0,tot=0;
+  [ordenarRanking(false),ordenarRanking(true)].forEach(function(l){l.forEach(function(x,i){if(x.nombre===nombre){r=x;pos=i+1;tot=l.length;}});});
+  if(!r)return;
+  var sem=semanas[W]||{},hoy=hoyStr();
+  var m=mkOverlay();m.style.zIndex=9300;var box=document.createElement('div');box.className='obox obox-wide';
+  m.appendChild(box);document.body.appendChild(m);
+  var fc=function(f){return diaDeDate(f).slice(0,3)+' '+f.slice(8)+'-'+f.slice(5,7);};
+  var tr=function(a,b,c,d,mute){return '<tr style="border-top:1px solid rgba(100,116,139,.15);'+(mute?'color:#64748b':'')+'"><td style="padding:6px 0">'+a+'</td><td style="text-align:right">'+b+'</td><td style="text-align:right">'+c+'</td><td style="text-align:right;font-weight:700">'+d+'</td></tr>';};
+  var pd=0;Object.keys(RANK_PESOS).forEach(function(k){if(r.comp[k]!=null)pd+=RANK_PESOS[k];});
+  var sub=0,filas='';
+  Object.keys(RANK_PESOS).forEach(function(k){
+    var v=r.comp[k];
+    if(v==null){filas+=tr(esc(RANK_LABELS[k]),'sin datos','0%','—',true);return;}
+    var ef=RANK_PESOS[k]/pd,ap=ef*v*100;sub+=ap;
+    filas+=tr(esc(RANK_LABELS[k]),Math.round(v*100)+'%',Math.round(ef*100)+'%',ap.toFixed(1).replace('.',','));
+  });
+  var subR=Math.round(sub),dif=r.scoreFinal-subR,bt=rkBonoVisible(r,true);
+  var estatico='<h3>'+esc(nombre)+' · <span style="font-weight:800">'+r.scoreFinal+' pts</span></h3>'
+    +'<p class="gxe-sub">Puesto '+pos+' de '+tot+' · días respondidos '+(r.vecesHab!=null?r.vecesHab:r.veces)+' de '+r.diasHabiles+' · '+(r.totalFallos?r.totalFallos+' fallo'+(r.totalFallos!==1?'s':''):'sin fallos')+'</p>'
+    +'<div id="rkpLive" style="margin:8px 0"><p class="gxe-sub">Cargando cómo va hoy…</p></div>'
+    +'<div style="font-size:12px;color:#64748b;font-weight:700;margin:10px 0 4px">CÓMO SE CALCULÓ</div>'
+    +'<table style="width:100%;font-size:12.5px;border-collapse:collapse"><tr style="color:#64748b;font-size:11px"><td>Componente</td><td style="text-align:right">Resultado</td><td style="text-align:right">Peso</td><td style="text-align:right">Aporta</td></tr>'+filas
+    +tr('<b>Subtotal</b>','','',subR)+(dif?tr('Bonos y ajustes'+(bt?'<div style="font-size:10.5px;color:#64748b">'+esc(bt)+'</div>':''),'','',(dif>0?'+':'−')+Math.abs(dif)):'')+tr('<b>Puntaje final</b>','','','<span style="font-size:14px">'+r.scoreFinal+'</span>')+'</table>'
+    +(pd<1?'<p class="gxe-sub" style="margin-top:6px">Los componentes sin datos no restan: su peso se reparte entre los demás (los pesos mostrados son los efectivos).</p>':'')
+    +'<p class="gxe-sub" style="margin-top:8px">🔒 Solo la jefatura ve esta ventana.</p>';
+  box.innerHTML=estatico;
+  var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px';
+  row.appendChild(pBtn('↻ Actualizar',function(){vivo();}));row.appendChild(pBtn('Cerrar',function(){m.remove();}));box.appendChild(row);
+  function vivo(){
+    var el=document.getElementById('rkpLive');if(!el)return;
+    el.innerHTML='<p class="gxe-sub">Actualizando…</p>';
+    var tope=hoy,cd=window.vtnDiaCierre?window.vtnDiaCierre(sem.fin):sem.fin;if(cd&&cd<tope)tope=cd;
+    var fechas=fechasRango(sem.ini,tope).filter(function(f){var d=new Date(f+'T12:00:00').getDay();return d!==0&&d!==6;});
+    if(!fechas.length||!window._infCalc){el.innerHTML='';return;}
+    window._infCalc(fechas,{quien:'una',persona:nombre,ev:true,ta:true}).then(function(R){
+      var el2=document.getElementById('rkpLive');if(!el2)return;
+      var p=R.filas&&R.filas[0],now=minAhora(),h='';
+      if(!p){el2.innerHTML='<p class="gxe-sub">No hay actividades medibles registradas para esta persona esta semana.</p>';return;}
+      var its=(p.ta&&p.ta.items||[]).filter(function(x){return !x.aus;});
+      var hoyIt=its.filter(function(x){return x.f===hoy;});
+      var hec=hoyIt.filter(function(x){return x.ok;}),ven=[],pv=[];
+      hoyIt.filter(function(x){return !x.ok;}).forEach(function(x){((x.vence!=null&&now>x.vence)?ven:pv).push(x);});
+      var hm=function(mn){return ('0'+Math.floor(mn/60)).slice(-2)+':'+('0'+(mn%60)).slice(-2);};
+      var evd=(p.ev&&p.ev.dias||[]).filter(function(d){return d.f===hoy;})[0];
+      h+='<div style="background:rgba(15,157,154,.08);border-radius:10px;padding:8px 10px"><div style="font-size:12px;font-weight:700;color:#0f766e">HOY · actualizado '+hm(now)+'</div>';
+      if(!hoyIt.length)h+='<div style="font-size:12.5px;margin-top:4px">Hoy no tiene tareas medibles asignadas.</div>';
+      else{
+        h+='<div style="font-size:13px;margin-top:4px"><b>'+hec.length+' de '+hoyIt.length+'</b> tareas hechas'+(ven.length?' · <span style="color:#b91c1c;font-weight:700">'+ven.length+' vencida'+(ven.length!==1?'s':'')+' sin registrar</span>':'')+(pv.length?' · '+pv.length+' por vencer':'')+'</div>';
+        if(!ven.length&&!pv.length)h+='<div style="font-size:12.5px;color:#15803d;margin-top:3px">✓ Terminó todas sus tareas de hoy.</div>';
+        ven.forEach(function(x){h+='<div style="font-size:12px;margin-top:3px;color:#b91c1c">✗ '+esc(x.tarea)+' · venció '+(x.vence!=null?hm(x.vence):'')+'</div>';});
+        pv.forEach(function(x){h+='<div style="font-size:12px;margin-top:3px">⏳ '+esc(x.tarea)+(x.vence!=null?' · hasta las '+hm(x.vence):'')+'</div>';});
+        hec.forEach(function(x){h+='<div style="font-size:12px;margin-top:3px;color:#64748b">✓ '+esc(x.tarea)+'</div>';});
+      }
+      h+='<div style="font-size:12.5px;margin-top:6px">Evaluación del día: '+(evd?(evd.ok?'<span style="color:#15803d;font-weight:700">✓ respondió</span>':'<span style="color:#b45309;font-weight:700">aún sin responder</span>'):'<span style="color:#b45309;font-weight:700">aún sin responder</span>')+'</div></div>';
+      var falt=its.filter(function(x){return !x.ok&&x.f<hoy;});
+      if(falt.length){h+='<div style="font-size:12px;color:#64748b;font-weight:700;margin:10px 0 4px">TAREAS QUE FALTARON EN DÍAS ANTERIORES</div>'+falt.map(function(x){return '<div style="padding:5px 0;border-top:1px solid rgba(100,116,139,.15);font-size:12.5px"><span style="color:#b91c1c;font-weight:800">✗</span> <b>'+fc(x.f)+'</b> · '+esc(x.tarea)+(x.det?'<div style="font-size:11px;color:#64748b;margin-left:16px">'+esc(x.det)+'</div>':'')+'</div>';}).join('');}
+      el2.innerHTML=h;
+    }).catch(function(){var e3=document.getElementById('rkpLive');if(e3)e3.innerHTML='<p class="gxe-sub">No se pudo cargar el detalle de hoy.</p>';});
+  }
+  vivo();
+};
 window.rkDetallePrev=function(nombre){
   var sem=semanas[W]||{},pf=window.lidPrevFechas&&window.lidPrevFechas(sem.ini);
   if(!pf||!pf.fechas.length){alert('No hay datos de la semana pasada para mostrar.');return;}
@@ -26328,7 +26391,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.115 · 27-dic 21:10';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.116 · 28-dic 14:40';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
