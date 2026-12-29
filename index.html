@@ -10547,6 +10547,7 @@ function premioEvaluar(ordenado){
     var pq=(r.comp&&r.comp.conocimiento!=null)?Math.round(r.comp.conocimiento*100):null;
     if(est==='ok'&&pregOn&&pq!==null&&pq<MINP)est='preg'; // preguntas de la semana bajo 80%: no opta
     if(est==='ok'&&g&&g.pun!=null&&g.pun<MINP)est='pun'; // puntualidad de la semana bajo 80%: no opta
+    if(est==='ok'&&d.pct!=null&&d.pct*100<MINP)est='tar'; // tareas de la semana bajo 80% por sí solas: no opta (aunque el global mezclado supere 80%)
     try{if(window.compBloqPremio&&window.compBloqPremio(r.nombre,semanas[W]))est='bloq';}catch(e){} // compromiso de mejora no logrado: sin premio aunque cumpla
     return {r:r,pos:i+1,d:d,pct:pct,pctAnt:pctAnt,est:est,g:g,pq:pq,pu:(g&&g.pun!=null?Math.round(g.pun):null),nd:g?g.nd:null,falla:g?(g.falla||[]):[]};
   });
@@ -10571,7 +10572,7 @@ window.abrirElegibilidadPremio=function(){
     h+='<div class="gxe-wrap"><table class="gxe-t"><tr><th>#</th><th>Persona</th><th>Global semana</th><th>Sem. anterior</th><th class="gxe-hm">Variación</th><th class="gxe-hm">Tareas</th><th class="gxe-hm">Ausencia</th><th>Premio</th></tr>';
     ev.filas.forEach(function(f){
       var gana=ev.ganadores&&ev.ganadores.indexOf(f)>=0&&!ev.sinDatos;
-      var pill=f.est==='bloq'?'<span class="gxe-p r">🔒 Compromiso no logrado</span>':f.est==='sin'?'<span class="gxe-p n">Sin evaluar</span>':f.est==='ant'?'<span class="gxe-p r">Sem. pasada &lt;80%</span>':f.est==='dia'?'<span class="gxe-p r">Un día &lt;80%</span>':f.est==='preg'?'<span class="gxe-p r">Preguntas &lt;80%</span>':f.est==='pun'?'<span class="gxe-p r">Puntualidad &lt;80%</span>':f.est==='no'?'<span class="gxe-p r">No elegible</span>':gana?'<span class="gxe-p g">🏆 Gana</span>':'<span class="gxe-p g2">Elegible</span>';
+      var pill=f.est==='bloq'?'<span class="gxe-p r">🔒 Compromiso no logrado</span>':f.est==='sin'?'<span class="gxe-p n">Sin evaluar</span>':f.est==='ant'?'<span class="gxe-p r">Sem. pasada &lt;80%</span>':f.est==='dia'?'<span class="gxe-p r">Un día &lt;80%</span>':f.est==='preg'?'<span class="gxe-p r">Preguntas &lt;80%</span>':f.est==='pun'?'<span class="gxe-p r">Puntualidad &lt;80%</span>':f.est==='tar'?'<span class="gxe-p r">Tareas &lt;80%</span>':f.est==='no'?'<span class="gxe-p r">No elegible</span>':gana?'<span class="gxe-p g">🏆 Gana</span>':'<span class="gxe-p g2">Elegible</span>';
       var bar=f.pct===null?'—':'<span class="gxe-bar"><i style="width:'+Math.min(100,f.pct)+'%" class="'+premioBanda(f.pct)[1]+'"></i></span> <b>'+f.pct+'%</b> <small>'+premioBanda(f.pct)[0]+'</small>';
       var aus=ausSemanaTxt(f.r.nombre);
       h+='<tr'+(gana?' class="gxe-win"':'')+'><td>'+f.pos+'°</td><td><b>'+esc(f.r.nombre)+'</b><small class="gxe-sm">'+f.d.cumpl+'/'+f.d.asig+' tareas'+(aus?' · ausente '+esc(aus):'')+'</small></td><td>'+bar+'</td><td>'+(f.pctAnt===null?'<small>—</small>':'<b>'+f.pctAnt+'%</b> <small>'+(f.pctAnt>=80?'✔':'✘')+'</small>')+'</td><td class="gxe-hm">'+f.d.cumpl+'/'+f.d.asig+'</td><td class="gxe-hm">'+(aus?esc(aus)+(f.d.aus?' <small>('+f.d.aus+' excl.)</small>':''):'—')+'</td><td>'+pill+'</td></tr>';
@@ -11092,6 +11093,7 @@ function rkFila(r,i,medal,tag,infoTxt,adm,f){
     else if(f.est==='dia'){cmp+=chip('no','✘ No opta esta semana');if(ver)mot='Para el premio hay que cumplir 80% o más cada día. '+f.falla.map(function(x){return diaDeDate(x.f).toLowerCase()+' '+x.f.slice(8)+'-'+x.f.slice(5,7)+' quedó en '+x.pct+'% ('+x.ok+' de '+x.esp+')';}).join('; ')+'.';}
     else if(f.est==='pun'){cmp+=chip('no','✘ No opta esta semana');if(ver)mot='Tu puntualidad de la semana va en '+f.pu+'% (meta 80%). Si hay un motivo o un cambio de turno, lo revisamos juntos.';}
     else if(f.est==='preg'){cmp+=chip('no','✘ No opta esta semana');if(ver)mot='Las preguntas de la semana quedaron en '+f.pq+'% (meta 80%).';}
+    else if(f.est==='tar'){cmp+=chip('no','✘ No opta esta semana');if(ver)mot='Las tareas de la semana van en '+Math.round((f.d&&f.d.pct!=null?f.d.pct:0)*100)+'% ('+(f.d?f.d.cumpl+' de '+f.d.asig:'')+', meta 80%). Revisemos juntos qué quedó pendiente.';}
     else if(f.est==='no'){cmp+=chip('no','✘ No opta esta semana');if(ver)mot='Esta semana va en '+Math.round(cur)+'% (meta 80%).';}
     else if(f.est==='bloq'){cmp+=chip('no','🔒 Compromiso de mejora en curso');}
     else {cmp+=chip('sd','Aún sin datos suficientes');}
@@ -26391,7 +26393,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.116 · 28-dic 14:40';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.117 · 29-dic 12:00';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
