@@ -9900,7 +9900,7 @@ setInterval(function(){try{if(_navTabActual==='rol-diario'&&document.getElementB
 // Fuente de verdad: 'ausencias' (a nivel sede). Turnos, tareas, cumplimiento y premio la CONSULTAN,
 // así que si una ausencia se aprueba, se rechaza o se borra, todo se recalcula solo.
 // Medio día AM: Lun–Jue 07:45–14:00 · Vie 08:00–14:00 · Sáb 09:00–14:00. PM: Lun–Vie 14:00–20:00 (sábado no hay PM).
-var PREMIO_CFG_DEF={minPct:90,minTareas:5};
+var PREMIO_CFG_DEF={minPct:90,minTareas:3};
 var premioConfig=Object.assign({},PREMIO_CFG_DEF);
 function ausJornadaDe(a){if(a&&a.jornada==='horas')return 'horas';return (a&&a.jornada)||((a&&(a.tipo==='permiso_medio'||a.tipo==='cumpleanos'))?'am':'dia');}
 function ausVentanaMin(jorn,dia){
@@ -15395,7 +15395,7 @@ function tcCumplio(f){
   if(!f||!f.esp||f.resp<f.esp)return false;
   if(!f.asig)return false;
   var pct=Math.round(f.cumpl/f.asig*100);
-  var cfg=premioConfig||{minPct:90,minTareas:5};
+  var cfg=premioConfig||{minPct:90,minTareas:3};
   return (pct>=cfg.minPct&&f.asig>=cfg.minTareas)||f.cumpl===f.asig;
 }
 function tcTextoFelicitacion(p,sem){
@@ -26415,7 +26415,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.119 · 29-dic 12:40';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.120 · 29-dic 12:35';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
