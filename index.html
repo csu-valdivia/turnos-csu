@@ -9840,10 +9840,11 @@ function rdTarjetaPersona(n,dia){
   Object.values(coberturas||{}).filter(function(c){return c&&c.persona===n&&c.dia===dia;}).forEach(function(c){ex.push('↔ Cubre '+esc(c.area||'')+(c.origen?' (deja '+esc(c.origen)+')':'')+(c.horario?' '+esc(c.horario):''));});
   if(ex.length)h+='<div class="rd-ex">'+ex.join('<br>')+'</div>';
   var tds=Object.values(tareas||{}).filter(function(t){return t&&t.nombre===n&&t.dia===dia;});
-  if(tds.length)h+='<div class="rd-ex"><b>Designaciones:</b> '+tds.map(function(t){var c=cfgTipo(t.tipo);return esc((c.e||'')+' '+(c.l||t.tipo))+(t.jornada&&t.jornada!=='dia'?' ('+t.jornada.toUpperCase()+')':'');}).join(' · ')+'</div>';
+  if(tds.length&&(!window.accVerTareas||window.accVerTareas(n)))h+='<div class="rd-ex"><b>Designaciones:</b> '+tds.map(function(t){var c=cfgTipo(t.tipo);return esc((c.e||'')+' '+(c.l||t.tipo))+(t.jornada&&t.jornada!=='dia'?' ('+t.jornada.toUpperCase()+')':'');}).join(' · ')+'</div>';
   // semana completa
   var sem=DIAS.map(function(d){var b2=rdBloquesDe(n,d);var lb=Object.values(bloques||{}).some(function(b){return b&&b.nombre===n&&b.dia===d&&b.libre;});
     var td=Object.values(tareas||{}).filter(function(t){return t&&t.nombre===n&&t.dia===d;}).map(function(t){return esc(cfgTipo(t.tipo).l||t.tipo);});
+    if(window.accVerTareas&&!window.accVerTareas(n))td=[];
     if(!b2.length&&!lb&&!td.length)return '';
     return '<div class="rd-wk"><b>'+d.slice(0,3)+'</b> '+(lb?'🏖 Libre':b2.map(function(b){return esc((b.area||'')+(b.turno?' '+b.turno:''))+' <small>'+esc(b.horario)+'</small>';}).join(' · '))+(td.length?'<div class="rd-wkt">'+td.join(' · ')+'</div>':'')+'</div>';}).join('');
   if(sem)h+='<details class="rd-det"><summary>Ver su semana completa</summary>'+sem+'</details>';
@@ -14469,7 +14470,7 @@ function admOrganizar(){
   hub.innerHTML='<div class="admSrch"><span>🔍</span><input id="admQ" type="search" placeholder="Buscar una función… (ej: ausencias, correo, tablero)" oninput="admBuscar(this.value)" autocomplete="off"></div>'+
     '<div id="admAten"></div><div id="admFavBox"></div>'+
     '<p class="admLbl">Acciones rápidas</p><div class="admQuick">'+
-    [['📅','Avance de hoy',"apvAbrir()"],['📈','Informe de cumplimiento',"infAbrir()"],['♻️','Auditoría REAS',"audInforme()"],['🔎','Segunda mirada',"supInforme()"],['📊','Avances del equipo',"aveAbrir()"],['🏥','Pabellón',"pabAbrir()"],['🔑','Cambiar PIN',"pinCambiar()"],['🔐','Acceso de Pabellón',"pabAcceso()"],['🗓','Turnos de hoy',"goTab('panorama');window.scrollTo(0,0)"],['📢','Aviso general',"admIr('Aviso general')"],['📊','Cumplimiento',"abrirTableroCumpl(false)"],['🗓','Ausencias',"admIr('Ausencias (licencia')"],['📒','Directorio',"admDirectorio()"],['🌱','Liderazgo',"abrirLiderazgoAdmin()"],['🧩','Fichas y preguntas',"abrirProtocolosPreguntas()"],['👥','Asignaciones',"avAbrir()"],['🤝','Compromisos',"compPanel('clinico')"],['🏖','Turnos de receso',"var p=tgAbrir();if(p&&p.then)p.then(function(){recAbrir();})"],['🎆','Tema Año Nuevo',"navTemaToggle()"]].map(function(q){return '<button onclick="'+q[2]+'"><b>'+q[0]+'</b>'+q[1]+'</button>';}).join('')+'</div>'+
+    [['📅','Avance de hoy',"apvAbrir()"],['📈','Informe de cumplimiento',"infAbrir()"],['♻️','Auditoría REAS',"audInforme()"],['🔎','Segunda mirada',"supInforme()"],['📊','Avances del equipo',"aveAbrir()"],['🏥','Pabellón',"pabAbrir()"],['🔑','Cambiar PIN',"pinCambiar()"],['🔐','Acceso de Pabellón',"pabAcceso()"],['🗓','Turnos de hoy',"goTab('panorama');window.scrollTo(0,0)"],['📢','Aviso general',"admIr('Aviso general')"],['📊','Cumplimiento',"abrirTableroCumpl(false)"],['🗓','Ausencias',"admIr('Ausencias (licencia')"],['📒','Directorio',"admDirectorio()"],['🌱','Liderazgo',"abrirLiderazgoAdmin()"],['🧩','Fichas y preguntas',"abrirProtocolosPreguntas()"],['👥','Asignaciones',"avAbrir()"],['🤝','Compromisos',"compPanel('clinico')"],['🏖','Turnos de receso',"var p=tgAbrir();if(p&&p.then)p.then(function(){recAbrir();})"],['🛡','Acceso del equipo',"accAdmin()"],['🎆','Tema Año Nuevo',"navTemaToggle()"]].map(function(q){return '<button onclick="'+q[2]+'"><b>'+q[0]+'</b>'+q[1]+'</button>';}).join('')+'</div>'+
     '<p class="admLbl">Todo, ordenado</p><div id="admGrupos"></div><div id="admVacio" style="display:none;text-align:center;color:rgba(255,255,255,.5);font-size:13px;padding:18px">Sin resultados</div>';
   P.insertBefore(hub,P.firstChild);
   var cont=hub.querySelector('#admGrupos');
@@ -26415,7 +26416,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.120 · 29-dic 12:35';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.121 · 30-dic 15:10';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -33331,6 +33332,342 @@ window._avR=AV;
   };
   function init(){aplicar();escuchar();var t=setInterval(function(){escuchar();if(oido)clearInterval(t);},2000);setInterval(aplicar,3600000);}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+
+
+<script id="acc-v1">
+/* ===== ACC v1 (v10.121): acceso personal por PIN, bajas y tareas ajenas ocultas =====
+   - Cada persona (clínicos, administrativos, gerencia, jefa de operaciones, bodega y mantención) entra con su PIN de 4 números.
+   - La primera vez lo crea ella misma. Se guarda solo una huella (nunca el número) en sedes/Valdivia/accPins/<id>.
+   - La jefatura entra libre a todo con su PIN de administración.
+   - Una persona dada de baja (sedes/Valdivia/bajas/<clave>) solo ve la pantalla GESTHOR.
+   - No modifica turnos, tareas, puntajes ni ranking: solo controla el acceso. */
+(function(){
+  var SD='Valdivia';
+  var BAJA_INICIAL=['Catalina Torres','Francisca Taladriz','Sara Arriagada','Maria Soledad Aguilar'];
+  var RECUERDA=12*3600*1000;
+  var bajas={},okIds={},pend={},activos={},intentos={},bloqHasta={},siembra=null,vig=false;
+
+  function nn(x){return String(x==null?'':x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z\s]/g,' ').replace(/\s+/g,' ').trim();}
+  function kn(x){return nn(x).replace(/ /g,'_');}
+  function R(p){return db.ref('sedes/'+SD+'/'+p);}
+  function esJefeN(n){return nn(n)==='patricio baeza';}
+  function misma(a,b){
+    var A=nn(a).split(' ').filter(Boolean),B=nn(b).split(' ').filter(Boolean);
+    if(!A.length||!B.length)return false;
+    if(A.length<2||B.length<2)return nn(a)===nn(b);
+    var it=A.filter(function(t){return B.indexOf(t)>-1;}).length;
+    return it>=2&&(it===A.length||it===B.length);
+  }
+  function esBajaEn(bj,nombre){
+    if(!nombre)return false;
+    return Object.keys(bj||{}).some(function(k){var b=bj[k];return b&&misma(b.nombre||k.replace(/_/g,' '),nombre);});
+  }
+  window.accEsBaja=function(nombre){return esBajaEn(bajas,nombre);};
+  function esc2(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function hex(buf){return Array.prototype.map.call(new Uint8Array(buf),function(c){return ('0'+c.toString(16)).slice(-2);}).join('');}
+  function huella(id,pin){return crypto.subtle.digest('SHA-256',new TextEncoder().encode('gesthor-acc|'+SD+'|'+id+'|'+pin)).then(hex);}
+  function hoy(){return (typeof hoyStr==='function')?hoyStr():new Date().toISOString().slice(0,10);}
+
+  /* Sesión de jefatura en esta pestaña: entra libre a cualquier perfil */
+  function marcarAdmin(){try{sessionStorage.setItem('gesthor_adm_libre',String(Date.now()));}catch(e){}}
+  function libre(){
+    if(window.adminUnlocked===true)return true;
+    try{var t=Number(sessionStorage.getItem('gesthor_adm_libre')||0);return !!t&&Date.now()-t<RECUERDA;}catch(e){return false;}
+  }
+  setInterval(function(){if(window.adminUnlocked===true)marcarAdmin();},1000);
+
+  /* Pantallas */
+  function ov(html){
+    var o=document.getElementById('accOv');
+    if(!o){o=document.createElement('div');o.id='accOv';o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#0b1220;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;font-family:inherit';document.body.appendChild(o);}
+    o.innerHTML='<div style="width:100%;max-width:340px;text-align:center">'+html+'</div>';
+    return o;
+  }
+  function ovOff(){var o=document.getElementById('accOv');if(o)o.remove();}
+  function pantallaBaja(){
+    ovOff();
+    if(document.getElementById('accBaja'))return;
+    var o=document.createElement('div');o.id='accBaja';
+    o.style.cssText='position:fixed;inset:0;z-index:2147483600;background:#0b1220;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center;font-family:inherit';
+    o.innerHTML='<div style="font-size:30px;font-weight:800;letter-spacing:4px">GESTHOR</div><div style="font-size:34px">🔒</div><div style="font-size:15px;line-height:1.6;max-width:300px;color:rgba(255,255,255,.75)">Tu acceso ya no está habilitado.<br>Gracias por tu trabajo.</div>';
+    document.body.appendChild(o);
+  }
+  var INP='width:100%;box-sizing:border-box;text-align:center;font-size:22px;letter-spacing:8px;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-family:inherit;margin-bottom:10px';
+  var BTN='width:100%;padding:13px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer';
+  var LNK='color:#93c5fd;text-decoration:underline;cursor:pointer;background:none;border:0;font-family:inherit;font-size:12px;padding:0';
+  function titulo(nombre){return '<div style="font-size:28px;font-weight:800;letter-spacing:4px;margin-bottom:6px">GESTHOR</div><div style="font-size:14px;color:rgba(255,255,255,.65);margin-bottom:18px">Hola, <b style="color:#fff">'+esc2(nombre)+'</b></div>';}
+  function volver(clinico){
+    if(clinico){try{localStorage.removeItem('tcsu_v3_nombre_'+SD);}catch(e){}}
+    location.reload();
+  }
+
+  /* Lecturas con tiempo límite */
+  function leer(p){
+    return new Promise(function(res,rej){
+      var t=setTimeout(function(){rej(new Error('timeout'));},6000);
+      R(p).once('value').then(function(s){clearTimeout(t);res(s.val());},function(e){clearTimeout(t);rej(e);});
+    });
+  }
+  function recordar(id,h){try{localStorage.setItem('gesthor_acc_'+id,JSON.stringify({h:h,t:Date.now()}));}catch(e){}}
+  function recordado(id,h){try{var r=JSON.parse(localStorage.getItem('gesthor_acc_'+id)||'null');return !!r&&(h==null||r.h===h)&&Date.now()-r.t<RECUERDA;}catch(e){return false;}}
+
+  /* Siembra de las bajas de hoy (una sola vez) */
+  function asegurarSiembra(){
+    if(siembra)return siembra;
+    siembra=R('bajasSembrado').once('value').then(function(s){
+      if(s.val())return;
+      return R('bajas').once('value').then(function(b){
+        var cur=b.val()||{},w=[];
+        BAJA_INICIAL.forEach(function(n){if(!cur[kn(n)])w.push(R('bajas/'+kn(n)).set({nombre:n,fecha:hoy(),por:'Jefatura'}));});
+        return Promise.all(w);
+      }).then(function(){return R('bajasSembrado').set(true);});
+    }).catch(function(){});
+    return siembra;
+  }
+
+  /* Puerta de acceso */
+  window.accGate=function(o){
+    var id=o.id;
+    if(okIds[id])return Promise.resolve(true);
+    if(pend[id])return pend[id];
+    pend[id]=new Promise(function(res){proceso(o,res);}).then(function(ok){delete pend[id];if(ok){okIds[id]=true;activos[id]=o.nombre;vigilar();}return ok;});
+    return pend[id];
+  };
+  function proceso(o,res){
+    ov('<div style="color:rgba(255,255,255,.6);font-size:14px">Verificando acceso…</div>');
+    asegurarSiembra().then(function(){return leer('bajas');}).then(function(b){
+      bajas=b||{};
+      if(esBajaEn(bajas,o.nombre)){pantallaBaja();return;}
+      if(libre()){ovOff();res(true);return;}
+      if(esJefeN(o.nombre)){pedirJefe(o,res);return;}
+      leer('accPins/'+o.id).then(function(h){
+        if(h&&recordado(o.id,h)){ovOff();res(true);return;}
+        pedir(o,h,res);
+      },function(){sinConexion(o,res);});
+    },function(){
+      if(recordado(o.id,null)&&!esBajaEn(bajas,o.nombre)){ovOff();res(true);return;}
+      sinConexion(o,res);
+    });
+  }
+  function sinConexion(o,res){
+    ov(titulo(o.nombre)+'<div style="font-size:14px;line-height:1.6;margin-bottom:14px">No pude verificar tu acceso. Revisa tu conexión a internet.</div><button id="accRe" style="'+BTN+'">Reintentar</button><div style="margin-top:14px"><button id="accVol" style="'+LNK+'">No soy yo</button></div>');
+    document.getElementById('accRe').onclick=function(){proceso(o,res);};
+    document.getElementById('accVol').onclick=function(){volver(!!o.clinico);};
+  }
+  function pedirJefe(o,res){
+    ov(titulo(o.nombre)+'<div style="font-size:13px;margin-bottom:8px">PIN de la jefatura</div><input id="accP1" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" style="'+INP+'"><div id="accErr" style="min-height:18px;font-size:12px;color:#fca5a5;margin:2px 0 8px"></div><button id="accOk" style="'+BTN+'">Continuar</button><div style="margin-top:14px"><button id="accVol" style="'+LNK+'">Volver</button></div>');
+    var p=document.getElementById('accP1');setTimeout(function(){try{p.focus();}catch(e){}},50);
+    function go(){
+      var v=p.value;if(!/^\d{4}$/.test(v)){document.getElementById('accErr').textContent='Escribe los 4 números.';return;}
+      pinAdminOk(v,SD).then(function(ok){
+        if(ok){marcarAdmin();ovOff();res(true);}
+        else{document.getElementById('accErr').textContent='El PIN no coincide. Inténtalo de nuevo.';p.value='';}
+      });
+    }
+    document.getElementById('accOk').onclick=go;
+    p.onkeydown=function(e){if(e.key==='Enter')go();};
+    document.getElementById('accVol').onclick=function(){volver(!!o.clinico);};
+  }
+  function pedir(o,h,res){
+    var crear=!h;
+    ov(titulo(o.nombre)
+      +'<div style="font-size:13px;margin-bottom:8px">'+(crear?'Crea tu PIN de 4 números':'Escribe tu PIN')+'</div>'
+      +'<input id="accP1" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" style="'+INP+'">'
+      +(crear?'<input id="accP2" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Repítelo" style="'+INP+'">':'')
+      +'<div id="accErr" style="min-height:18px;font-size:12px;color:#fca5a5;margin:2px 0 8px"></div>'
+      +'<button id="accOk" style="'+BTN+'">Continuar</button>'
+      +'<div style="margin-top:16px;font-size:12px;color:rgba(255,255,255,.6)"><button id="accJefe" style="'+LNK+'">Entrar como jefatura</button> · <button id="accVol" style="'+LNK+'">No soy yo</button></div>'
+      +'<div style="font-size:11px;line-height:1.5;color:rgba(255,255,255,.45);margin-top:14px">'+(crear?'Solo tú lo conoces. Si lo olvidas, la jefatura puede restablecerlo.':'Si olvidaste tu PIN, pídele a la jefatura que lo restablezca.')+'</div>');
+    var p1=document.getElementById('accP1'),p2=document.getElementById('accP2'),er=document.getElementById('accErr');
+    setTimeout(function(){try{p1.focus();}catch(e){}},50);
+    function go(){
+      var v=p1.value;
+      if(bloqHasta[o.id]&&Date.now()<bloqHasta[o.id]){er.textContent='Espera unos segundos antes de intentar otra vez.';return;}
+      if(!/^\d{4}$/.test(v)){er.textContent='El PIN son 4 números.';return;}
+      if(crear){
+        if(p2.value!==v){er.textContent='Los dos PIN no coinciden. Inténtalo de nuevo.';p2.value='';return;}
+        huella(o.id,v).then(function(hh){return R('accPins/'+o.id).set(hh).then(function(){recordar(o.id,hh);ovOff();res(true);});},function(){er.textContent='No pude guardar tu PIN. Revisa tu conexión.';});
+      }else{
+        huella(o.id,v).then(function(hh){
+          if(hh===h){intentos[o.id]=0;recordar(o.id,hh);ovOff();res(true);return;}
+          intentos[o.id]=(intentos[o.id]||0)+1;p1.value='';
+          if(intentos[o.id]>=5){bloqHasta[o.id]=Date.now()+30000;intentos[o.id]=0;er.textContent='Demasiados intentos. Espera 30 segundos.';}
+          else er.textContent='El PIN no coincide. Inténtalo de nuevo.';
+        });
+      }
+    }
+    document.getElementById('accOk').onclick=go;
+    p1.onkeydown=function(e){if(e.key==='Enter'){if(p2)p2.focus();else go();}};
+    if(p2)p2.onkeydown=function(e){if(e.key==='Enter')go();};
+    document.getElementById('accJefe').onclick=function(){pedirJefe(o,res);};
+    document.getElementById('accVol').onclick=function(){volver(!!o.clinico);};
+  }
+
+  /* Baja en vivo: si alguien con la app abierta es dado de baja, se cierra al instante */
+  function vigilar(){
+    if(vig)return;if(typeof db==='undefined'||!db)return;vig=true;
+    R('bajas').on('value',function(s){
+      bajas=s.val()||{};
+      Object.keys(activos).forEach(function(id){if(esBajaEn(bajas,activos[id]))pantallaBaja();});
+    });
+  }
+
+  /* Tareas de otras personas: solo las ve la jefatura o la propia persona */
+  window.accVerTareas=function(n){
+    if(libre())return true;
+    var yo=window.curNombre;
+    if(yo&&esJefeN(yo))return true;
+    return !!yo&&yo===n;
+  };
+  function bloquear(){
+    try{
+      var yo=window.curNombre;
+      if(libre()||!yo||esJefeN(yo))return;
+      ['nameSelect','estadoSelect'].forEach(function(id){
+        var s=document.getElementById(id);if(!s)return;
+        Array.prototype.slice.call(s.options).forEach(function(op){if(op.value&&op.value!==yo)s.removeChild(op);});
+        if(!Array.prototype.some.call(s.options,function(op){return op.value===yo;})){var op2=document.createElement('option');op2.value=yo;op2.textContent=yo;s.appendChild(op2);}
+        if(s.value!==yo)s.value=yo;
+      });
+    }catch(e){}
+  }
+  if(typeof window.updateSelects==='function'){
+    var us0=window.updateSelects;
+    window.updateSelects=function(){var r=us0.apply(this,arguments);bloquear();return r;};
+  }
+  setInterval(bloquear,3000);
+
+  /* Clínicos: puerta antes de mostrar la app */
+  if(typeof window.showApp==='function'){
+    var sa0=window.showApp;
+    window.showApp=function(){
+      var n=window.curNombre,self=this,a=arguments;
+      if(!n)return sa0.apply(self,a);
+      accGate({id:'p_'+kn(n),nombre:n,clinico:true}).then(function(ok){if(ok){bloquear();sa0.apply(self,a);}});
+    };
+  }
+  function arrancarClinico(){
+    var st=null;try{st=localStorage.getItem('tcsu_v3_nombre_'+SD);}catch(e){}
+    if(!st)return;
+    ov('<div style="color:rgba(255,255,255,.6);font-size:14px">Verificando acceso…</div>');
+    accGate({id:'p_'+kn(st),nombre:st,clinico:true}).then(function(ok){if(ok){ovOff();bloquear();}});
+  }
+
+  /* Elegir quién eres (administrativos y gerencia) */
+  function elegir(tit,opts,cb){
+    ov('<div style="font-size:28px;font-weight:800;letter-spacing:4px;margin-bottom:18px">GESTHOR</div><div style="font-size:14px;margin-bottom:10px">'+esc2(tit)+'</div><select id="accSel" style="'+INP.replace('letter-spacing:8px','letter-spacing:0').replace('font-size:22px','font-size:15px')+'"><option value="">— Elige tu nombre —</option>'+opts.map(function(x,i){return '<option value="'+i+'">'+esc2(x.nombre)+'</option>';}).join('')+'</select><div id="accErr" style="min-height:18px;font-size:12px;color:#fca5a5;margin:2px 0 8px"></div><button id="accOk" style="'+BTN+'">Continuar</button><div style="margin-top:14px"><button id="accVol" style="'+LNK+'">Volver</button></div>');
+    document.getElementById('accOk').onclick=function(){var v=document.getElementById('accSel').value;if(v===''){document.getElementById('accErr').textContent='Elige tu nombre.';return;}cb(opts[Number(v)]);};
+    document.getElementById('accVol').onclick=function(){location.reload();};
+  }
+  function listaNombres(path,campo){
+    return leer(path).then(function(v){
+      var out=[];
+      Object.keys(v||{}).forEach(function(k){var x=v[k];var n=(x&&typeof x==='object')?x.nombre:x;if(n&&String(n).indexOf('__')!==0)out.push({id:'p_'+kn(n),nombre:String(n)});});
+      return out;
+    });
+  }
+
+  function falloCarga(){
+    ov('<div style="font-size:28px;font-weight:800;letter-spacing:4px;margin-bottom:14px">GESTHOR</div><div style="font-size:14px;line-height:1.6;margin-bottom:14px">No pude cargar. Revisa tu conexión a internet.</div><button id="accVol" style="'+BTN+'">Volver</button>');
+    document.getElementById('accVol').onclick=function(){location.reload();};
+  }
+
+  /* Entradas por perfil */
+  var ing0=window.ingresarRol;
+  window.ingresarRol=function(rol){
+    if(rol==='colaborador'){ing0(rol);arrancarClinico();return;}
+    if(rol==='administrativo'){
+      ov('<div style="color:rgba(255,255,255,.6);font-size:14px">Cargando…</div>');
+      listaNombres('secretarias').then(function(L){
+        if(!L.length){ovOff();ing0(rol);return;}
+        elegir('¿Quién eres?',L,function(x){accGate({id:x.id,nombre:x.nombre}).then(function(ok){if(ok){ovOff();ing0(rol);}});});
+      },falloCarga);
+      return;
+    }
+    if(rol==='jefaOperaciones'){
+      accGate({id:'r_jefaOperaciones',nombre:'Jefa de Operaciones'}).then(function(ok){
+        if(!ok)return;ovOff();
+        setSede('Valdivia');modoRol='jefaOperaciones';setTimeout(function(){abrirPanelJefaOperaciones();},500);
+      });
+      return;
+    }
+    if(rol==='gerencia'){
+      ov('<div style="color:rgba(255,255,255,.6);font-size:14px">Cargando…</div>');
+      listaNombres('gerenciaEquipo').then(function(L){
+        function entrar(x){accGate({id:x.id,nombre:x.nombre}).then(function(ok){if(!ok)return;ovOff();setSede('Valdivia');modoRol='gerencia';setTimeout(function(){abrirModuloGerencia();},500);});}
+        if(!L.length){entrar({id:'r_gerencia',nombre:'Gerencia'});return;}
+        elegir('¿Quién eres?',L,entrar);
+      },falloCarga);
+      return;
+    }
+    if(rol==='operaciones'){
+      elegir('Encargado de…',[{id:'r_bodega',nombre:'Bodega'},{id:'r_mantencion',nombre:'Mantención'}],function(x){
+        accGate({id:x.id,nombre:'Encargado de '+x.nombre.toLowerCase()}).then(function(ok){if(ok){ovOff();window._pinPasa='operaciones';ing0('operaciones');}});
+      });
+      return;
+    }
+    if(rol==='jefe'&&window._pinPasa==='jefe')marcarAdmin();
+    return ing0(rol);
+  };
+
+  /* Panel de la jefatura: PIN y bajas */
+  window.accAdmin=function(){
+    if(!libre()){alert('Solo la jefatura puede abrir esto.');return;}
+    var m=document.getElementById('accAdmOv');if(m)m.remove();
+    m=document.createElement('div');m.id='accAdmOv';
+    m.style.cssText='position:fixed;inset:0;background:#0b1220;z-index:9100;overflow-y:auto;padding:16px;color:#fff;font-family:inherit';
+    m.innerHTML='<div style="max-width:560px;margin:0 auto;color:rgba(255,255,255,.6);padding:30px;text-align:center">Cargando…</div>';
+    document.body.appendChild(m);
+    Promise.all(['nombres','secretarias','gerenciaEquipo','accPins','bajas'].map(function(p){return R(p).once('value').then(function(s){return s.val();});})).then(function(r){
+      var pins=r[3]||{},bj=r[4]||{},filas=[],vistos={};
+      function add(nombre,grupo,id){
+        nombre=String(nombre||'').trim();if(!nombre||nombre.indexOf('__')===0||esJefeN(nombre))return;
+        id=id||('p_'+kn(nombre));if(vistos[id])return;vistos[id]=1;
+        filas.push({id:id,nombre:nombre,grupo:grupo});
+      }
+      var nm=r[0];(Array.isArray(nm)?nm:Object.values(nm||{})).forEach(function(n){add(n&&n.nombre||n,'Clínico');});
+      Object.keys(r[1]||{}).forEach(function(k){var v=r[1][k];add(typeof v==='object'?v.nombre:v,'Administrativo');});
+      Object.keys(r[2]||{}).forEach(function(k){var v=r[2][k];add(v&&v.nombre,'Gerencia');});
+      add('Jefa de Operaciones','Operaciones','r_jefaOperaciones');
+      add('Encargado de bodega','Operaciones','r_bodega');
+      add('Encargado de mantención','Operaciones','r_mantencion');
+      var act=filas.filter(function(f){return !esBajaEn(bj,f.nombre);});
+      var h='<div style="max-width:560px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="font-size:18px;font-weight:800">🛡 Acceso del equipo</div><button id="accCerrar" style="background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:10px;padding:8px 14px;font-family:inherit;cursor:pointer">Cerrar</button></div>'
+        +'<div style="font-size:12px;color:rgba(255,255,255,.55);line-height:1.5;margin-bottom:12px">Cada persona crea su PIN la primera vez que entra. Restablecer lo borra y crea uno nuevo. Dar de baja solo cierra el acceso: no cambia turnos, tareas ni puntajes.</div>';
+      ['Clínico','Administrativo','Gerencia','Operaciones'].forEach(function(g){
+        var L=act.filter(function(f){return f.grupo===g;});if(!L.length)return;
+        h+='<div style="font-size:11px;font-weight:700;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 6px">'+g+'</div>';
+        L.forEach(function(f){
+          var tiene=!!pins[f.id];
+          h+='<div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:9px 12px;margin-bottom:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:14px">'+esc2(f.nombre)+'</span><span style="font-size:11px;border-radius:8px;padding:2px 9px;'+(tiene?'background:rgba(34,197,94,.15);color:#86efac':'background:rgba(245,158,11,.15);color:#fcd34d')+'">'+(tiene?'PIN creado':'Sin PIN aún')+'</span></div><div style="display:flex;gap:6px;margin-top:7px">'
+            +(tiene?'<button data-a="pin" data-id="'+esc2(f.id)+'" data-n="'+esc2(f.nombre)+'" style="font-size:11px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:4px 10px;font-family:inherit;cursor:pointer">Restablecer PIN</button>':'')
+            +(f.id.indexOf('r_')===0?'':'<button data-a="baja" data-id="'+esc2(f.id)+'" data-n="'+esc2(f.nombre)+'" style="font-size:11px;background:transparent;color:#fca5a5;border:1px solid rgba(239,68,68,.45);border-radius:7px;padding:4px 10px;font-family:inherit;cursor:pointer">Dar de baja</button>')
+            +'</div></div>';
+        });
+      });
+      var bk=Object.keys(bj);
+      h+='<div style="font-size:11px;font-weight:700;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.5px;margin:18px 0 6px">Dados de baja ('+bk.length+')</div>';
+      if(!bk.length)h+='<div style="font-size:12px;color:rgba(255,255,255,.4)">Nadie por ahora.</div>';
+      bk.forEach(function(k){var b=bj[k]||{};
+        h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:9px 12px;margin-bottom:6px"><span style="font-size:13px;color:rgba(255,255,255,.7)">'+esc2(b.nombre||k)+' <small style="color:rgba(255,255,255,.4)">· baja '+esc2(b.fecha||'')+'</small></span><button data-a="react" data-k="'+esc2(k)+'" data-n="'+esc2(b.nombre||k)+'" style="font-size:11px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:4px 10px;font-family:inherit;cursor:pointer">Reactivar</button></div>';
+      });
+      h+='</div>';
+      m.innerHTML=h;
+      document.getElementById('accCerrar').onclick=function(){m.remove();};
+      m.onclick=function(e){
+        var b=e.target.closest&&e.target.closest('button[data-a]');if(!b)return;
+        var a=b.getAttribute('data-a'),n=b.getAttribute('data-n'),id=b.getAttribute('data-id'),k=b.getAttribute('data-k');
+        if(a==='pin'){if(!confirm('¿Restablecer el PIN de '+n+'?\nLa próxima vez que entre, creará uno nuevo.'))return;R('accPins/'+id).remove().then(window.accAdmin);}
+        if(a==='baja'){if(!confirm('¿Dar de baja a '+n+'?\nNo podrá entrar a GESTHOR. Sus turnos, tareas y puntajes no se modifican. Podrás reactivarla desde aquí.'))return;R('bajas/'+kn(n)).set({nombre:n,fecha:hoy(),por:'Jefatura'}).then(window.accAdmin);}
+        if(a==='react'){if(!confirm('¿Reactivar el acceso de '+n+'?'))return;R('bajas/'+k).remove().then(window.accAdmin);}
+      };
+    }).catch(function(){m.innerHTML='<div style="padding:30px;color:#fca5a5;text-align:center">No se pudo cargar. Revisa tu conexión.</div>';});
+  };
+
+  function init(){if(typeof db==='undefined'||!db)return;asegurarSiembra();}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else setTimeout(init,0);
 })();
 </script>
 
