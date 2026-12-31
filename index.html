@@ -2189,7 +2189,7 @@ body.gx-light .tccf button.si{color:#fff!important}
           <p><strong>GESTHOR</strong> — Plataforma de Gestión Operacional en Salud</p>
           <p>Creado y desarrollado por <strong>Patricio Baeza Aguilar</strong></p>
           <p>Ingeniero Civil Industrial · Enfermero Universitario</p>
-          <p style="margin-top:4px;font-size:10px;letter-spacing:.5px;color:rgba(255,255,255,.15)">GESTHOR · v3.0 · 2026 · versión 10.121 (30-dic 15:10)</p>
+          <p style="margin-top:4px;font-size:10px;letter-spacing:.5px;color:rgba(255,255,255,.15)">GESTHOR · v3.0 · 2026 · versión 10.122 (31-dic 08:05)</p>
         </div>
       </div>
     </div>
@@ -26416,7 +26416,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.121 · 30-dic 15:10';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.122 · 31-dic 08:05';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -29899,6 +29899,7 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     });
     h+='</div><div><button style="'+btn+';background:#2563eb" onclick="recSortear()">🎲 Sortear T5 al azar</button><button style="'+btn+'" onclick="recArmar()">📋 Armar propuesta</button></div>';
     h+='<button style="display:block;width:100%;margin:10px 0 4px;padding:14px;border:none;border-radius:12px;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;color:#fff;background:#b91c1c" onclick="recPdfTurno()">⬇ Enviar turno de la semana (PDF)</button><div style="font-size:11px;color:#9ca3af;margin-bottom:6px">Arma el PDF con lo marcado arriba para compartirlo por WhatsApp. No lleva firma.</div>';
+    h+='<button style="'+btn+';background:#0e7490;margin-top:8px" onclick="recHistorial()">🗂 Historial de T3/T4 y T5</button>';
     h+='<div style="font-size:11px;color:#9ca3af">El sorteo respeta: 1 enfermero/a + 1 TENS en T5 y que nadie repita el T5 de la semana pasada. «Apoyo» no se incluye en el receso.</div>';
     if(ST.draft)h+=htmlDraft();
     h+='</div>';o.innerHTML=h;
@@ -29947,6 +29948,32 @@ window.__tg={gen:genSemana,TG:TG,EQUIPO:EQUIPO,resolver:resolverNombres,cfg0:CFG
     if(v==='__q')s.tareas.splice(i,1);else s.tareas[i].nombre=v;
     pintar();
   };
+  window.recHistorial=function(){
+    cargarHist().then(function(H){
+      var ks=Object.keys(H).filter(function(k){return /^\d{4}-\d\d-\d\d$/.test(k)&&H[k]&&typeof H[k]==='object';}).sort().reverse();
+      var o=ov(),cnt={},cntM={};
+      var h='<div style="max-width:620px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:11px;letter-spacing:.1em;color:#22d3ee">TURNOS · RECESO</div><div style="font-size:18px;font-weight:800">Historial de T3/T4 y T5</div></div><button style="'+btn+'" onclick="pintar_rec_volver()">← Volver</button></div>';
+      h+='<div style="font-size:11px;color:#9ca3af;margin:6px 0">Solo lectura. Aparecen las semanas publicadas desde «Turnos de receso». Las más recientes van arriba.</div>';
+      if(!ks.length){h+='<div style="'+card+'">Aún no hay semanas registradas.</div>';}
+      ks.forEach(function(k){
+        var r=H[k],t5=(r.t5||[]).slice(),rest=(r.rest||[]).slice();
+        t5.forEach(function(n){cnt[n]=(cnt[n]||0)+1;});
+        rest.forEach(function(n){cntM[n]=(cntM[n]||0)+1;});
+        var fin=G().addDias(k,r.sab?5:4);
+        h+='<div style="'+card+'"><div style="display:flex;justify-content:space-between;align-items:center"><b>Semana '+fdm(k)+' al '+fdm(fin)+'</b><span style="font-size:11px;color:#9ca3af">'+(r.sab?'con sábado · T4':'sin sábado · T3')+'</span></div>';
+        h+='<div style="margin-top:6px"><span style="background:#d97706;color:#fff;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:700">T5</span> '+(t5.length?t5.map(E).join(' y '):'<span style="color:#9ca3af">sin registro</span>')+'</div>';
+        h+='<div style="margin-top:5px"><span style="background:#0e7490;color:#fff;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:700">'+(r.sab?'T4':'T3')+'</span> <span style="color:#cbd5e1">'+(rest.length?rest.map(E).join(', '):'<span style="color:#9ca3af">sin registro</span>')+'</span></div></div>';
+      });
+      var nombres=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||a.localeCompare(b);});
+      if(nombres.length){
+        h+='<div style="'+card+'"><b>Veces en T5 (semanas registradas)</b>';
+        nombres.forEach(function(n){h+='<div style="display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid rgba(255,255,255,.07)"><span>'+E(n)+'</span><b>'+cnt[n]+'</b></div>';});
+        h+='<div style="font-size:11px;color:#9ca3af;margin-top:6px">Total de semanas registradas: '+ks.length+'.</div></div>';
+      }
+      h+='</div>';o.innerHTML=h;
+    });
+  };
+  window.pintar_rec_volver=function(){pintar();};
   window.recAbrir=function(){
     var g=G();if(!g||!g.TG||!g.TG.cfg){alert('Abre primero Turnos del equipo.');return;}
     if(!adminUnlocked){alert('Solo la jefatura puede generar turnos.');return;}
