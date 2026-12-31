@@ -2189,7 +2189,7 @@ body.gx-light .tccf button.si{color:#fff!important}
           <p><strong>GESTHOR</strong> — Plataforma de Gestión Operacional en Salud</p>
           <p>Creado y desarrollado por <strong>Patricio Baeza Aguilar</strong></p>
           <p>Ingeniero Civil Industrial · Enfermero Universitario</p>
-          <p style="margin-top:4px;font-size:10px;letter-spacing:.5px;color:rgba(255,255,255,.15)">GESTHOR · v3.0 · 2026 · versión 10.122 (31-dic 08:05)</p>
+          <p style="margin-top:4px;font-size:10px;letter-spacing:.5px;color:rgba(255,255,255,.15)">GESTHOR · v3.0 · 2026 · versión 10.123 (31-dic 12:00)</p>
         </div>
       </div>
     </div>
@@ -11159,7 +11159,7 @@ window.rkPerfil=function(nombre){
     +'<p class="gxe-sub" style="margin-top:8px">🔒 Solo la jefatura ve esta ventana.</p>';
   box.innerHTML=estatico;
   var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px';
-  row.appendChild(pBtn('↻ Actualizar',function(){vivo();}));row.appendChild(pBtn('Cerrar',function(){m.remove();}));box.appendChild(row);
+  row.appendChild(pBtn('↻ Actualizar',function(){vivo();}));row.appendChild(pBtn('🔁 Delegaciones',function(){if(window.delAdmin)window.delAdmin(nombre);}));row.appendChild(pBtn('Cerrar',function(){m.remove();}));box.appendChild(row);
   function vivo(){
     var el=document.getElementById('rkpLive');if(!el)return;
     el.innerHTML='<p class="gxe-sub">Actualizando…</p>';
@@ -14470,7 +14470,7 @@ function admOrganizar(){
   hub.innerHTML='<div class="admSrch"><span>🔍</span><input id="admQ" type="search" placeholder="Buscar una función… (ej: ausencias, correo, tablero)" oninput="admBuscar(this.value)" autocomplete="off"></div>'+
     '<div id="admAten"></div><div id="admFavBox"></div>'+
     '<p class="admLbl">Acciones rápidas</p><div class="admQuick">'+
-    [['📅','Avance de hoy',"apvAbrir()"],['📈','Informe de cumplimiento',"infAbrir()"],['♻️','Auditoría REAS',"audInforme()"],['🔎','Segunda mirada',"supInforme()"],['📊','Avances del equipo',"aveAbrir()"],['🏥','Pabellón',"pabAbrir()"],['🔑','Cambiar PIN',"pinCambiar()"],['🔐','Acceso de Pabellón',"pabAcceso()"],['🗓','Turnos de hoy',"goTab('panorama');window.scrollTo(0,0)"],['📢','Aviso general',"admIr('Aviso general')"],['📊','Cumplimiento',"abrirTableroCumpl(false)"],['🗓','Ausencias',"admIr('Ausencias (licencia')"],['📒','Directorio',"admDirectorio()"],['🌱','Liderazgo',"abrirLiderazgoAdmin()"],['🧩','Fichas y preguntas',"abrirProtocolosPreguntas()"],['👥','Asignaciones',"avAbrir()"],['🤝','Compromisos',"compPanel('clinico')"],['🏖','Turnos de receso',"var p=tgAbrir();if(p&&p.then)p.then(function(){recAbrir();})"],['🛡','Acceso del equipo',"accAdmin()"],['🎆','Tema Año Nuevo',"navTemaToggle()"]].map(function(q){return '<button onclick="'+q[2]+'"><b>'+q[0]+'</b>'+q[1]+'</button>';}).join('')+'</div>'+
+    [['📅','Avance de hoy',"apvAbrir()"],['📈','Informe de cumplimiento',"infAbrir()"],['♻️','Auditoría REAS',"audInforme()"],['🔎','Segunda mirada',"supInforme()"],['📊','Avances del equipo',"aveAbrir()"],['🏥','Pabellón',"pabAbrir()"],['🔑','Cambiar PIN',"pinCambiar()"],['🔐','Acceso de Pabellón',"pabAcceso()"],['🗓','Turnos de hoy',"goTab('panorama');window.scrollTo(0,0)"],['📢','Aviso general',"admIr('Aviso general')"],['📊','Cumplimiento',"abrirTableroCumpl(false)"],['🗓','Ausencias',"admIr('Ausencias (licencia')"],['📒','Directorio',"admDirectorio()"],['🌱','Liderazgo',"abrirLiderazgoAdmin()"],['🧩','Fichas y preguntas',"abrirProtocolosPreguntas()"],['👥','Asignaciones',"avAbrir()"],['🤝','Compromisos',"compPanel('clinico')"],['🏖','Turnos de receso',"var p=tgAbrir();if(p&&p.then)p.then(function(){recAbrir();})"],['🛡','Acceso del equipo',"accAdmin()"],['🔁','Delegaciones',"delAdmin()"],['🎆','Tema Año Nuevo',"navTemaToggle()"]].map(function(q){return '<button onclick="'+q[2]+'"><b>'+q[0]+'</b>'+q[1]+'</button>';}).join('')+'</div>'+
     '<p class="admLbl">Todo, ordenado</p><div id="admGrupos"></div><div id="admVacio" style="display:none;text-align:center;color:rgba(255,255,255,.5);font-size:13px;padding:18px">Sin resultados</div>';
   P.insertBefore(hub,P.firstChild);
   var cont=hub.querySelector('#admGrupos');
@@ -26416,7 +26416,7 @@ var _lmCerrar7=window.lmCerrar;window.lmCerrar=function(){lmBorGuardar();_lmCerr
 var _lmRender7=lmRender;
 lmRender=function(){
   _lmRender7();
-  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.122 · 31-dic 08:05';_t.parentNode.firstChild.appendChild(_v);}
+  var _t=document.querySelector('#lmOv .lmh');if(_t)_t.textContent='🧼 Higiene de manos · GCL 3.2';if(_t&&!document.getElementById('lmVer')){var _v=document.createElement('div');_v.id='lmVer';_v.style.cssText='font-size:10px;color:#64748b;margin-top:2px';_v.textContent='versión del módulo: v10.123 · 31-dic 12:00';_t.parentNode.firstChild.appendChild(_v);}
   var d=LM.ui._fill;if(d&&LM.ui.vista==='reg'){LM.ui._fill=null;
     var set=function(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!=='')e.value=v;};
     set('lmSv',d.servicio);set('lmCgo',d.cargo);set('lmRun',d.run);set('lmNom',d.evaluado);set('lmFec',d.fecha);set('lmNaJ',d.naJust);set('lmObs',d.obs);}
@@ -33698,5 +33698,217 @@ window._avR=AV;
 })();
 </script>
 
+<script id="del-v1">
+/* ===== DEL v1: delegación de tareas con aceptación y verificación de jefatura =====
+   No modifica tareas, puntajes ni ranking: solo registra en sedes/Valdivia/delegaciones. */
+(function(){
+  var SD='Valdivia',DEL={},escuchando=false;
+  function R(p){return db.ref('sedes/'+SD+'/'+p);}
+  function E(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function hoy(){return hoyStr();}
+  function fdm(f){return f?f.slice(8,10)+'-'+f.slice(5,7):'';}
+  function esAdmin(){return typeof adminUnlocked!=='undefined'&&adminUnlocked===true;}
+  function yo(){return (typeof curNombre==='string'&&curNombre&&curNombre!=='Patricio Baeza')?curNombre:'';}
+  function lista(){return Object.keys(DEL).map(function(k){var d=Object.assign({},DEL[k]);d.id=k;return d;}).filter(function(d){return d&&typeof d==='object'&&d.de;}).sort(function(a,b){return (b.creado||0)-(a.creado||0);});}
+  function estadoVis(d){
+    if(d.estado==='pendiente'&&d.fecha&&d.fecha<hoy())return 'sinrespuesta';
+    return d.estado;
+  }
+  var ETQ={pendiente:'Esperando respuesta',aceptada:'Aceptada',rechazada:'No aceptada',sinrespuesta:'Sin respuesta'};
+  function etqTarea(t){
+    var c=null;try{c=cfgTipo(t.tipo);}catch(e){}
+    var l=(c&&c.l)||t.tipo||'Tarea';
+    l=String(l).replace(/^[^\wÁÉÍÓÚáéíóúñÑ(]+/,'').trim();
+    return l+(t.sector?' · '+t.sector:'')+(t.jornada==='pm'?' (PM)':t.jornada==='am'?' (AM)':'');
+  }
+  function misTareas(n){
+    var sem=(typeof semanas!=='undefined'&&semanas&&semanas[W])||null;if(!sem)return [];
+    var out=[];
+    Object.keys(tareas||{}).forEach(function(id){
+      var t=tareas[id];if(!t||t.nombre!==n)return;
+      try{
+        if(typeof medibleTarea==='function'&&!medibleTarea(t.tipo))return;
+        if(TIPOS_SEMANALES[t.tipo]||TIPOS_SIN_MEDICION[t.tipo])return;
+        var f=fechaDeDiaEnSemana(t.dia,sem);if(!f||f<hoy())return;
+        if(typeof esFeriado==='function'&&esFeriado(t.dia))return;
+        out.push({id:id,t:t,fecha:f,label:etqTarea(t)+' · '+t.dia+' '+fdm(f)});
+      }catch(e){}
+    });
+    return out.sort(function(a,b){return a.fecha<b.fecha?-1:a.fecha>b.fecha?1:0;});
+  }
+  function yaDelegada(id,f){return lista().some(function(d){return d.tareaId===id&&d.fecha===f&&(d.estado==='pendiente'||d.estado==='aceptada')&&d.rev!=='nocorresponde';});}
+  function posibles(f){
+    var l=[];try{l=rdNombresEquipo();}catch(e){}
+    return l.filter(function(n){
+      if(!n||n===yo()||n==='Patricio Baeza')return false;
+      try{var ab=ausJorn(n,f);if(ab&&ab.am&&ab.pm)return false;}catch(e){}
+      return true;
+    });
+  }
+  var cardS='background:#16233d;border-radius:12px;padding:12px;margin:10px 0;color:#e2e8f0;font-size:13px';
+  var btnS='display:inline-block;padding:10px 14px;border-radius:10px;border:none;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;color:#fff !important;background:#475569 !important;margin:2px 4px 2px 0;min-height:40px';
+  var selS='width:100%;padding:9px;border-radius:8px;border:none;font-family:inherit;font-size:13px;margin:4px 0 8px;background:#0b1220;color:#e2e8f0';
+
+  /* ---------- vista del colaborador ---------- */
+  function htmlColab(){
+    var n=yo(),h='';if(!n)return '';
+    var L=lista();
+    var recib=L.filter(function(d){return d.a===n&&d.estado==='pendiente'&&d.fecha>=hoy();});
+    var asum=L.filter(function(d){return d.a===n&&d.estado==='aceptada'&&d.fecha>=hoy()&&d.rev!=='nocorresponde';});
+    var env=L.filter(function(d){return d.de===n&&d.origen!=='jefatura'&&d.fecha>=fechaMenos(7);}).slice(0,6);
+    if(recib.length){
+      h+='<div style="'+cardS+';border:1px solid #d97706"><b style="font-size:14px">🔁 Te piden cubrir una tarea</b>';
+      recib.forEach(function(d){
+        h+='<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1)"><b>'+E(d.de)+'</b> te pide cubrir:<div style="margin:4px 0">'+E(d.tarea)+'</div><div style="font-size:11px;color:#9ca3af">Si aceptas, la responsabilidad pasa a ti.</div>'
+          +'<button style="'+btnS+';background:#15803d !important" onclick="delResponder(\''+d.id+'\',true)">Aceptar</button><button style="'+btnS+'" onclick="delResponder(\''+d.id+'\',false)">No puedo</button>'
+          +'<div style="font-size:11px;color:#9ca3af">Si no respondes ese día, la tarea sigue siendo de '+E(d.de.split(' ')[0])+'.</div></div>';
+      });
+      h+='</div>';
+    }
+    h+='<div style="'+cardS+'"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px">🔁 Delegar una tarea</b><button style="'+btnS+'" onclick="delForm()">Delegar</button></div>'
+      +'<div style="font-size:11px;color:#9ca3af">Si no vas a poder hacer una tarea, pídele a un compañero que la cubra. Solo cuenta si acepta en la app.</div><div id="delForm"></div>';
+    if(env.length){
+      h+='<div style="margin-top:8px;font-weight:700;font-size:12px;color:#9ca3af">TUS PEDIDOS</div>';
+      env.forEach(function(d){var e=estadoVis(d);h+='<div style="padding:6px 0;border-top:1px solid rgba(255,255,255,.07)">'+E(d.tarea)+'<div style="font-size:11px;color:#9ca3af">a '+E(d.a)+' · '+ETQ[e]+(e==='sinrespuesta'||e==='rechazada'?' · sigue siendo tuya':'')+'</div></div>';});
+    }
+    if(asum.length){
+      h+='<div style="margin-top:8px;font-weight:700;font-size:12px;color:#9ca3af">TAREAS QUE ASUMISTE</div>';
+      asum.forEach(function(d){h+='<div style="padding:6px 0;border-top:1px solid rgba(255,255,255,.07)">'+E(d.tarea)+'<div style="font-size:11px;color:#9ca3af">de '+E(d.de)+'</div></div>';});
+    }
+    return h+'</div>';
+  }
+  function fechaMenos(n){var d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+  window.delForm=function(){
+    var n=yo(),box=document.getElementById('delForm');if(!box||!n)return;
+    var mt=misTareas(n).filter(function(x){return !yaDelegada(x.id,x.fecha);});
+    if(!mt.length){box.innerHTML='<div style="margin-top:8px;color:#b45309">No tienes tareas pendientes de hoy en adelante para delegar.</div>';return;}
+    var h='<div style="margin-top:8px"><label style="font-size:12px;color:#9ca3af">Tarea</label><select id="delT" style="'+selS+'" onchange="delFormPers()">'+mt.map(function(x,i){return '<option value="'+i+'">'+E(x.label)+'</option>';}).join('')+'</select>'
+      +'<label style="font-size:12px;color:#9ca3af">¿A quién se la pides?</label><select id="delA" style="'+selS+'"></select>'
+      +'<button style="'+btnS+';background:#2563eb !important" onclick="delEnviar()">Enviar pedido</button><button style="'+btnS+'" onclick="document.getElementById(\'delForm\').innerHTML=\'\'">Cancelar</button><div id="delErr" style="color:#dc2626;font-size:12px"></div></div>';
+    box.innerHTML=h;window._delMt=mt;delFormPers();
+  };
+  window.delFormPers=function(){
+    var i=+document.getElementById('delT').value,x=(window._delMt||[])[i];if(!x)return;
+    var sel=document.getElementById('delA');
+    sel.innerHTML='<option value="">— Elige a un compañero —</option>'+posibles(x.fecha).map(function(p){return '<option>'+E(p)+'</option>';}).join('');
+  };
+  window.delEnviar=function(){
+    var n=yo(),i=+document.getElementById('delT').value,x=(window._delMt||[])[i],a=document.getElementById('delA').value,er=document.getElementById('delErr');
+    if(!x||!n)return;
+    if(!a){er.textContent='Elige a quién se la pides.';return;}
+    if(yaDelegada(x.id,x.fecha)){er.textContent='Esa tarea ya tiene un pedido.';return;}
+    var ref=R('delegaciones').push(),ob={tareaId:x.id,tarea:x.label,tipo:x.t.tipo,dia:x.t.dia,fecha:x.fecha,de:n,a:a,estado:'pendiente',rev:'revision',origen:'app',creado:Date.now()};
+    DEL[ref.key]=ob;
+    ref.set(ob)
+      .then(function(){alert('Listo. Se lo pedí a '+a+'. La tarea sigue siendo tuya hasta que acepte.');pintar();})
+      .catch(function(e){er.textContent='No se pudo enviar: '+((e&&e.message)||e);});
+  };
+  window.delResponder=function(id,ok){
+    var d=DEL[id];if(!d||d.a!==yo()||d.estado!=='pendiente')return;
+    if(d.fecha<hoy()){alert('Ese pedido ya venció.');return;}
+    if(ok&&!confirm('Si aceptas, la responsabilidad de esta tarea pasa a ti. ¿Aceptar?'))return;
+    var up0={estado:ok?'aceptada':'rechazada',resp:Date.now()};Object.keys(up0).forEach(function(k){d[k]=up0[k];});
+    R('delegaciones/'+id).update(up0).then(function(){pintar();pastilla();});
+  };
+
+  /* ---------- inserción en Mis turnos y pastilla de aviso ---------- */
+  function pintar(){
+    var host=document.getElementById('tc-mis-turnos');if(!host)return;
+    var c=document.getElementById('delCard');
+    if(!c){var res=document.getElementById('results');if(!res)return;c=document.createElement('div');c.id='delCard';host.insertBefore(c,res);}
+    var f=document.getElementById('delForm'),keep=f?f.innerHTML:'',ae=document.activeElement;
+    if(ae&&(ae.id==='delT'||ae.id==='delA'))return;
+    var h=htmlColab();
+    if(c.getAttribute('data-h')===h)return;
+    c.setAttribute('data-h',h);c.innerHTML=h;
+    if(keep&&document.getElementById('delForm'))document.getElementById('delForm').innerHTML=keep;
+  }
+  function pastilla(){
+    var n=yo(),p=document.getElementById('delPill');
+    var k=n?lista().filter(function(d){return d.a===n&&d.estado==='pendiente'&&d.fecha>=hoy();}).length:0;
+    if(!k){if(p)p.remove();return;}
+    if(!p){p=document.createElement('div');p.id='delPill';p.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9400;background:#b45309;color:#fff !important;border-radius:99px;padding:10px 14px;font:700 13px system-ui;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)';p.onclick=window.delPedidos;document.body.appendChild(p);}
+    p.textContent='🔁 '+k+' pedido'+(k>1?'s':'')+' de delegación';
+  }
+  window.delPedidos=function(){
+    var o=document.getElementById('delOv');if(o)o.remove();
+    o=document.createElement('div');o.id='delOv';o.style.cssText='position:fixed;inset:0;z-index:9700;background:#0b1220;color:#e2e8f0;overflow:auto;padding:14px;font-family:inherit';
+    var n=yo(),h='<div style="max-width:560px;margin:0 auto"><button style="'+btnS+'" onclick="document.getElementById(\'delOv\').remove()">✕ Cerrar</button>';
+    var rec=lista().filter(function(d){return d.a===n&&d.estado==='pendiente'&&d.fecha>=hoy();});
+    if(!rec.length)h+='<div style="'+cardS+'">No tienes pedidos pendientes.</div>';
+    rec.forEach(function(d){h+='<div style="'+cardS+';border:1px solid #d97706"><b>'+E(d.de)+'</b> te pide cubrir:<div style="margin:4px 0">'+E(d.tarea)+'</div><div style="font-size:11px;color:#9ca3af">Si aceptas, la responsabilidad pasa a ti.</div><button style="'+btnS+';background:#15803d !important" onclick="delResponder(\''+d.id+'\',true);document.getElementById(\'delOv\').remove()">Aceptar</button><button style="'+btnS+'" onclick="delResponder(\''+d.id+'\',false);document.getElementById(\'delOv\').remove()">No puedo</button></div>';});
+    o.innerHTML=h+'</div>';document.body.appendChild(o);
+  };
+
+  /* ---------- vista de jefatura ---------- */
+  var FILT='';
+  window.delAdmin=function(nombre){
+    if(!esAdmin())return;
+    FILT=(typeof nombre==='string')?nombre:'';
+    var o=document.getElementById('delAdm');if(o)o.remove();
+    o=document.createElement('div');o.id='delAdm';o.style.cssText='position:fixed;inset:0;z-index:9800;background:#0b1220;color:#e2e8f0;overflow:auto;padding:14px;font-family:inherit;font-size:13px';
+    document.body.appendChild(o);admPintar();
+  };
+  function efecto(d){
+    if(d.res==='bien')return d.de+' recibe el 90% del valor de la tarea y '+d.a+' el 10%.';
+    if(d.res==='mal')return d.a+' pierde el 90% del valor de la tarea y '+d.de+' el 10%.';
+    return '';
+  }
+  function admPintar(){
+    var o=document.getElementById('delAdm');if(!o)return;
+    var L=lista().filter(function(d){return !FILT||d.de===FILT||d.a===FILT;});
+    var h='<div style="max-width:620px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:11px;letter-spacing:.1em;color:#0e7490">SOLO JEFATURA</div><div style="font-size:18px;font-weight:800">🔁 Delegaciones'+(FILT?' · '+E(FILT):'')+'</div></div><button style="'+btnS+'" onclick="document.getElementById(\'delAdm\').remove()">✕ Cerrar</button></div>';
+    h+='<div style="font-size:11px;color:#9ca3af;margin:6px 0">Mientras estén «En revisión» no suman ni restan nada. Al verificar eliges si quedó bien o mal hecha. <b>Esta versión solo registra</b>: aún no se aplica a los puntajes del ranking.</div>';
+    h+='<button style="'+btnS+';background:#2563eb !important" onclick="delPasada()">Registrar delegación pasada</button><div id="delPas"></div>';
+    if(!L.length)h+='<div style="'+cardS+'">Aún no hay delegaciones registradas.</div>';
+    L.forEach(function(d){
+      var e=estadoVis(d),ver=d.rev==='verificada'?'<span style="background:#166534;color:#fff !important;border-radius:6px;padding:2px 7px;font-size:11px">Verificada</span>':d.rev==='nocorresponde'?'<span style="background:#4b5563;color:#fff !important;border-radius:6px;padding:2px 7px;font-size:11px">No corresponde</span>':(e==='aceptada'?'<span style="background:#b45309;color:#fff !important;border-radius:6px;padding:2px 7px;font-size:11px">En revisión</span>':'<span style="background:#374151;color:#fff !important;border-radius:6px;padding:2px 7px;font-size:11px">'+ETQ[e]+'</span>');
+      h+='<div style="'+cardS+'"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+E(d.tarea)+'</b>'+ver+'</div><div style="color:#9ca3af;font-size:12px;margin-top:3px">'+E(d.de)+' → '+E(d.a)+' · '+fdm(d.fecha)+' · '+(d.origen==='jefatura'?'regularizada por jefatura':e==='aceptada'?'aceptada en la app':ETQ[e])+'</div>';
+      if(d.rev==='verificada')h+='<div style="font-size:12px;margin-top:4px">'+(d.res==='bien'?'Quedó bien hecha. ':'Quedó mal hecha. ')+E(efecto(d))+'</div>';
+      if(e==='aceptada'&&d.rev==='revision')h+='<div style="margin-top:6px"><button style="'+btnS+';background:#15803d !important" onclick="delVer(\''+d.id+'\',\'bien\')">Verificar · bien hecha</button><button style="'+btnS+';background:#b91c1c !important" onclick="delVer(\''+d.id+'\',\'mal\')">Verificar · mal hecha</button><button style="'+btnS+'" onclick="delVer(\''+d.id+'\',\'no\')">No corresponde</button></div>';
+      h+='</div>';
+    });
+    o.innerHTML=h+'</div>';
+  }
+  window.delVer=function(id,r){
+    if(!esAdmin())return;var d=DEL[id];if(!d)return;
+    var up=r==='no'?{rev:'nocorresponde',verPor:'Jefatura',verTs:Date.now()}:{rev:'verificada',res:r,verPor:'Jefatura',verTs:Date.now()};
+    Object.keys(up).forEach(function(k){d[k]=up[k];});
+    R('delegaciones/'+id).update(up).then(admPintar);
+  };
+  window.delPasada=function(){
+    var b=document.getElementById('delPas');if(!b)return;
+    var eq=[];try{eq=rdNombresEquipo();}catch(e){}
+    eq=eq.filter(function(n){return n!=='Patricio Baeza';});
+    var op=function(s){return '<option value="">— '+s+' —</option>'+eq.map(function(n){return '<option>'+E(n)+'</option>';}).join('');};
+    b.innerHTML='<div style="'+cardS+'"><b>Delegación pasada</b><div style="font-size:11px;color:#9ca3af">Queda «En revisión» hasta que la verifiques.</div>'
+      +'<label style="font-size:12px;color:#9ca3af">Quién delegó</label><select id="dpDe" style="'+selS+'">'+op('elige')+'</select>'
+      +'<label style="font-size:12px;color:#9ca3af">Quién la hizo</label><select id="dpA" style="'+selS+'">'+op('elige')+'</select>'
+      +'<label style="font-size:12px;color:#9ca3af">Fecha</label><input id="dpF" type="date" value="'+hoy()+'" style="'+selS+'">'
+      +'<label style="font-size:12px;color:#9ca3af">Tarea</label><input id="dpT" type="text" placeholder="Ej: Registro de temperaturas" style="'+selS+'">'
+      +'<button style="'+btnS+';background:#2563eb !important" onclick="delPasadaOk()">Guardar</button><button style="'+btnS+'" onclick="document.getElementById(\'delPas\').innerHTML=\'\'">Cancelar</button><div id="dpErr" style="color:#dc2626;font-size:12px"></div></div>';
+  };
+  window.delPasadaOk=function(){
+    if(!esAdmin())return;
+    var de=document.getElementById('dpDe').value,a=document.getElementById('dpA').value,f=document.getElementById('dpF').value,t=document.getElementById('dpT').value.trim(),er=document.getElementById('dpErr');
+    if(!de||!a||!f||!t){er.textContent='Completa todos los campos.';return;}
+    if(de===a){er.textContent='Quien delegó y quien la hizo deben ser personas distintas.';return;}
+    var dia='';try{dia=diaDeDate(f);}catch(e){}
+    var rf=R('delegaciones').push(),ob={tareaId:'',tarea:t,tipo:'',dia:dia,fecha:f,de:de,a:a,estado:'aceptada',rev:'revision',origen:'jefatura',creado:Date.now(),por:'Jefatura'};
+    DEL[rf.key]=ob;
+    rf.set(ob).then(admPintar).catch(function(e){er.textContent='No se pudo guardar: '+((e&&e.message)||e);});
+  };
+
+  /* ---------- arranque ---------- */
+  function escuchar(){
+    if(escuchando||typeof db==='undefined'||!db)return;escuchando=true;
+    R('delegaciones').on('value',function(s){DEL=s.val()||{};pintar();pastilla();if(document.getElementById('delAdm'))admPintar();});
+  }
+  var _rm=window.renderMisTurnos;
+  if(typeof _rm==='function'){window.renderMisTurnos=function(){var r=_rm.apply(this,arguments);try{pintar();}catch(e){}return r;};}
+  setInterval(function(){try{escuchar();pintar();pastilla();}catch(e){}},2500);
+})();
+
+</script>
 </body>
 </html>
